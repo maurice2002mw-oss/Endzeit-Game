@@ -29,6 +29,10 @@
 - Strombedarf und Unfälle werden noch nicht berechnet. Fähigkeiten steigen noch nicht.
 - Rezepte haben jetzt eine Kennung, Gebäude eine Spalte `werte`. Zahlen liegen in `regeln.json`, `start.json`, `taetigkeiten.csv`, `anbau.csv`, `startleute.csv`.
 
+**Vom Auftraggeber gewünscht und ins Konzept übernommen (3.3)**
+- Allgemeines Lager als Gebäude: Etappe 3
+- Speziallager (Vorratshaus, Wasserlager, Materiallager, Ausrüstungskammer, Stromspeicher) mit Vorteilen je Stufe: Etappe 8. Erst dann `gebaeude.csv` anpassen, das Kühlhaus wird zum Vorratshaus (alte Spielstände beachten).
+
 **Offen**
 - Fehlende Vorprodukte automatisch mitbestellen: Etappe 8
 - Balancing: Ein Feld ernährt 5 Leute sehr reichlich. Nach dem Spieltest prüfen.

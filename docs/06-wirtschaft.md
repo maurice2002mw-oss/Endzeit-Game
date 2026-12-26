@@ -62,7 +62,7 @@ Tiere haben keinen Kindstatus. Zucht: 5 Stufen je Stall mit je +10 % Ertrag.
 | Limonade | 5 Wasser, 1 Nahrung | 5 Softdrinks | 15 min | 1 |
 | Cola | 20 Wasser, 3 Nahrung | 20 Softdrinks | 45 min | 3 |
 
-**Verderb pro Tag:** Nahrung 3 %, verarbeitet 1 %, Gerichte 5 %, Futter 0,5 %, Getränke keiner. Kühlung drittelt das. Je Standort legt der Spieler fest, was zuerst gegessen und was für Trupps zurückgelegt wird.
+**Verderb pro Tag:** Nahrung 3 %, verarbeitet 1 %, Gerichte 5 %, Futter 0,5 %, Getränke keiner. Das Vorratshaus senkt den Verderb je Stufe, ab Stufe 3 mit Kühlung auf ein Drittel (3.3). Je Standort legt der Spieler fest, was zuerst gegessen und was für Trupps zurückgelegt wird.
 
 Die Oberfläche zeigt immer Stückzahl und Füllwert, z. B. „5 Softdrinks (füllt 7,5 Wasser)“.
 

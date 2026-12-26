@@ -26,6 +26,7 @@ Lesen: 03, 05, 06
 Lesen: 08, 09
 - Testkarte, Nebel, Anführer Feld für Feld, Trupps automatisch, drei Verhaltensweisen, Traglast
 - 10 Ereignisse mit Bedingungen und Folgen
+- allgemeines Lager als Gebäude (3.3), weil Beute Platz braucht
 
 **Fertig, wenn:** Anführer und ein Trupp können gleichzeitig unterwegs sein, Ereignisse unterbrechen richtig.
 
@@ -57,7 +58,7 @@ Lesen: 05, 12
 
 ### Etappe 8: Volle Wirtschaft
 Lesen: 03, 04, 06, 07
-- alle 26 Gebäude, alle Rezepte, Strom, Wasser, Forschung, Qualität, Ausbau, Aufsätze, Lager je Standort, Versorgungsrouten, Vorlagen für Orte (4.3)
+- alle Gebäude einschließlich der Speziallager mit Stufenvorteilen (3.3), alle Rezepte, Strom, Wasser, Forschung, Qualität, Ausbau, Aufsätze, Lager je Standort, Versorgungsrouten, Vorlagen für Orte (4.3)
 
 ### Etappe 9: Kartenerzeugung und Umwelt
 Lesen: 02, 08, 09

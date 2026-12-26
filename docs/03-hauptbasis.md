@@ -12,7 +12,7 @@ Ansicht von oben auf alle Gebäude, **feste Bauplätze**, kein Inneres. Beim Bet
 | 5 | 24 | 50 |
 
 ## 3.2 Gebäude
-26 Gebäude mit Bauplatz, siehe `gebaeude.csv` (in `src/content/`). Von Unterkünften und Feldern braucht man mehrere. Nicht alles passt in die Basis, der Rest gehört in eingenommene Orte. Das ist Absicht.
+26 Gebäude mit Bauplatz, siehe `gebaeude.csv` (in `src/content/`). Mit den Speziallagern (3.3) werden es in Etappe 8 insgesamt 29. Von Unterkünften und Feldern braucht man mehrere. Nicht alles passt in die Basis, der Rest gehört in eingenommene Orte. Das ist Absicht.
 
 | Stufe | Leistung | Material | Arbeitsstunden |
 |---|---|---|---|
@@ -31,7 +31,25 @@ Ansicht von oben auf alle Gebäude, **feste Bauplätze**, kein Inneres. Beim Bet
 **Mauer (ohne Bauplatz):** Holzzaun 10, Palisade 20, Ziegelmauer 35, Betonmauer 50, Stahlmauer 70 Verteidigung.
 
 ## 3.3 Lager
-Jeder Standort hat ein eigenes Lager mit Gewichtsgrenze. **Versorgungsrouten** halten Mindestmengen automatisch vor, z. B. „immer 20 Gerichte“. Transporte brauchen Personen, eventuell Treibstoff, und können überfallen werden.
+Jeder Standort hat ein eigenes Lager mit Gewichtsgrenze.
+
+**Allgemeines Lager** (`lager`): nimmt alles außer Strom, ohne Bonus. Es muss immer ausreichen, Speziallager lohnen sich, sind aber nie Pflicht.
+
+**Speziallager** (bestätigt, Zahlen [V]): fassen bei ähnlichen Kosten mehr, aber nur ihre Warenart. Sie füllen sich zuerst, der Rest landet im allgemeinen Lager. Die Größe wächst mit der Leistung der Stufe. Strom lagert nur im Stromspeicher.
+
+| Lager | Inhalt | Stufe 1 | Stufe 2 | Stufe 3 | Stufe 4 | Stufe 5 |
+|---|---|---|---|---|---|---|
+| Vorratshaus (ersetzt das Kühlhaus) | Nahrung | Verderb -20 % | -35 % | Kühlung, -67 % | -80 % | -90 % |
+| Wasserlager | Wasser, Getränke | filtert 50 l am Tag | 100 l | Sprudler | Sprudler schneller | sammelt Regenwasser |
+| Materiallager | Rohstoffe, Zwischenprodukte | Bautempo +5 % | +8 % | +12 % | +16 % | +20 % |
+| Ausrüstungskammer | Waffen, Werkzeug, Kleidung | Reparaturkosten -10 % | -15 % | -20 %, einfache Reparaturen von selbst | -25 % | -30 %, Trupps rüsten sich selbst aus |
+| Stromspeicher (Teil des Stromhauses) | Strom | 20 kWh | 30 kWh | 46 kWh | 68 kWh | 100 kWh |
+
+- **Sprudelwasser:** 0,8 l zählen so viel wie 1 l Trinkwasser, 1 l füllt also 1,25 Wasser.
+- Der Stromspeicher verliert mit jeder Stufe weniger Strom beim Speichern.
+- Kühlung und Sprudler brauchen Strom. Wie bei allen Gebäuden ist ab Stufe 3 Forschung nötig.
+
+**Versorgungsrouten** halten Mindestmengen automatisch vor, z. B. „immer 20 Gerichte“. Transporte brauchen Personen, eventuell Treibstoff, und können überfallen werden.
 
 | Wegstufe | Transport pro Tag | Stromleitung |
 |---|---|---|
