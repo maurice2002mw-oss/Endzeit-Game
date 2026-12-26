@@ -196,3 +196,15 @@ it('Mengen bleiben immer gültig und das Lager nie übervoll', () => {
   }
   expect(gleicheAb(z, inhalte)).toEqual(z);
 });
+
+it('Gewinn und Verbrauch ergeben zusammen die Änderung des Bestands', () => {
+  let z = tage(gutGeplant(neu()), 5);
+  z = laufe(z, 6 * MINUTEN_PRO_TAG, () => 1440);
+  const davor = versorgung(z.siedlung, inhalte, 'nahrung', z.minute).vorrat;
+  // Kurz vor Mitternacht: "letzte 24 Stunden" ist dann fast genau der heutige Tag.
+  const danach = laufe(z, 7 * MINUTEN_PRO_TAG - 1, () => 1440);
+  const v = versorgung(danach.siedlung, inhalte, 'nahrung', danach.minute);
+  expect(v.verbrauch).toBeGreaterThan(30);
+  expect(v.gewinn).toBeGreaterThan(0);
+  expect(Math.abs(v.gewinn - v.verbrauch - (v.vorrat - davor))).toBeLessThan(1);
+});

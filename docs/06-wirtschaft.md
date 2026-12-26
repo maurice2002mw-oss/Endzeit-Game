@@ -3,7 +3,7 @@
 ## 6.1 Ressourcen
 Alle Items stehen in `items.csv` (in `src/content/`): Versorgung, Rohstoffe, Zwischenprodukte, Munition und fertige Gegenstände.
 
-Lebensmittel liegen nur als **sechs Sammelwerte** im Lager, nicht als einzelne Sorten: Nahrung, verarbeitete Nahrung, Gerichte, Futter, Trinkwasser, Softdrinks. Dazu Schmutzwasser.
+Lebensmittel liegen nur als **sechs Sammelwerte** im Lager, nicht als einzelne Sorten: Rohnahrung (in den Listen `nahrung`), verarbeitete Nahrung, Gerichte, Futter, Trinkwasser, Softdrinks. Dazu Schmutzwasser.
 
 ## 6.2 Produktion
 Rezepte stehen in `rezepte.csv` (in `src/content/`) mit Station, Mindestgröße, Material, Arbeitsstunden, Strom, Wasser und nötiger Forschung.

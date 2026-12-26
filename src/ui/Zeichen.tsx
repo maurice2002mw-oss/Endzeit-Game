@@ -9,6 +9,7 @@ const PFADE = {
   vorspulen: 'M3 5l8 7-8 7zM12 5l8 7-8 7z',
   nahrung: 'M4 12h16a8 8 0 01-16 0zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4',
   wasser: 'M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z',
+  strom: 'M13 2L5 13h6l-1 9 9-12h-6z',
   sonne: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
   mond: 'M19 14.5A8 8 0 119.5 5a6.5 6.5 0 009.5 9.5z',
 } as const;

@@ -6,7 +6,8 @@ import { lies, PLAETZE, schreibe, type Platz } from '../save/speicher';
 import { Takt } from './takt';
 import { dauerText, meldungText } from './texte';
 
-const SCHLAG_MS = 250;
+/** Kurz genug, dass die Uhr bis x30 jede Spielminute einzeln zeigt. */
+const SCHLAG_MS = 33;
 const SICHERN_ALLE_MS = 30_000;
 
 export type PlatzInfo = { platz: Platz; stand: Spielstand | null; fehler: string | null };

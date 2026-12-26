@@ -33,6 +33,11 @@
 - Allgemeines Lager als Gebäude: Etappe 3
 - Speziallager (Vorratshaus, Wasserlager, Materiallager, Ausrüstungskammer, Stromspeicher) mit Vorteilen je Stufe: Etappe 8. Erst dann `gebaeude.csv` anpassen, das Kühlhaus wird zum Vorratshaus (alte Spielstände beachten).
 
+**Nach dem ersten Handytest geändert**
+- Rohe Lebensmittel heißen „Rohnahrung“ (Kennung bleibt `nahrung`)
+- Kopfzeile zeigt Nahrung, Wasser und Strom mit Bestand und Änderung der letzten 24 Stunden, Einzelheiten als Tabelle. Strom steht bis zu den Generatoren auf 0.
+- Die Uhr zählt jede Spielminute einzeln (ab x60 in Zweierschritten)
+
 **Offen**
 - Fehlende Vorprodukte automatisch mitbestellen: Etappe 8
 - Balancing: Ein Feld ernährt 5 Leute sehr reichlich. Nach dem Spieltest prüfen.

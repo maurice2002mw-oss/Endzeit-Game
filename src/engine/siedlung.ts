@@ -44,7 +44,8 @@ export type Auftrag = {
   erledigt: number;
 };
 
-export type Tageswerte = { erzeugt: Mengen; verbraucht: Mengen; verdorben: Mengen };
+/** `verbraucht` enthält auch Zutaten, `gegessen` nur, was Leute gegessen oder getrunken haben. */
+export type Tageswerte = { erzeugt: Mengen; verbraucht: Mengen; verdorben: Mengen; gegessen: Mengen };
 export type Bericht = Tageswerte & { tag: number; leute: number; vorrat: { nahrung: number; wasser: number } };
 
 export type Siedlung = {
@@ -65,7 +66,7 @@ export type Siedlung = {
   verloren: boolean;
 };
 
-export const LEERER_TAG: Tageswerte = { erzeugt: {}, verbraucht: {}, verdorben: {} };
+export const LEERER_TAG: Tageswerte = { erzeugt: {}, verbraucht: {}, verdorben: {}, gegessen: {} };
 
 export function neueSiedlung(inhalte: Inhalte): Siedlung {
   const { start, regeln } = inhalte;
@@ -147,21 +148,38 @@ export const jahreszeitNr = (minute: number, { zeit }: Inhalte) =>
   Math.floor(minute / MINUTEN_PRO_TAG / zeit.tageProJahreszeit) % zeit.jahreszeiten.length;
 export const jahreszeitregeln = (minute: number, inhalte: Inhalte) => inhalte.regeln.jahreszeiten[jahreszeitNr(minute, inhalte)]!;
 
+export type Posten = { id: string; menge: number; fuellt: number; mengeAenderung: number; fuelltAenderung: number };
 export type Versorgung = {
-  posten: { id: string; menge: number; fuellt: number }[];
+  posten: Posten[];
+  /** Füllwerte der letzten 24 Stunden. Kochen zählt als Gewinn, weil Gerichte mehr füllen als ihre Zutaten. */
+  gewinn: number;
+  verbrauch: number;
   /** Summe der Füllwerte im Lager */
   vorrat: number;
   bedarfProTag: number;
   tage: number;
 };
 
+/** Heute plus der noch nicht vergangene Teil von gestern, also ungefähr die letzten 24 Stunden. */
+function letzte24h(s: Siedlung, minute: number, was: keyof Tageswerte, id: string): number {
+  const rest = 1 - (minute % MINUTEN_PRO_TAG) / MINUTEN_PRO_TAG;
+  return (s.heute[was][id] ?? 0) + (s.berichte.at(-1)?.[was][id] ?? 0) * rest;
+}
+
 /** Vorrat an Essen oder Trinken und wie lange er bei leichter Belastung reicht. Zuwachs ist nicht eingerechnet. */
 export function versorgung(s: Siedlung, inhalte: Inhalte, art: 'nahrung' | 'wasser', minute: number): Versorgung {
   const { regeln } = inhalte;
+  let weg = 0;
   const posten = (art === 'nahrung' ? s.essen : regeln.trinken)
-    .map((id) => ({ id, menge: menge(s, id), fuellt: menge(s, id) * fuellwert(inhalte, id, art) }));
+    .map((id): Posten => {
+      const fuellt = fuellwert(inhalte, id, art);
+      const plus = letzte24h(s, minute, 'erzeugt', id) - letzte24h(s, minute, 'verbraucht', id) - letzte24h(s, minute, 'verdorben', id);
+      weg += (letzte24h(s, minute, 'gegessen', id) + letzte24h(s, minute, 'verdorben', id)) * fuellt;
+      return { id, menge: menge(s, id), fuellt: menge(s, id) * fuellt, mengeAenderung: plus, fuelltAenderung: plus * fuellt };
+    });
   const vorrat = posten.reduce((n, p) => n + p.fuellt, 0);
   const jeTag = art === 'nahrung' ? regeln.bedarf.nahrungProTag : regeln.bedarf.wasserProTag * jahreszeitregeln(minute, inhalte).wasserbedarf;
   const bedarfProTag = s.personen.reduce((n, p) => n + (p.ausfallBis === null ? p.verbrauch * jeTag : 0), 0);
-  return { posten, vorrat, bedarfProTag, tage: bedarfProTag > 0 ? vorrat / bedarfProTag : Infinity };
+  const gewinn = Math.max(0, posten.reduce((n, p) => n + p.fuelltAenderung, 0) + weg);
+  return { posten, gewinn, verbrauch: weg, vorrat, bedarfProTag, tage: bedarfProTag > 0 ? vorrat / bedarfProTag : Infinity };
 }

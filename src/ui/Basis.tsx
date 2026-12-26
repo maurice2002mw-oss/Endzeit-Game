@@ -123,10 +123,10 @@ function BauwerkDialog({ steuerung, zustand, platz, b, zu }: Props & { platz: nu
       {b.anbau && b.stufe > 0 && (
         <>
           <h3>Anbau</h3>
-          <p><Balken wert={b.anbau.fortschritt} name="Wachstum" /> {zahl(b.anbau.fortschritt * 100)} % gewachsen, Ernte: {zahl(ernteMenge(b, inhalte, zustand.minute))} Nahrung</p>
+          <p><Balken wert={b.anbau.fortschritt} name="Wachstum" /> {zahl(b.anbau.fortschritt * 100)} % gewachsen, Ernte: {zahl(ernteMenge(b, inhalte, zustand.minute))} Rohnahrung</p>
           {inhalte.anbau.map((a) => (
             <button key={a.id} aria-pressed={a.id === b.anbau!.sorte} className={a.id === b.anbau!.sorte ? 'sorte gewaehlt' : 'sorte'} onClick={() => steuerung.befehl((z, i) => befehl.waehleSorte(z, i, platz, a.id))}>
-              {a.name}<small>{tageText(a.tage)}, {zahl(a.nahrung_m2, 1)} Nahrung und {a.wasser_m2} l je m²</small>
+              {a.name}<small>{tageText(a.tage)}, {zahl(a.nahrung_m2, 1)} Rohnahrung und {a.wasser_m2} l je m²</small>
             </button>
           ))}
           <small>Beim Wechsel der Sorte geht das bisherige Wachstum verloren.</small>

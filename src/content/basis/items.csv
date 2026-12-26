@@ -1,5 +1,5 @@
 id;name;kategorie;gewicht_kg;gebiet;preis;werte
-nahrung;Nahrung;versorgung;0.1;1;1;fuellt_nahrung=1
+nahrung;Rohnahrung;versorgung;0.1;1;1;fuellt_nahrung=1
 verarbeitete_nahrung;Verarbeitete Nahrung;versorgung;0.2;1;3;fuellt_nahrung=3
 gericht;Gericht;versorgung;0.4;1;9;fuellt_nahrung=10
 futter;Futter;versorgung;0.1;1;0.5;fuellt_mensch=0.5|fuellt_tier=2

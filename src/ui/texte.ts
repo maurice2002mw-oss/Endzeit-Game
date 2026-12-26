@@ -28,7 +28,7 @@ export function meldungText(m: Meldung, inhalte: Inhalte): string {
       const name = inhalte.gebaeude.find((g) => g.id === m.id)?.name ?? 'Gebäude';
       return m.werte.stufe === 1 ? `Fertig gebaut: ${name}.` : `${name} ist jetzt auf Stufe ${m.werte.stufe}.`;
     }
-    case 'ernte': return `Geerntet: ${inhalte.anbau.find((a) => a.id === m.id)?.name ?? 'Feld'}, ${zahl(Number(m.werte.menge))} Nahrung.`;
+    case 'ernte': return `Geerntet: ${inhalte.anbau.find((a) => a.id === m.id)?.name ?? 'Feld'}, ${zahl(Number(m.werte.menge))} Rohnahrung.`;
     case 'auftrag_fertig': return `Auftrag fertig: ${m.werte.menge} ${rezeptName(m.id, inhalte)}.`;
     case 'mangel': return m.id === 'wasser'
       ? `Das Trinkwasser reicht nur noch für ${tageText(Number(m.werte.tage))}.`
@@ -46,7 +46,7 @@ export function dauerText(minuten: number): string {
   const teile = [
     tage > 0 && `${tage} ${tage === 1 ? 'Tag' : 'Tage'}`,
     stunden > 0 && `${stunden} Std.`,
-    `${minuten % 60} Min.`,
+    (minuten % 60 > 0 || minuten === 0) && `${minuten % 60} Min.`,
   ];
   return teile.filter(Boolean).join(' ');
 }
@@ -59,6 +59,11 @@ export function tageText(tage: number): string {
   if (!Number.isFinite(tage)) return 'unbegrenzt';
   const n = Math.floor(tage * 10) / 10;
   return `${zahl(n, n < 10 ? 1 : 0)} ${n === 1 ? 'Tag' : 'Tage'}`;
+}
+/** Änderung mit Vorzeichen, z. B. `+12` */
+export function aenderung(n: number, stellen = 0): string {
+  const r = Number(n.toFixed(stellen));
+  return r > 0 ? `+${zahl(r, stellen)}` : r < 0 ? `−${zahl(-r, stellen)}` : '±0';
 }
 export const mengenText = (m: Mengen, inhalte: Inhalte) =>
   Object.entries(m).map(([id, n]) => `${zahl(n)} ${item(inhalte, id).name}`).join(', ');

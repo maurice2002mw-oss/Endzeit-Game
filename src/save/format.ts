@@ -7,7 +7,7 @@ const KENNUNG = 'endzeit-spielstand';
 const ganz = z.number().int().nonnegative();
 const zahl = z.number();
 const mengen = z.record(z.string(), zahl.nonnegative());
-const tageswerte = { erzeugt: mengen, verbraucht: mengen, verdorben: mengen };
+const tageswerte = { erzeugt: mengen, verbraucht: mengen, verdorben: mengen, gegessen: mengen.default({}) };
 const siedlungSchema = z.object({
   lager: mengen,
   laschen: zahl,

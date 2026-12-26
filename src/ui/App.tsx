@@ -19,6 +19,9 @@ const BEREICHE = [
   { id: 'mehr', name: 'Mehr', leer: '' },
 ] as const;
 
+/** So oft ändert sich das Licht. Spart Rechenzeit, der Unterschied ist nicht sichtbar. */
+const LICHT_MINUTEN = 5;
+
 export function App({ steuerung }: { steuerung: Steuerung }) {
   const ansicht = useSyncExternalStore(steuerung.abonniere, steuerung.lese);
   const [bereichId, setBereich] = useState<(typeof BEREICHE)[number]['id']>('basis');
@@ -41,7 +44,7 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
   const bereich = BEREICHE.find((b) => b.id === bereichId)!;
   const ereignis = zustand.entscheidung && steuerung.inhalte.testereignisse.find((e) => e.id === zustand.entscheidung!.id);
 
-  const licht = stimmung(zustand.minute, steuerung.inhalte.zeit);
+  const licht = stimmung(Math.floor(zustand.minute / LICHT_MINUTEN) * LICHT_MINUTEN, steuerung.inhalte.zeit);
 
   return (
     <div className="rahmen" style={alsStil(licht)}>

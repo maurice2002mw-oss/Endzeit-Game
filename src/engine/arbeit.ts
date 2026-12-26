@@ -109,7 +109,7 @@ function entnimm(s: Siedlung, id: string, n: number): void {
   zaehle(s.heute.verbraucht, id, n);
 }
 
-const tagKopie = (t: Tageswerte): Tageswerte => ({ erzeugt: { ...t.erzeugt }, verbraucht: { ...t.verbraucht }, verdorben: { ...t.verdorben } });
+const tagKopie = (t: Tageswerte): Tageswerte => ({ erzeugt: { ...t.erzeugt }, verbraucht: { ...t.verbraucht }, verdorben: { ...t.verdorben }, gegessen: { ...t.gegessen } });
 
 /** Eigene Kopie von allem, was ein Schritt ändert. Der alte Zustand bleibt unberührt. */
 const kopie = (s: Siedlung): Siedlung => ({
@@ -354,6 +354,7 @@ function nimm(s: Siedlung, inhalte: Inhalte, p: Person, art: 'nahrung' | 'wasser
     const n = Math.min(menge(s, id), (100 - p[art]) / jePunkt / fuellt);
     if (!(n > 0)) continue;
     entnimm(s, id, n);
+    zaehle(s.heute.gegessen, id, n);
     p[art] = Math.min(100, p[art] + n * fuellt * jePunkt);
     p.energie = Math.min(100, p.energie + n * zusatzEnergie(inhalte, id));
   }
