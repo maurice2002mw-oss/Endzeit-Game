@@ -1,19 +1,16 @@
 import { useState } from 'react';
 import { item, menge, versorgung, type Versorgung } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
+import { Aenderung, Klappe } from './Bausteine';
 import { Dialog } from './Dialog';
+import { useInfo } from './Infos';
 import type { Steuerung } from './steuerung';
-import { aenderung, tageText, vorrat, zahl } from './texte';
+import { tageText, vorrat, zahl } from './texte';
 import { Zeichen } from './Zeichen';
 
 type Art = 'nahrung' | 'wasser' | 'strom';
 const NAMEN: Record<Art, string> = { nahrung: 'Nahrung', wasser: 'Trinkwasser', strom: 'Strom' };
 const EINHEIT: Record<Art, string> = { nahrung: '', wasser: ' l', strom: ' kWh' };
-
-function Aenderung({ n, einheit = '' }: { n: number; einheit?: string }) {
-  const text = aenderung(n);
-  return <span className={text.startsWith('+') ? 'plus' : text.startsWith('−') ? 'minus' : 'null'}>{text}{einheit}</span>;
-}
 
 /** Vorräte in der Kopfzeile. Beim Antippen erklärt sich jede Zahl. */
 export function Versorgungsleiste({ steuerung, zustand }: { steuerung: Steuerung; zustand: Zustand }) {
@@ -59,6 +56,7 @@ function Kennzahlen({ bestand, gewinn, verbrauch, einheit }: { bestand: number; 
 }
 
 function Uebersicht({ steuerung, art, v, ersterTag }: { steuerung: Steuerung; art: 'nahrung' | 'wasser'; v: Versorgung; ersterTag: boolean }) {
+  const zeige = useInfo();
   return (
     <>
       <Kennzahlen bestand={v.vorrat} gewinn={v.gewinn} verbrauch={v.verbrauch} einheit={EINHEIT[art]} />
@@ -67,7 +65,7 @@ function Uebersicht({ steuerung, art, v, ersterTag }: { steuerung: Steuerung; ar
         <tbody>
           {v.posten.map((p) => (
             <tr key={p.id}>
-              <td>{item(steuerung.inhalte, p.id).name}</td>
+              <td><button className="textknopf" onClick={() => zeige({ art: 'item', id: p.id })}>{item(steuerung.inhalte, p.id).name}</button></td>
               <td>{vorrat(p.menge)} (<Aenderung n={p.mengeAenderung} />)</td>
               <td>{vorrat(p.fuellt)} (<Aenderung n={p.fuelltAenderung} />)</td>
             </tr>
@@ -76,11 +74,10 @@ function Uebersicht({ steuerung, art, v, ersterTag }: { steuerung: Steuerung; ar
         <tfoot><tr><td>Zusammen</td><td /><td>{vorrat(v.vorrat)} (<Aenderung n={v.gewinn - v.verbrauch} />)</td></tr></tfoot>
       </table>
       <p>Reicht für etwa <strong>{tageText(v.tage)}</strong> bei {zahl(v.bedarfProTag)}{EINHEIT[art]} Bedarf am Tag.</p>
-      <details>
-        <summary>Wie wird gerechnet?</summary>
+      <Klappe titel="Wie wird gerechnet?">
         <small>Änderungen gelten {ersterTag ? 'seit Spielbeginn' : 'für etwa die letzten 24 Stunden'}. Neuer Nachschub ist bei „Reicht für“ nicht eingerechnet, schwere Arbeit erhöht den Bedarf.
           {art === 'nahrung' ? ' Zum Verbrauch zählt auch Verdorbenes. Kochen zählt als Gewinn, weil ein Gericht mehr satt macht als seine Zutaten.' : ' Der Gewinn ist gefiltertes Wasser aus dem Brunnen.'}</small>
-      </details>
+      </Klappe>
     </>
   );
 }

@@ -17,7 +17,9 @@
   },
   "gesundheit": { "schwachUnter": 50, "tempoSchwach": 0.75, "bettlaegerigUnter": 25 },
   "anfuehrerAusfallTage": 14,
-  "tagesablauf": { "schlafAb": 22, "schlafBis": 6, "arbeit": [[8, 12], [13, 17]] },
+  "schichtStunden": 8,
+  "tempoNachtsDraussen": 0.7,
+  "rationen": [1, 0.75, 0.5],
   "bonus": { "haupt": 0.04, "neben": 0.02 },
   "bau": {
     "maxLeute": 4, "teamExponent": 0.85, "tempoImAusbau": 0.5,

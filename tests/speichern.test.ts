@@ -37,11 +37,20 @@ describe('Spielstand', () => {
     expect(z.geplant.find((g) => g.art === 'schritt')!.minute).toBe(5010);
     expect(rueckeVor(z, inhalte, 6000).zustand.minute).toBe(6000);
   });
+  it('lädt einen Stand aus Version 2 und ergänzt Schichten und Essensregeln', () => {
+    const { regel, automatik: _a, hoechstens: _h, personen, ...s } = zustand.siedlung;
+    const alt = { ...stand, version: 2, zustand: { ...zustand, siedlung: { ...s, essen: ['nahrung', 'gericht'], personen: personen.map(({ schicht: _s, regel: _r, gegessen: _g, gestern: _t, ...p }) => p) } } };
+    const neu = gleicheAb(entpacke(alt).zustand, inhalte).siedlung;
+    expect(neu.personen.every((p) => p.schicht === 'tag' && p.regel === null)).toBe(true);
+    expect(neu.regel.essen).toEqual(['nahrung', 'gericht', 'verarbeitete_nahrung', 'futter']);
+    expect(neu.regel.trinken).toEqual(regel.trinken);
+    expect(neu.lager).toEqual(s.lager);
+  });
   it('wandelt alte Versionen schrittweise um', () => {
     const { zustand: z, ...rest } = stand;
     const alt = { ...rest, version: 0, alterName: z };
     expect(() => entpacke(alt)).toThrow('zu alt');
-    const schritte = { 0: ({ alterName, ...r }: Record<string, unknown>) => ({ ...r, zustand: alterName }), 1: (r: Record<string, unknown>) => r };
+    const schritte = { 0: ({ alterName, ...r }: Record<string, unknown>) => ({ ...r, zustand: alterName }), 1: (r: Record<string, unknown>) => r, 2: (r: Record<string, unknown>) => r };
     expect(entpacke(alt, schritte)).toEqual(stand);
   });
 });

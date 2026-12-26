@@ -3,6 +3,17 @@ import { MINUTEN_PRO_TAG } from './kalender';
 
 export type Mengen = Record<string, number>;
 
+/** Was und wie viel gegessen und getrunken werden darf. */
+export type Essensregel = {
+  essen: string[];
+  trinken: string[];
+  /** Höchstmenge je Person und Tag. Ohne Eintrag unbegrenzt, 0 = nie. */
+  grenzen: Mengen;
+  /** Anteil des Tagesbedarfs, 1 = bis man satt ist */
+  rationNahrung: number;
+  rationWasser: number;
+};
+
 export type Person = {
   id: string;
   name: string;
@@ -17,6 +28,12 @@ export type Person = {
   energie: number;
   /** Fest zugewiesene Tätigkeit, sonst verteilt sich die Person selbst */
   fest: string | null;
+  schicht: string;
+  /** Eigene Essensregel, sonst gilt die allgemeine */
+  regel: Essensregel | null;
+  /** Heute und gestern gegessen und getrunken */
+  gegessen: Mengen;
+  gestern: Mengen;
   /** Was die Person gerade tut: Kennung einer Tätigkeit oder eine der Pausen */
   taetigkeit: string;
   /** Nur Anführer: bis zu dieser Minute ausgefallen */
@@ -57,7 +74,11 @@ export type Siedlung = {
   prioritaeten: Mengen;
   auftraege: Auftrag[];
   naechsteNr: number;
-  essen: string[];
+  regel: Essensregel;
+  /** Verteilen sich Leute ohne feste Aufgabe von selbst? */
+  automatik: boolean;
+  /** Höchstens so viele Leute je Tätigkeit, ohne Eintrag unbegrenzt */
+  hoechstens: Mengen;
   /** So viel Trinkwasser wird gefiltert vorgehalten, der Rest geht an Felder und Produktion. */
   trinkwasserZiel: number;
   heute: Tageswerte;
@@ -76,13 +97,15 @@ export function neueSiedlung(inhalte: Inhalte): Siedlung {
     lager: { ...start.vorrat },
     laschen: start.laschen,
     personen: inhalte.startleute.map(({ herkunft: _, ...p }) => ({
-      ...p, gesundheit: 100, nahrung: 100, wasser: 100, energie: 100, fest: null, taetigkeit: 'frei', ausfallBis: null,
+      ...p, gesundheit: 100, nahrung: 100, wasser: 100, energie: 100, fest: null, schicht: inhalte.schichten[0]!.id, regel: null, gegessen: {}, gestern: {}, taetigkeit: 'frei', ausfallBis: null,
     })),
     bauplaetze,
     prioritaeten: Object.fromEntries(inhalte.taetigkeiten.map((t) => [t.id, t.prioritaet])),
     auftraege: [],
     naechsteNr: 1,
-    essen: [...regeln.essen],
+    regel: { essen: [...regeln.essen], trinken: [...regeln.trinken], grenzen: {}, rationNahrung: 1, rationWasser: 1 },
+    automatik: true,
+    hoechstens: {},
     trinkwasserZiel: start.trinkwasserZiel,
     heute: LEERER_TAG,
     berichte: [],
@@ -144,6 +167,11 @@ export function fuellwert(inhalte: Inhalte, id: string, art: 'nahrung' | 'wasser
 }
 export const zusatzEnergie = (inhalte: Inhalte, id: string) => zahl(item(inhalte, id).werte.energie);
 
+export const schicht = (i: Inhalte, id: string): Eintrag<'schichten'> => i.schichten.find((e) => e.id === id) ?? i.schichten[0]!;
+/** Liegt die Uhrzeit in einer der Spannen? `21-1` geht über Mitternacht. */
+export const inSpanne = (stunde: number, spannen: readonly (readonly [number, number])[]) =>
+  spannen.some(([von, bis]) => (von < bis ? stunde >= von && stunde < bis : stunde >= von || stunde < bis));
+
 export const jahreszeitNr = (minute: number, { zeit }: Inhalte) =>
   Math.floor(minute / MINUTEN_PRO_TAG / zeit.tageProJahreszeit) % zeit.jahreszeiten.length;
 export const jahreszeitregeln = (minute: number, inhalte: Inhalte) => inhalte.regeln.jahreszeiten[jahreszeitNr(minute, inhalte)]!;
@@ -166,14 +194,18 @@ function letzte24h(s: Siedlung, minute: number, was: keyof Tageswerte, id: strin
   return (s.heute[was][id] ?? 0) + (s.berichte.at(-1)?.[was][id] ?? 0) * rest;
 }
 
+/** Wie sich der Bestand in ungefähr den letzten 24 Stunden geändert hat. */
+export const aenderung24h = (s: Siedlung, minute: number, id: string) =>
+  letzte24h(s, minute, 'erzeugt', id) - letzte24h(s, minute, 'verbraucht', id) - letzte24h(s, minute, 'verdorben', id);
+
 /** Vorrat an Essen oder Trinken und wie lange er bei leichter Belastung reicht. Zuwachs ist nicht eingerechnet. */
 export function versorgung(s: Siedlung, inhalte: Inhalte, art: 'nahrung' | 'wasser', minute: number): Versorgung {
   const { regeln } = inhalte;
   let weg = 0;
-  const posten = (art === 'nahrung' ? s.essen : regeln.trinken)
+  const posten = (art === 'nahrung' ? s.regel.essen : s.regel.trinken)
     .map((id): Posten => {
       const fuellt = fuellwert(inhalte, id, art);
-      const plus = letzte24h(s, minute, 'erzeugt', id) - letzte24h(s, minute, 'verbraucht', id) - letzte24h(s, minute, 'verdorben', id);
+      const plus = aenderung24h(s, minute, id);
       weg += (letzte24h(s, minute, 'gegessen', id) + letzte24h(s, minute, 'verdorben', id)) * fuellt;
       return { id, menge: menge(s, id), fuellt: menge(s, id) * fuellt, mengeAenderung: plus, fuelltAenderung: plus * fuellt };
     });

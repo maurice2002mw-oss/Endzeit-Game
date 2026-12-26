@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { aenderung } from './texte';
 
 export function Balken({ wert, warn = false, name }: { wert: number; warn?: boolean; name?: string }) {
   const prozent = Math.round(Math.min(1, Math.max(0, wert)) * 100);
@@ -32,4 +33,37 @@ export function Stufenregler({ name, wert, schritt, min, einheit = '', setze }: 
       <button aria-label="mehr" onClick={() => setze(wert + schritt)}>+</button>
     </div>
   );
+}
+
+/** Aufklappliste des Handys, für längere Auswahlen. */
+export function Auswahl({ name, wert, werte, waehle }: { name: string; wert: string; werte: readonly (readonly [string, string])[]; waehle: (w: string) => void }) {
+  return (
+    <select aria-label={name} value={wert} onChange={(e) => waehle(e.target.value)}>
+      {werte.map(([w, text]) => <option key={w} value={w}>{text}</option>)}
+    </select>
+  );
+}
+
+export function Reiter<T extends string>({ name, wert, werte, waehle }: { name: string; wert: T; werte: readonly (readonly [T, string])[]; waehle: (w: T) => void }) {
+  return (
+    <div className="reiter" role="tablist" aria-label={name}>
+      {werte.map(([w, text]) => <button key={w} role="tab" aria-selected={w === wert} onClick={() => waehle(w)}>{text}</button>)}
+    </div>
+  );
+}
+
+/** Abschnitt, der sich auf- und zuklappen lässt. */
+export function Klappe({ titel, offen = false, children }: { titel: string; offen?: boolean; children: ReactNode }) {
+  const [auf, setAuf] = useState(offen);
+  return (
+    <div className="klappe">
+      <button className="klappe-kopf" aria-expanded={auf} onClick={() => setAuf(!auf)}><span>{titel}</span><i>›</i></button>
+      {auf && <div className="klappe-inhalt">{children}</div>}
+    </div>
+  );
+}
+
+export function Aenderung({ n, einheit = '' }: { n: number; einheit?: string }) {
+  const text = aenderung(n);
+  return <span className={text.startsWith('+') ? 'plus' : text.startsWith('−') ? 'minus' : 'null'}>{text}{einheit}</span>;
 }

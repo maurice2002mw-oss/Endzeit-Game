@@ -1,8 +1,8 @@
 import type { Eintrag, Inhalte } from '../content/schema';
-import { MINUTEN_PRO_STUNDE, MINUTEN_PRO_TAG } from './kalender';
+import { datum, MINUTEN_PRO_STUNDE, MINUTEN_PRO_TAG } from './kalender';
 import type { Meldung } from './spiel';
 import {
-  betten, fuellwert, gebaeude, gebaeudewert, gewicht, jahreszeitregeln, kapazitaet, LEERER_TAG, menge, platzFrei, rezept, sorte,
+  betten, fuellwert, inSpanne, schicht, gebaeude, gebaeudewert, gewicht, jahreszeitregeln, kapazitaet, LEERER_TAG, menge, platzFrei, rezept, sorte,
   tank, versorgung, zusatzEnergie, type Auftrag, type Bauwerk, type Mengen, type Person, type Siedlung, type Tageswerte,
 } from './siedlung';
 
@@ -115,7 +115,7 @@ const tagKopie = (t: Tageswerte): Tageswerte => ({ erzeugt: { ...t.erzeugt }, ve
 const kopie = (s: Siedlung): Siedlung => ({
   ...s,
   lager: { ...s.lager },
-  personen: s.personen.map((p) => ({ ...p })),
+  personen: s.personen.map((p) => ({ ...p, gegessen: { ...p.gegessen } })),
   bauplaetze: s.bauplaetze.map((b) => b && {
     ...b, bau: b.bau && { ...b.bau }, anbau: b.anbau && { ...b.anbau }, werk: b.werk && { ...b.werk },
   }),
@@ -139,20 +139,17 @@ export function siedlungsschritt(alt: Siedlung, inhalte: Inhalte, minute: number
 
 /** Die Leute verteilen sich: erst feste Zuweisungen, dann nach Priorität und Können. */
 function verteile(s: Siedlung, inhalte: Inhalte, minute: number): void {
-  const { tagesablauf, gesundheit } = inhalte.regeln;
+  const { gesundheit } = inhalte.regeln;
   const stunde = (minute % MINUTEN_PRO_TAG) / MINUTEN_PRO_STUNDE;
-  const { schlafAb, schlafBis } = tagesablauf;
-  const schlaf = schlafAb > schlafBis ? stunde >= schlafAb || stunde < schlafBis : stunde >= schlafAb && stunde < schlafBis;
-  const arbeitszeit = !schlaf && tagesablauf.arbeit.some(([von, bis]) => stunde >= von && stunde < bis);
 
   for (const p of s.personen) {
     p.taetigkeit = p.ausfallBis !== null ? 'ausgefallen'
-      : p.gesundheit < gesundheit.bettlaegerigUnter ? 'bettlaegerig' : schlaf ? 'schlaf' : 'frei';
+      : p.gesundheit < gesundheit.bettlaegerigUnter ? 'bettlaegerig' : inSpanne(stunde, schicht(inhalte, p.schicht).schlaf) ? 'schlaf' : 'frei';
   }
-  if (!arbeitszeit) return;
 
-  let frei = s.personen.filter((p) => p.taetigkeit === 'frei');
-  const stellen = inhalte.taetigkeiten.map((t) => ({ t, frei: freiePlaetze(t, s, inhalte, minute) }));
+  let frei = s.personen.filter((p) => p.taetigkeit === 'frei' && inSpanne(stunde, schicht(inhalte, p.schicht).arbeit));
+  if (frei.length === 0) return;
+  const stellen = inhalte.taetigkeiten.map((t) => ({ t, frei: Math.min(s.hoechstens[t.id] ?? Infinity, freiePlaetze(t, s, inhalte, minute)) }));
   const setze = (p: Person, stelle: (typeof stellen)[number]) => {
     p.taetigkeit = stelle.t.id;
     stelle.frei--;
@@ -162,6 +159,7 @@ function verteile(s: Siedlung, inhalte: Inhalte, minute: number): void {
     const stelle = p.fest && stellen.find((x) => x.t.id === p.fest && x.frei > 0);
     if (stelle) setze(p, stelle);
   }
+  if (!s.automatik) return;
   for (let prio = 3; prio > 0; prio--) {
     const gleich = stellen.filter((x) => (s.prioritaeten[x.t.id] ?? 0) === prio);
     // Reihum bekommt jede Tätigkeit eine Person, jeweils die bestmögliche Paarung zuerst.
@@ -180,20 +178,22 @@ function verteile(s: Siedlung, inhalte: Inhalte, minute: number): void {
 }
 
 function arbeite(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number, melde: Melde): void {
+  const dunkel = datum(minute, inhalte.zeit).nacht ? inhalte.regeln.tempoNachtsDraussen : 1;
+  const tempo = (p: Person, t: Taetigkeit) => arbeitstempo(p, t, inhalte) * (t.draussen ? dunkel : 1);
   for (const t of inhalte.taetigkeiten) {
     const leute = s.personen.filter((p) => p.taetigkeit === t.id);
     if (leute.length === 0) continue;
-    if (t.art === 'bauen') bauen(s, inhalte, leute.map((p) => arbeitstempo(p, t, inhalte)), stunden, melde);
+    if (t.art === 'bauen') bauen(s, inhalte, leute.map((p) => tempo(p, t)), stunden, melde);
     else if (t.art === 'sammeln') {
       const [id, proStunde] = Object.entries(t.ertrag_h)[0]!;
-      const n = leute.reduce((summe, p) => summe + arbeitstempo(p, t, inhalte), 0) * proStunde * stunden;
+      const n = leute.reduce((summe, p) => summe + tempo(p, t), 0) * proStunde * stunden;
       lagereSoWeitPlatz(s, inhalte, id, n, sammelplatz(s, inhalte));
     } else {
       const plaetze = gebaeude(inhalte, t.gebaeude!).arbeitsplaetze;
       for (const b of s.bauplaetze) {
         if (!b || b.art !== t.gebaeude || !istFertig(b) || gebaeudeHindernis(b, s, inhalte, minute)) continue;
         const team = leute.splice(0, plaetze);
-        const kraft = team.reduce((n, p) => n + arbeitstempo(p, t, inhalte), 0) * stunden * (b.bau ? inhalte.regeln.bau.tempoImAusbau : 1);
+        const kraft = team.reduce((n, p) => n + tempo(p, t), 0) * stunden * (b.bau ? inhalte.regeln.bau.tempoImAusbau : 1);
         if (kraft > 0) stationsarbeit(b, s, inhalte, minute, kraft, plaetze, melde);
       }
     }
@@ -221,7 +221,7 @@ function bauen(s: Siedlung, inhalte: Inhalte, tempo: number[], stunden: number, 
 
 /** Verdient ein ganzer Arbeitstag an allen Plätzen eines Gebäudes. */
 const tagesstunden = (inhalte: Inhalte, plaetze: number) =>
-  plaetze * inhalte.regeln.tagesablauf.arbeit.reduce((n, [von, bis]) => n + bis - von, 0);
+  plaetze * inhalte.regeln.schichtStunden;
 
 function stationsarbeit(b: Bauwerk, s: Siedlung, inhalte: Inhalte, minute: number, kraft: number, plaetze: number, melde: Melde): void {
   const wasserProTag = gebaeudewert(inhalte, b.art, b.stufe, 'wasser_tag');
@@ -296,7 +296,7 @@ function filtere(s: Siedlung, inhalte: Inhalte, stunden: number): void {
 }
 
 function versorge(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number, melde: Melde): void {
-  const { bedarf, energie, trinken } = inhalte.regeln;
+  const { bedarf, energie } = inhalte.regeln;
   const tage = stunden / 24;
   const wasserProTag = bedarf.wasserProTag * jahreszeitregeln(minute, inhalte).wasserbedarf;
   const mitBett = new Set(s.personen.slice(0, betten(s, inhalte)));
@@ -322,10 +322,10 @@ function versorge(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number
   // Wer am dringendsten braucht, kommt zuerst dran.
   const da = s.personen.filter((p) => p.ausfallBis === null && p.taetigkeit !== 'schlaf');
   for (const p of [...da].sort((a, b) => a.wasser - b.wasser)) {
-    if (p.wasser <= bedarf.essenAb) nimm(s, inhalte, p, 'wasser', trinken, 100 / (bedarf.tageBisLeer.wasser * bedarf.wasserProTag));
+    if (p.wasser <= bedarf.essenAb) nimm(s, inhalte, p, 'wasser', 100 / (bedarf.tageBisLeer.wasser * bedarf.wasserProTag), wasserProTag);
   }
   for (const p of [...da].sort((a, b) => a.nahrung - b.nahrung)) {
-    if (p.nahrung <= bedarf.essenAb) nimm(s, inhalte, p, 'nahrung', s.essen, 100 / (bedarf.tageBisLeer.nahrung * bedarf.nahrungProTag));
+    if (p.nahrung <= bedarf.essenAb) nimm(s, inhalte, p, 'nahrung', 100 / (bedarf.tageBisLeer.nahrung * bedarf.nahrungProTag), bedarf.nahrungProTag);
   }
 
   for (const p of [...s.personen]) {
@@ -347,14 +347,22 @@ function versorge(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number
   }
 }
 
-/** Isst oder trinkt sich satt, in der festgelegten Reihenfolge. */
-function nimm(s: Siedlung, inhalte: Inhalte, p: Person, art: 'nahrung' | 'wasser', reihenfolge: string[], jePunkt: number): void {
+/** Isst oder trinkt nach der eigenen oder allgemeinen Regel, höchstens bis zur Ration des Tages. */
+function nimm(s: Siedlung, inhalte: Inhalte, p: Person, art: 'nahrung' | 'wasser', jePunkt: number, bedarfProTag: number): void {
+  const regel = p.regel ?? s.regel;
+  const reihenfolge = art === 'nahrung' ? regel.essen : regel.trinken;
+  const ration = art === 'nahrung' ? regel.rationNahrung : regel.rationWasser;
+  const schon = reihenfolge.reduce((n, id) => n + (p.gegessen[id] ?? 0) * fuellwert(inhalte, id, art), 0);
+  let darf = ration >= 1 ? Infinity : Math.max(0, ration * bedarfProTag * p.verbrauch - schon);
   for (const id of reihenfolge) {
     const fuellt = fuellwert(inhalte, id, art);
-    const n = Math.min(menge(s, id), (100 - p[art]) / jePunkt / fuellt);
+    const grenze = (regel.grenzen[id] ?? Infinity) - (p.gegessen[id] ?? 0);
+    const n = Math.min(menge(s, id), (100 - p[art]) / jePunkt / fuellt, grenze, darf / fuellt);
     if (!(n > 0)) continue;
     entnimm(s, id, n);
+    darf -= n * fuellt;
     zaehle(s.heute.gegessen, id, n);
+    zaehle(p.gegessen, id, n);
     p[art] = Math.min(100, p[art] + n * fuellt * jePunkt);
     p.energie = Math.min(100, p.energie + n * zusatzEnergie(inhalte, id));
   }
@@ -385,6 +393,7 @@ export function tagesabschluss(alt: Siedlung, inhalte: Inhalte, minute: number):
   const vorrat = { nahrung: versorgung(s, inhalte, 'nahrung', minute).vorrat, wasser: versorgung(s, inhalte, 'wasser', minute).vorrat };
   s.berichte = [...s.berichte, { ...s.heute, tag: minute / MINUTEN_PRO_TAG, leute: s.personen.length, vorrat }].slice(-inhalte.regeln.maxBerichte);
   s.heute = tagKopie(LEERER_TAG);
+  for (const p of s.personen) Object.assign(p, { gestern: p.gegessen, gegessen: {} });
   return s;
 }
 

@@ -1,3 +1,4 @@
+import { BEDINGUNGEN } from './bausteine';
 import type { Inhalte } from './schema';
 import type { Pruefbericht } from './laden';
 
@@ -7,7 +8,7 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
   const hinweise: string[] = [];
 
   // Doppelte Kennungen
-  for (const name of ['items', 'rezepte', 'anbau', 'taetigkeiten', 'startleute', 'gebaeude', 'forschung', 'gegner', 'orte', 'ereignisse', 'testereignisse'] as const) {
+  for (const name of ['items', 'rezepte', 'anbau', 'taetigkeiten', 'startleute', 'schichten', 'pinnwand', 'infos', 'gebaeude', 'forschung', 'gegner', 'orte', 'ereignisse', 'testereignisse'] as const) {
     const gesehen = new Set<string>();
     for (const { id, herkunft } of inhalte[name]) {
       if (gesehen.has(id)) fehler.push(`${herkunft}/${name}: Kennung „${id}“ ist doppelt`);
@@ -79,6 +80,13 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
     if (t.art === 'sammeln' && Object.keys(t.ertrag_h).length !== 1) fehler.push(`${wo}: braucht genau einen Ertrag`);
   }
   for (const a of inhalte.anbau) if (a.tage <= 0) fehler.push(`Anbau ${a.id}: Dauer muss größer als 0 sein`);
+  if (inhalte.schichten.length === 0) fehler.push('schichten: keine Schicht vorhanden');
+  for (const x of inhalte.schichten) if (x.arbeit.length === 0 || x.schlaf.length === 0) fehler.push(`Schicht ${x.id}: Arbeit oder Schlaf fehlt`);
+  for (const p of inhalte.pinnwand) {
+    const [art, wert] = p.bedingung.split(':');
+    if (!(BEDINGUNGEN as readonly string[]).includes(art!)) fehler.push(`Pinnwand ${p.id}: Bedingung „${art}“ gibt es nicht`);
+    if (art === 'gebaeude_fehlt' || art === 'ohne_auftrag') verweis(gebaeude, wert ?? '', `Pinnwand ${p.id}`, 'Gebäude');
+  }
   if (inhalte.anbau.length === 0) fehler.push('anbau: keine Sorte vorhanden');
 
   // Forschung: Verweise, Reihenfolge der Gebiete, Kreise

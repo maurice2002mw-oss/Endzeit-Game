@@ -1,7 +1,7 @@
 import type { Eintrag, Inhalte } from '../content/schema';
 import { siedlungsschritt, tagesabschluss } from './arbeit';
 import { MINUTEN_PRO_STUNDE, MINUTEN_PRO_TAG } from './kalender';
-import { neueSiedlung, PAUSEN, type Siedlung } from './siedlung';
+import { neueSiedlung, PAUSEN, type Essensregel, type Siedlung } from './siedlung';
 import { einreihen, type Geplant } from './warteschlange';
 import { ganzzahl } from './zufall';
 
@@ -101,16 +101,23 @@ export function gleicheAb(alt: GeladenerZustand, inhalte: Inhalte): Zustand {
   return z;
 }
 
+function gleicheRegelAb(r: Essensregel, { regeln }: Inhalte): Essensregel {
+  const ordne = (alt: string[], neu: string[]) => [...alt.filter((id) => neu.includes(id)), ...neu.filter((id) => !alt.includes(id))];
+  return { ...r, essen: ordne(r.essen, regeln.essen), trinken: ordne(r.trinken, regeln.trinken) };
+}
+
 /** Entfernt Verweise auf Inhalte, die es nicht mehr gibt, und ergänzt neue Tätigkeiten und Lebensmittel. */
 function gleicheSiedlungAb(s: Siedlung, inhalte: Inhalte): Siedlung {
   const kennt = (liste: { id: string }[], id: string) => liste.some((e) => e.id === id);
-  const { taetigkeiten, rezepte, regeln } = inhalte;
+  const { taetigkeiten, rezepte } = inhalte;
   return {
     ...s,
     lager: Object.fromEntries(Object.entries(s.lager).filter(([id]) => kennt(inhalte.items, id))),
     personen: s.personen.map((p) => ({
       ...p,
       fest: p.fest !== null && kennt(taetigkeiten, p.fest) ? p.fest : null,
+      schicht: kennt(inhalte.schichten, p.schicht) ? p.schicht : inhalte.schichten[0]!.id,
+      regel: p.regel && gleicheRegelAb(p.regel, inhalte),
       taetigkeit: kennt(taetigkeiten, p.taetigkeit) || (PAUSEN as readonly string[]).includes(p.taetigkeit) ? p.taetigkeit : 'frei',
     })),
     bauplaetze: s.bauplaetze.map((b) => (b && kennt(inhalte.gebaeude, b.art)
@@ -122,7 +129,7 @@ function gleicheSiedlungAb(s: Siedlung, inhalte: Inhalte): Siedlung {
       : null)),
     prioritaeten: Object.fromEntries(taetigkeiten.map((t) => [t.id, s.prioritaeten[t.id] ?? t.prioritaet])),
     auftraege: s.auftraege.filter((a) => kennt(rezepte, a.rezept)),
-    essen: [...s.essen.filter((id) => regeln.essen.includes(id)), ...regeln.essen.filter((id) => !s.essen.includes(id))],
+    regel: gleicheRegelAb(s.regel, inhalte),
   };
 }
 

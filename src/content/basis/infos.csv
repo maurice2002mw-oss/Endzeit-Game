@@ -1,0 +1,29 @@
+id;name;text
+gesundheit;Gesundheit;Sinkt, wenn Nahrung oder Wasser auf 0 stehen. Mit genug von beidem erholt sie sich jeden Tag. Wer schwach ist, arbeitet langsamer, und wer sehr schwach ist, liegt im Bett.
+nahrung_wert;Nahrung;Zeigt, wie satt jemand ist. Sinkt den ganzen Tag, bei schwerer Arbeit schneller, und steigt beim Essen. Bei 0 sinkt die Gesundheit.
+wasser_wert;Wasser;Zeigt, wie gut jemand getrunken hat. Sinkt schneller als Nahrung, im Sommer noch schneller. Bei 0 sinkt die Gesundheit.
+energie;Energie;Sinkt nur beim Arbeiten und steigt im Schlaf. Ohne eigenes Bett erholt man sich nur halb so schnell. Wer müde ist, arbeitet langsamer.
+prioritaet;Automatische Verteilung;Wer keine feste Aufgabe hat, sucht sich in der Arbeitszeit selbst eine. Zuerst wird besetzt, was auf Hoch steht, dann Normal, dann Niedrig. Innerhalb einer Stufe geht es nach Können. Was auf Aus steht, macht nur, wer fest dafür eingeteilt ist.
+hoechstens;Höchstzahl;So viele Leute arbeiten hier höchstens gleichzeitig. Nützlich, wenn zum Beispiel nicht alle Holz sammeln sollen.
+schicht;Schichten;Jede Schicht hat 8 Arbeitsstunden. Mit verschiedenen Schichten ist zum Beispiel die Küche länger besetzt. Nachts geht Arbeit im Freien langsamer.
+feste_aufgabe;Feste Aufgabe;Diese Person macht in ihrer Schicht immer diese Arbeit. Gibt es dort nichts zu tun, hilft sie woanders, solange die automatische Verteilung an ist.
+essensregeln;Essensregeln;Gegessen wird von oben nach unten. Die Höchstmenge gilt je Person und Tag. Eine Ration unter 100 % spart Vorräte, macht auf Dauer aber hungrig und kostet Gesundheit.
+pinnwand;Pinnwand;Aufgaben und Wünsche entstehen aus der aktuellen Lage. Ist die Ursache behoben, verschwindet der Zettel von selbst.
+lager;Lager;Alles hat ein Gewicht. Ist das Lager voll, bleibt die Ernte auf dem Feld und die Produktion steht. Beim Sammeln bleibt ein Teil frei, damit Wasser und Ernte Platz finden.
+laschen;Laschen;Dosenlaschen sind die Währung aller Fraktionen. Handeln kannst du damit später.
+tempo;Arbeitstempo;100 % ist das Tempo ohne Übung. Die wichtigste Fähigkeit bringt 4 % je Stufe, jede weitere passende 2 %. Müde und schwache Leute sind langsamer.
+bauen;Bauen;Es wird immer eine Baustelle nach der anderen fertig. Mehr Leute bauen schneller, aber jede weitere Person hilft etwas weniger.
+kraft;Kraft;Hilft beim Bauen, Sammeln und auf dem Feld. Später auch beim Tragen und im Nahkampf.
+ausdauer;Ausdauer;Hilft beim Sammeln und auf dem Feld. Später auch auf langen Wegen.
+geschick;Geschick;Hilft in Küche und Werkstatt. Später auch im Kampf und beim Schleichen.
+nahkampf;Nahkampf;Wird mit den ersten Kämpfen wichtig.
+fernkampf;Fernkampf;Wird mit den ersten Kämpfen wichtig.
+erkundung;Erkundung;Wird mit der Karte wichtig, zum Beispiel für mehr Funde.
+umgang;Umgang;Wird im Gespräch mit anderen wichtig, zum Beispiel beim Handeln.
+bau;Bau;Die wichtigste Fähigkeit auf Baustellen.
+handwerk;Handwerk;Die wichtigste Fähigkeit in der Werkstatt. Hilft auch beim Bauen und bringt beim Abriss mehr Material zurück.
+technik;Technik;Die wichtigste Fähigkeit am Brunnen. Hilft auch in der Werkstatt.
+landwirtschaft;Landwirtschaft;Die wichtigste Fähigkeit auf dem Feld. Hilft auch in der Küche.
+kochen;Kochen;Die wichtigste Fähigkeit in der Küche.
+medizin;Medizin;Wird mit der Krankenstation wichtig.
+forschung;Forschung;Wird mit dem Forschungslabor wichtig.

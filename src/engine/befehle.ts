@@ -1,7 +1,7 @@
 import type { Inhalte } from '../content/schema';
 import type { Zustand } from './spiel';
 import {
-  gebaeude, hauptstufe, item, menge, neuesBauwerk, platzFrei, rezept, sorte, type Auftrag, type Bauwerk, type Mengen, type Siedlung,
+  gebaeude, hauptstufe, item, menge, neuesBauwerk, platzFrei, rezept, sorte, type Auftrag, type Bauwerk, type Essensregel, type Mengen, type Person, type Siedlung,
 } from './siedlung';
 
 // Alles, was der Spieler anordnen kann. Jeder Befehl liefert einen neuen Zustand oder wirft einen Fehler.
@@ -147,12 +147,6 @@ export function gibAuftrag(z: Zustand, inhalte: Inhalte, id: string, art: Auftra
 export const loescheAuftrag = (z: Zustand, nr: number): Zustand =>
   mit(z, { auftraege: z.siedlung.auftraege.filter((a) => a.nr !== nr) });
 
-function nachVorn<T>(liste: T[], i: number): T[] {
-  if (i < 1) return liste;
-  const neu = [...liste];
-  [neu[i - 1], neu[i]] = [neu[i]!, neu[i - 1]!];
-  return neu;
-}
 /** Tauscht mit dem vorherigen Auftrag derselben Station. */
 export function ziehAuftragVor(z: Zustand, inhalte: Inhalte, nr: number): Zustand {
   const { auftraege } = z.siedlung;
@@ -165,7 +159,50 @@ export function ziehAuftragVor(z: Zustand, inhalte: Inhalte, nr: number): Zustan
   [neu[j], neu[i]] = [neu[i]!, neu[j]!];
   return mit(z, { auftraege: neu });
 }
-export const isstFrueher = (z: Zustand, id: string): Zustand => mit(z, { essen: nachVorn(z.siedlung.essen, z.siedlung.essen.indexOf(id)) });
+
+const person = (z: Zustand, id: string, teil: Partial<Person>): Zustand =>
+  mit(z, { personen: z.siedlung.personen.map((p) => (p.id === id ? { ...p, ...teil } : p)) });
+
+export function setzeSchicht(z: Zustand, inhalte: Inhalte, id: string, schicht: string): Zustand {
+  if (!inhalte.schichten.some((x) => x.id === schicht)) throw new Error('Diese Schicht gibt es nicht.');
+  return person(z, id, { schicht });
+}
+export const setzeAutomatik = (z: Zustand, automatik: boolean): Zustand => mit(z, { automatik });
+
+/** Begrenzt, wie viele Leute eine Tätigkeit höchstens bekommt. `null` hebt die Grenze auf. */
+export function setzeHoechstens(z: Zustand, inhalte: Inhalte, id: string, anzahl: number | null): Zustand {
+  if (!inhalte.taetigkeiten.some((t) => t.id === id) || (anzahl !== null && !(Number.isInteger(anzahl) && anzahl >= 0))) throw new Error('Ungültige Anzahl.');
+  const { [id]: _, ...rest } = z.siedlung.hoechstens;
+  return mit(z, { hoechstens: anzahl === null ? rest : { ...rest, [id]: anzahl } });
+}
+
+/** Ändert die allgemeine Essensregel (`wer` = null) oder die einer Person. Eine eigene Regel beginnt als Kopie der allgemeinen. */
+export function aendereEssensregel(z: Zustand, wer: string | null, teil: Partial<Essensregel>): Zustand {
+  if (wer === null) return mit(z, { regel: { ...z.siedlung.regel, ...teil } });
+  const p = z.siedlung.personen.find((x) => x.id === wer);
+  return p ? person(z, wer, { regel: { ...(p.regel ?? z.siedlung.regel), ...teil } }) : z;
+}
+export const loescheEssensregel = (z: Zustand, wer: string): Zustand => person(z, wer, { regel: null });
+export const nachVorn = <T>(liste: T[], e: T): T[] => {
+  const i = liste.indexOf(e);
+  if (i < 1) return liste;
+  const neu = [...liste];
+  [neu[i - 1], neu[i]] = [neu[i]!, neu[i - 1]!];
+  return neu;
+};
+
+/** Diese Baustelle kommt als nächste dran. */
+export function baueZuerst(z: Zustand, platz: number): Zustand {
+  const b = bauwerk(z, platz);
+  if (!b.bau) throw new Error('Hier wird nicht gebaut.');
+  const erste = Math.min(...z.siedlung.bauplaetze.map((x) => x?.bau?.nr ?? Infinity));
+  if (b.bau.nr === erste) return z;
+  // Alle anderen rücken eine Stelle nach hinten.
+  const reihe = z.siedlung.bauplaetze.flatMap((x, i) => (x?.bau && i !== platz ? [{ i, nr: x.bau.nr }] : [])).sort((x, y) => x.nr - y.nr);
+  const nummern = [b.bau.nr, ...reihe.map((r) => r.nr)].sort((x, y) => x - y);
+  const neu = new Map([platz, ...reihe.map((r) => r.i)].map((i, n) => [i, nummern[n]!]));
+  return mit(z, { bauplaetze: z.siedlung.bauplaetze.map((x, i) => (x?.bau && neu.has(i) ? { ...x, bau: { ...x.bau, nr: neu.get(i)! } } : x)) });
+}
 
 export function setzeTrinkwasserZiel(z: Zustand, liter: number): Zustand {
   if (!(liter >= 0)) throw new Error('Ungültige Menge.');

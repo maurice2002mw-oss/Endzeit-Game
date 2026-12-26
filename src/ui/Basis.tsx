@@ -3,16 +3,18 @@ import { baustelle, ernteMenge, gebaeudeHindernis, type Hindernis } from '../eng
 import * as befehl from '../engine/befehle';
 import { betten, gebaeude, gebaeudewert, menge, type Bauwerk } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
-import { Balken, Stufenregler } from './Bausteine';
+import { Balken, Klappe, Stufenregler } from './Bausteine';
 import { Bauwerkbild } from './Bauwerkbild';
 import { Dialog } from './Dialog';
+import { Waren } from './Infos';
+import { Lager } from './Lager';
 import type { Steuerung } from './steuerung';
 import { bauhindernisText, hindernisText, mengenText, tageText, zahl } from './texte';
 
 type Props = { steuerung: Steuerung; zustand: Zustand };
 
 /** Nur was der Spieler ändern sollte, bekommt ein Ausrufezeichen. */
-const istProblem = (h: Hindernis | null) => h !== null && h.art !== 'erfuellt' && h.art !== 'winter';
+export const istProblem = (h: Hindernis | null) => h !== null && h.art !== 'erfuellt' && h.art !== 'winter';
 
 export function Basis({ steuerung, zustand }: Props) {
   const [offen, setOffen] = useState<number | null>(null);
@@ -59,9 +61,9 @@ function BauDialog({ steuerung, zustand, platz, zu }: Props & { platz: number; z
               <div>
                 <strong>{gebaeude(inhalte, art).name}</strong>{vorhanden > 0 && <small> ({vorhanden} vorhanden)</small>}
                 <p>{nutzen(art, 1, inhalte)}</p>
-                <small>{mengenText(befehl.baukosten(inhalte, art, 1), inhalte)}</small>
                 {h && <small className="fehler">{bauhindernisText(h, inhalte)}</small>}
               </div>
+              <Waren mengen={befehl.baukosten(inhalte, art, 1)} inhalte={inhalte} lager={s.lager} />
               <button className="haupt" disabled={h !== null} onClick={() => { zu(); steuerung.befehl((z, i) => befehl.baue(z, i, platz, art)); }}>Bauen</button>
             </li>
           );
@@ -85,7 +87,7 @@ function nutzen(art: string, stufe: number, inhalte: Steuerung['inhalte']): stri
   return stufe === 1 ? `${gebaeude(inhalte, art).funktion}.` : `Arbeitet ${zahl((inhalte.regeln.bau.stufen[stufe - 1]!.leistung - 1) * 100)} % schneller.`;
 }
 
-function BauwerkDialog({ steuerung, zustand, platz, b, zu }: Props & { platz: number; b: Bauwerk; zu: () => void }) {
+export function BauwerkDialog({ steuerung, zustand, platz, b, zu }: Props & { platz: number; b: Bauwerk; zu: () => void }) {
   const [abriss, setAbriss] = useState(false);
   const { inhalte } = steuerung;
   const { bau } = inhalte.regeln;
@@ -140,13 +142,15 @@ function BauwerkDialog({ steuerung, zustand, platz, b, zu }: Props & { platz: nu
           <small>Im Lager: {zahl(menge(s, 'wasser'))} l Trinkwasser, {zahl(menge(s, 'schmutzwasser'))} l Schmutzwasser. Trinkwasser geht vor, der Rest ist für Felder und Produktion.</small>
         </>
       )}
+      {gebaeudewert(inhalte, b.art, b.stufe, 'lager_kg') > 0 && <Klappe titel="Lager ansehen"><Lager steuerung={steuerung} zustand={zustand} /></Klappe>}
       {gebaeudewert(inhalte, b.art, b.stufe, 'betten') > 0 && <p>Betten in der Siedlung: {betten(s, inhalte)} für {s.personen.length} Leute.</p>}
 
       {!b.bau && ziel <= bau.maxStufe && (
         <div className="karte">
           <strong>Ausbau auf Stufe {ziel}</strong>
           <p>{nutzen(b.art, ziel, inhalte)}</p>
-          <small>{mengenText(befehl.baukosten(inhalte, b.art, ziel), inhalte)}, {bau.stufen[ziel - 1]!.arbeitsstunden} Arbeitsstunden. Währenddessen halbe Leistung.</small>
+          <Waren mengen={befehl.baukosten(inhalte, b.art, ziel)} inhalte={inhalte} lager={s.lager} />
+          <small>{bau.stufen[ziel - 1]!.arbeitsstunden} Arbeitsstunden. Währenddessen halbe Leistung.</small>
           {ausbau && <small className="fehler">{bauhindernisText(ausbau, inhalte)}</small>}
           <button className="haupt" disabled={ausbau !== null} onClick={() => steuerung.befehl((z, i) => befehl.baueAus(z, i, platz))}>Ausbauen</button>
         </div>

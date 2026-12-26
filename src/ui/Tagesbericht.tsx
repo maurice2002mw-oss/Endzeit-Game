@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { item, type Mengen } from '../engine/siedlung';
+import type { Mengen } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
+import { Waren } from './Infos';
 import type { Steuerung } from './steuerung';
 import { meldungText, uhrzeit, zahl } from './texte';
 
@@ -11,8 +12,8 @@ export function Tagesbericht({ steuerung, zustand }: { steuerung: Steuerung; zus
   const b = berichte.at(-1 - zurueck);
   if (!b) return <section><h2>Tagesbericht</h2><p className="leise">Der erste Bericht kommt um Mitternacht.</p></section>;
   const liste = (m: Mengen) => {
-    const teile = Object.entries(m).filter(([, n]) => n >= 0.5).sort((x, y) => y[1] - x[1]);
-    return teile.length > 0 ? teile.map(([id, n]) => `${zahl(n)} ${item(inhalte, id).name}`).join(', ') : 'nichts';
+    const teile = Object.entries(m).filter(([, n]) => n >= 0.5).sort((x, y) => y[1] - x[1]).map(([id, n]) => [id, Math.round(n)]);
+    return teile.length > 0 ? <Waren mengen={Object.fromEntries(teile)} inhalte={inhalte} /> : 'nichts';
   };
   const passiert = zustand.meldungen.filter((m) => m.art !== 'tageswechsel' && m.minute >= (b.tag - 1) * 1440 && m.minute < b.tag * 1440);
   return (

@@ -1,0 +1,17 @@
+id;art;bedingung;titel;text;bereich
+kueche_fehlt;aufgabe;gebaeude_fehlt:kueche;Eine Küche bauen;Gekocht macht dieselbe Menge Rohnahrung etwa doppelt so viele Leute satt.;basis
+feld_fehlt;aufgabe;gebaeude_fehlt:feld;Ein Feld anlegen;Ohne Feld geht das Essen in wenigen Tagen aus.;basis
+werkstatt_fehlt;aufgabe;gebaeude_fehlt:werkstatt;Eine Werkstatt bauen;Dort entstehen Bretter, Werkzeug und Teile.;basis
+kueche_auftrag;aufgabe;ohne_auftrag:kueche;Der Küche einen Auftrag geben;Ohne Auftrag wird nicht gekocht. Brot und Eintopf sind ein guter Anfang.;produktion
+essen_knapp;aufgabe;vorrat_unter:nahrung;Mehr Essen beschaffen;Der Vorrat wird knapp. Feldarbeit und Kochen helfen.;leute
+wasser_knapp;aufgabe;vorrat_unter:wasser;Mehr Trinkwasser beschaffen;Der Vorrat wird knapp. Lass mehr Wasser fördern.;leute
+lager_voll;aufgabe;lager_voll;Platz im Lager schaffen;Das Lager ist fast voll. Verbrauche oder wirf weg, was du nicht brauchst.;mehr
+winter;aufgabe;ruhezeit_naht;Für den Winter vorsorgen;Bald ruhen die Felder. Bis dahin sollte genug Essen im Lager liegen.;produktion
+durst;wunsch;wert_unter:wasser:40;Ich habe Durst.;Trinkwasser fehlt oder ist zu knapp eingeteilt.;leute
+hunger;wunsch;wert_unter:nahrung:40;Ich habe Hunger.;Essen fehlt oder ist zu knapp eingeteilt.;leute
+krank;wunsch;wert_unter:gesundheit:50;Mir geht es nicht gut.;Mit genug Essen und Wasser erholt sich die Gesundheit jeden Tag ein Stück.;leute
+muede;wunsch;wert_unter:energie:25;Ich brauche dringend Schlaf.;Weniger schwere Arbeit oder ein eigenes Bett helfen.;leute
+bett;wunsch;ohne_bett;Ich hätte gern ein eigenes Bett.;Baue eine weitere Unterkunft oder baue sie aus.;basis
+warm;wunsch;ohne_gericht;Ich möchte mal wieder etwas Warmes essen.;Gerichte entstehen in der Küche, zum Beispiel Eintopf.;produktion
+nacht;wunsch;nachtschicht;Ich würde lieber wieder tagsüber arbeiten.;Ändere die Schicht dieser Person im Schichtplan.;leute
+arbeit;wunsch;falsche_arbeit;Ich könnte woanders mehr helfen.;Diese Person ist fest für etwas eingeteilt, das ihr nicht liegt.;leute

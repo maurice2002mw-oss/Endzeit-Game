@@ -47,6 +47,13 @@ const spanne = z
   })
   .refine((s) => s.min <= s.max, 'Spanne verkehrt herum');
 
+/** `8-12|13-17` */
+const uhrzeiten = liste.transform((teile, ctx) => teile.map((teil): [number, number] => {
+  const [von, bis] = teil.split('-').map(Number);
+  if (!/^\d+-\d+$/.test(teil) || von! > 23 || bis! > 24 || von === bis) ctx.addIssue({ code: 'custom', message: `ungültige Uhrzeit „${teil}“` });
+  return [von!, bis!];
+}));
+
 /**
  * Eine Tabelle je Dateiname. Spalten mit Beschreibungen in Satzform (funktion, wirkung,
  * besonderheit, bedingung ...) sind bewusst Text. Sie werden in der jeweils zuständigen
@@ -75,7 +82,15 @@ export const tabellen = {
     id: text, name: text, art: z.enum(['station', 'bauen', 'sammeln']), gebaeude: optional,
     belastung: z.enum(['leicht', 'mittel', 'schwer']), haupt: optional, neben: liste, ertrag_h: mengen,
     prioritaet: ganz.refine((n) => n <= 3, 'höchstens 3'),
+    draussen: z.enum(['ja', 'nein']).transform((s) => s === 'ja'),
   }),
+  /** Uhrzeiten als Spannen ganzer Stunden, `21-1` geht über Mitternacht. Die erste Schicht ist der Standard. */
+  schichten: z.strictObject({ id: text, name: text, arbeit: uhrzeiten, schlaf: uhrzeiten }),
+  /** `bedingung` ist einer der festen Bausteine aus engine/pinnwand.ts, mit `:` und Angaben. */
+  pinnwand: z.strictObject({
+    id: text, art: z.enum(['aufgabe', 'wunsch']), bedingung: text, titel: text, text, bereich: z.enum(['basis', 'leute', 'produktion', 'mehr']),
+  }),
+  infos: z.strictObject({ id: text, name: text, text }),
   startleute: z.strictObject({
     id: text, name: text, alter: ganz, anfuehrer: z.enum(['ja', 'nein']).transform((s) => s === 'ja'),
     verbrauch: nichtNegativ, faehigkeiten: mengen,
@@ -150,7 +165,11 @@ export const regelnSchema = z.strictObject({
   }),
   gesundheit: z.strictObject({ schwachUnter: z.number(), tempoSchwach: anteil, bettlaegerigUnter: z.number() }),
   anfuehrerAusfallTage: positiv,
-  tagesablauf: z.strictObject({ schlafAb: stunde, schlafBis: stunde, arbeit: z.array(z.tuple([stunde, stunde])).min(1) }),
+  /** Arbeitsstunden, auf die sich Tagesleistungen von Feld und Brunnen beziehen */
+  schichtStunden: positiv,
+  tempoNachtsDraussen: anteil,
+  /** Wählbare Rationen als Anteil des Bedarfs, 1 = satt */
+  rationen: z.array(anteil).min(1),
   bonus: z.strictObject({ haupt: positiv, neben: positiv }),
   bau: z.strictObject({
     maxLeute: positiv.int(), teamExponent: anteil, tempoImAusbau: anteil,

@@ -176,5 +176,51 @@ button:disabled { opacity: .45; }
 .bericht dd { margin: 0; }
 dialog { max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 96px); overflow-y: auto; }
 .dialog .fehler { margin: 0; }
-summary { min-height: 44px; display: flex; align-items: center; color: var(--akzent); font: 600 1.05rem var(--schrift); cursor: pointer; }
 @media (max-width: 350px) { .tabelle { font-size: .85rem; } .tabelle th { font-size: .9rem; } }
+
+/* Reiter, Klappen, Infos */
+.reiter { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 2px solid var(--rand); }
+.reiter button { flex: 1 1 auto; padding: 0 4px; background: none; border: 0; border-radius: 0; color: var(--leise); margin-bottom: -2px; border-bottom: 3px solid transparent; }
+.reiter [aria-selected='true'] { color: var(--text); border-color: var(--akzent); }
+.klappe { border-top: 1px solid var(--rand); }
+.klappe-kopf { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 0; background: none; border: 0; color: var(--akzent); text-align: left; }
+.klappe-kopf i { font-style: normal; font-size: 1.5rem; padding: 0 6px; transition: transform .15s; }
+.klappe-kopf[aria-expanded='true'] i { transform: rotate(90deg); }
+.klappe-inhalt { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
+.titelzeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.titelzeile h2, .titelzeile h3 { margin: 0; }
+.abstand { margin-top: 1rem; }
+.info { padding: 0; background: none; border: 0; flex: none; }
+.info i { display: block; width: 24px; height: 24px; margin: auto; border: 1.5px solid var(--akzent); border-radius: 50%; color: var(--akzent); font: 600 1rem/21px var(--schrift); }
+.gross { font: 600 1.5rem var(--schrift); }
+.breit { width: 100%; margin-bottom: 8px; }
+.waren { display: flex; flex-wrap: wrap; gap: 6px; }
+.waren button { min-height: 40px; padding: 4px 10px; background: rgb(255 255 255 / .06); font-size: 1rem; letter-spacing: 0; text-align: left; }
+.waren .fehlt { border-color: #d0573d; color: #f09a82; }
+.karte small { letter-spacing: 0; }
+button.karte small { font: 400 .85rem/1.3 system-ui, sans-serif; }
+.karten.eng { gap: 6px; }
+.bauwahl > .waren { grid-column: 1 / -1; }
+select { width: 100%; min-height: 44px; padding: 0 8px; font: 600 1.05rem var(--schrift); color: var(--text); background: var(--flaeche); border: 1px solid var(--rand); border-radius: 3px; }
+.textknopf { min-width: 0; padding: 0; background: none; border: 0; text-align: left; letter-spacing: 0; text-decoration: underline dotted var(--akzent); text-underline-offset: 4px; }
+.platz > .textknopf { flex: 1; text-decoration: none; }
+.platz > .textknopf small { font: 400 .85rem/1.3 system-ui, sans-serif; }
+.platz > select { width: 104px; flex: none; }
+.tabelle .textknopf { font: inherit; }
+.wertknoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wertknoepfe button { padding: 6px 10px; }
+.schichtplan { display: grid; grid-template-columns: auto 1fr 92px; align-items: center; gap: 6px 8px; }
+.stunden { display: flex; justify-content: space-between; color: var(--leise); }
+.stunden i { font: normal .75rem system-ui, sans-serif; }
+.tagesband { position: relative; display: flex; height: 22px; border-radius: 3px; overflow: hidden; }
+.tagesband i { flex: 1; background: var(--flaeche); }
+.tagesband b { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+.tagesband .arbeit, .legende .arbeit { background: var(--akzent); }
+.tagesband .schlaf, .legende .schlaf { background: #41557a; }
+.legende { margin-top: 8px; color: var(--leise); font-size: .85rem; }
+.legende i { display: inline-block; width: 12px; height: 12px; margin: 0 3px 0 8px; background: var(--flaeche); border: 1px solid var(--rand); vertical-align: -1px; }
+.zettel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.zettel button { min-height: 84px; padding: 12px 10px; color: #2a2417; background: #e6d9ae; border: 0; border-top: 4px solid #b0563b; text-align: left; letter-spacing: 0; box-shadow: 0 2px 5px rgb(0 0 0 / .5); }
+.zettel .wunsch { background: #cfd9c4; border-top-color: #5f7d9c; }
+.zettel small { display: block; margin-top: 6px; color: #5a5240; }
+@media (max-width: 350px) { .schichtplan { grid-template-columns: auto 1fr 84px; column-gap: 5px; } .reiter button { font-size: 1rem; } }

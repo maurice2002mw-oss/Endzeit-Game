@@ -1,0 +1,5 @@
+id;name;arbeit;schlaf
+tag;Tagschicht;8-12|13-17;22-6
+frueh;Frühschicht;5-9|10-14;20-4
+spaet;Spätschicht;13-17|18-22;0-8
+nacht;Nachtschicht;21-1|2-6;8-16

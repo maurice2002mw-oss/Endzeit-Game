@@ -3,6 +3,7 @@ import { auftragHindernis, freiePlaetze, gebaeudeHindernis } from '../src/engine
 import * as befehl from '../src/engine/befehle';
 import { MINUTEN_PRO_TAG } from '../src/engine/kalender';
 import { betten, gewicht, kapazitaet, versorgung, type Siedlung } from '../src/engine/siedlung';
+import { pinnwand } from '../src/engine/pinnwand';
 import { gleicheAb, neuesSpiel, rueckeVor, type Zustand } from '../src/engine/spiel';
 import { inhalte } from './hilfe';
 import { gutGeplant, laufe } from './plaene';
@@ -180,8 +181,8 @@ describe('Aufträge und Felder', () => {
     }
   });
   it('gegessen wird in der gewählten Reihenfolge', () => {
-    const z = tage(befehl.isstFrueher(neu(), 'nahrung'), 2);
-    expect(z.siedlung.essen.slice(0, 2)).toEqual(['gericht', 'nahrung']);
+    const z = tage(befehl.aendereEssensregel(neu(), null, { essen: befehl.nachVorn(neu().siedlung.regel.essen, 'nahrung') }), 2);
+    expect(z.siedlung.regel.essen.slice(0, 2)).toEqual(['gericht', 'nahrung']);
     expect(z.siedlung.berichte.at(-1)!.verbraucht.verarbeitete_nahrung ?? 0).toBe(0);
     expect(z.siedlung.berichte.at(-1)!.verdorben.nahrung).toBeGreaterThan(0);
   });
@@ -207,4 +208,56 @@ it('Gewinn und Verbrauch ergeben zusammen die Änderung des Bestands', () => {
   expect(v.verbrauch).toBeGreaterThan(30);
   expect(v.gewinn).toBeGreaterThan(0);
   expect(Math.abs(v.gewinn - v.verbrauch - (v.vorrat - davor))).toBeLessThan(1);
+});
+
+describe('Schichten, Regeln und Pinnwand', () => {
+  const um = (z: Zustand, stunde: number) => rueckeVor(z, inhalte, stunde * 60).zustand.siedlung.personen;
+  it('die Nachtschicht arbeitet nachts und schläft am Tag', () => {
+    const z = befehl.setzeSchicht(neu(), inhalte, 'tarek', 'nacht');
+    const tarek = (h: number) => um(z, h).find((p) => p.id === 'tarek')!.taetigkeit;
+    expect(tarek(10)).toBe('schlaf');
+    expect(inhalte.taetigkeiten.some((t) => t.id === tarek(27))).toBe(true);
+    expect(um(z, 27).find((p) => p.id === 'mira')!.taetigkeit).toBe('schlaf');
+    expect(() => befehl.setzeSchicht(z, inhalte, 'tarek', 'quatsch')).toThrow();
+  });
+  it('jede Schicht hat gleich viele Arbeits- und 8 Schlafstunden', () => {
+    const dauer = (sp: [number, number][]) => sp.reduce((n, [a, b]) => n + (b > a ? b - a : b + 24 - a), 0);
+    for (const x of inhalte.schichten) expect([dauer(x.arbeit), dauer(x.schlaf)]).toEqual([inhalte.regeln.schichtStunden, 8]);
+  });
+  it('ohne Automatik arbeiten nur fest Eingeteilte, Höchstzahlen gelten immer', () => {
+    const z = befehl.weiseZu(befehl.setzeAutomatik(neu(), false), inhalte, 'jonas', 'holz');
+    expect(um(z, 9).filter((p) => p.taetigkeit !== 'frei').map((p) => p.id)).toEqual(['jonas']);
+    const begrenzt = befehl.setzeHoechstens(nur(neu(), ['holz']), inhalte, 'holz', 2);
+    expect(um(begrenzt, 9).filter((p) => p.taetigkeit === 'holz')).toHaveLength(2);
+    expect(um(befehl.setzeHoechstens(begrenzt, inhalte, 'holz', null), 9).filter((p) => p.taetigkeit === 'holz')).toHaveLength(5);
+  });
+  it('Höchstmengen und Rationen werden eingehalten, auch einzeln', () => {
+    const voll = mit(neu(), { lager: { nahrung: 900, gericht: 50, wasser: 500 } });
+    let z = befehl.aendereEssensregel(voll, null, { grenzen: { gericht: 0 } });
+    z = befehl.aendereEssensregel(z, 'mira', { grenzen: { gericht: 1 }, rationNahrung: 0.5 });
+    z = tage(z, 5);
+    for (const p of z.siedlung.personen) {
+      if (p.id !== 'mira') expect(p.gestern.gericht ?? 0).toBe(0);
+      else expect((p.gestern.gericht ?? 0) * 10 + (p.gestern.nahrung ?? 0)).toBeLessThanOrEqual(0.5 * 10 * p.verbrauch + 1e-6);
+    }
+    expect(z.siedlung.personen.find((p) => p.id === 'mira')!.nahrung).toBeLessThan(z.siedlung.personen.find((p) => p.id === 'jonas')!.nahrung);
+    expect(befehl.loescheEssensregel(z, 'mira').siedlung.personen.every((p) => p.regel === null)).toBe(true);
+  });
+  it('die Pinnwand zeigt Aufgaben und Wünsche passend zur Lage', () => {
+    const ids = (z: Zustand) => pinnwand(z, inhalte).map((x) => (x.person ? `${x.eintrag.id}:${x.person.id}` : x.eintrag.id));
+    expect(ids(neu())).toEqual(['kueche_fehlt', 'feld_fehlt', 'werkstatt_fehlt']);
+    expect(ids(gutGeplant(neu()))).toEqual([]);
+    const spaeter = ids(tage(neu(), 9));
+    expect(spaeter).toContain('essen_knapp');
+    expect(spaeter).toContain('hunger:jonas');
+    expect(spaeter).toContain('warm:mira');
+    expect(ids(befehl.weiseZu(gutGeplant(neu()), inhalte, 'mira', 'holz'))).toEqual(['arbeit:mira']);
+    expect(ids(befehl.setzeSchicht(gutGeplant(neu()), inhalte, 'mira', 'nacht'))).toEqual(['nacht:mira']);
+    expect(ids(befehl.setzeSchicht(gutGeplant(neu()), inhalte, 'mira', 'spaet'))).toEqual([]);
+  });
+  it('eine Baustelle lässt sich vorziehen', () => {
+    const z = befehl.baueZuerst(gutGeplant(neu()), 5);
+    const reihe = z.siedlung.bauplaetze.flatMap((b) => (b?.bau ? [b] : [])).sort((a, b) => a.bau!.nr - b.bau!.nr).map((b) => b.art);
+    expect(reihe).toEqual(['werkstatt', 'kueche', 'feld']);
+  });
 });

@@ -38,6 +38,14 @@
 - Kopfzeile zeigt Nahrung, Wasser und Strom mit Bestand und Änderung der letzten 24 Stunden, Einzelheiten als Tabelle. Strom steht bis zu den Generatoren auf 0.
 - Die Uhr zählt jede Spielminute einzeln (ab x60 in Zweierschritten)
 
+**Paket A nach dem Handytest: Übersicht und Infos**
+- Leute: Reiter Einwohner, Arbeit (Stationen, Automatik, Höchstzahl, Schichtplan) und Pinnwand; Essensregeln für alle und einzeln
+- Produktion: Reiter Produktion, Welt (leer bis Etappe 3) und Projekte; das Lager steht jetzt im Hauptgebäude und unter „Mehr“
+- Waren, Rezepte, Werte und Fähigkeiten sind antippbar, Texte in `infos.csv`
+- Neue Daten: `schichten.csv`, `pinnwand.csv`, `infos.csv`. Spielstand-Version 3, ältere Stände werden umgewandelt.
+- Selbst entschieden: vier Schichten zu je 8 Stunden, nachts im Freien 70 % Tempo, Rationen 100/75/50 %. Zettel der Pinnwand entstehen aus der Lage und werden nicht gespeichert.
+- Als Nächstes: Paket B (Anführerplatz, Eilaufträge, einfache Moral mit Wochenbericht, privates Abteil), danach Etappe 3
+
 **Offen**
 - Fehlende Vorprodukte automatisch mitbestellen: Etappe 8
 - Balancing: Ein Feld ernährt 5 Leute sehr reichlich. Nach dem Spieltest prüfen.

@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Basis } from './Basis';
 import { Dialog } from './Dialog';
+import { InfoRahmen } from './Infos';
 import { Kopfzeile } from './Kopfzeile';
 import { Leute } from './Leute';
 import { Mehr } from './Mehr';
@@ -48,9 +49,10 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
 
   return (
     <div className="rahmen" style={alsStil(licht)}>
+      <InfoRahmen steuerung={steuerung} zustand={zustand}>
       <Szene stimmung={licht} bewegt={ansicht.laeuft} lagerplatz={bereichId !== 'basis'} />
       <Kopfzeile steuerung={steuerung} ansicht={ansicht} zustand={zustand} />
-      <main className={`inhalt ${bereich.id}`}>
+      <main key={bereich.id} className={`inhalt ${bereich.id}`}>
         {neueVersion && (
           <div className="hinweis">
             <span>Eine neue Version ist da.</span>
@@ -66,7 +68,7 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
         {bereich.id === 'basis' ? <Basis steuerung={steuerung} zustand={zustand} /> : (
           <div className="tafel">
             <h1>{bereich.name}</h1>
-            {bereich.id === 'leute' && <Leute steuerung={steuerung} zustand={zustand} />}
+            {bereich.id === 'leute' && <Leute steuerung={steuerung} zustand={zustand} gehe={setBereich} />}
             {bereich.id === 'produktion' && <Produktion steuerung={steuerung} zustand={zustand} />}
             {bereich.id === 'mehr' && <Mehr steuerung={steuerung} zustand={zustand} />}
             {bereich.leer && <p className="leer">{bereich.leer}</p>}
@@ -96,6 +98,7 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
           ))}
         </Dialog>
       )}
+      </InfoRahmen>
     </div>
   );
 }

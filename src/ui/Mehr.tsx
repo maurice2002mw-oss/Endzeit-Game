@@ -3,6 +3,7 @@ import type { Zustand } from '../engine/spiel';
 import { ausText } from '../save/format';
 import type { Platz } from '../save/speicher';
 import { Dialog } from './Dialog';
+import { Lager } from './Lager';
 import { Tagesbericht } from './Tagesbericht';
 import type { PlatzInfo, Steuerung } from './steuerung';
 import { datumText, meldungText, uhrzeit } from './texte';
@@ -35,6 +36,7 @@ export function Mehr({ steuerung, zustand }: { steuerung: Steuerung; zustand: Zu
 
   return (
     <>
+      <section><h2>Lager</h2><Lager steuerung={steuerung} zustand={zustand} /></section>
       <Tagesbericht steuerung={steuerung} zustand={zustand} />
       <section>
         <h2>Spielstände</h2>

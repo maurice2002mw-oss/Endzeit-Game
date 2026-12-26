@@ -1,20 +1,23 @@
 import { z } from 'zod';
 import { MELDUNGSARTEN, type GeladenerZustand } from '../engine/spiel';
 
-export const VERSION = 2;
+export const VERSION = 3;
 const KENNUNG = 'endzeit-spielstand';
 
 const ganz = z.number().int().nonnegative();
 const zahl = z.number();
 const mengen = z.record(z.string(), zahl.nonnegative());
 const tageswerte = { erzeugt: mengen, verbraucht: mengen, verdorben: mengen, gegessen: mengen.default({}) };
+const essensregel = z.object({
+  essen: z.array(z.string()), trinken: z.array(z.string()), grenzen: mengen, rationNahrung: zahl, rationWasser: zahl,
+});
 const siedlungSchema = z.object({
   lager: mengen,
   laschen: zahl,
   personen: z.array(z.object({
     id: z.string(), name: z.string(), alter: zahl, anfuehrer: z.boolean(), verbrauch: zahl, faehigkeiten: mengen,
     gesundheit: zahl, nahrung: zahl, wasser: zahl, energie: zahl,
-    fest: z.string().nullable(), taetigkeit: z.string(), ausfallBis: zahl.nullable(),
+    fest: z.string().nullable(), schicht: z.string(), regel: essensregel.nullable(), gegessen: mengen, gestern: mengen, taetigkeit: z.string(), ausfallBis: zahl.nullable(),
   })),
   bauplaetze: z.array(z.object({
     art: z.string(), stufe: ganz,
@@ -27,7 +30,9 @@ const siedlungSchema = z.object({
     nr: ganz, rezept: z.string(), art: z.enum(['menge', 'vorrat', 'dauer']), menge: zahl, erledigt: zahl,
   })),
   naechsteNr: ganz,
-  essen: z.array(z.string()),
+  regel: essensregel,
+  automatik: z.boolean(),
+  hoechstens: mengen,
   trinkwasserZiel: zahl,
   heute: z.object(tageswerte),
   berichte: z.array(z.object({ ...tageswerte, tag: ganz, leute: ganz, vorrat: z.object({ nahrung: zahl, wasser: zahl }) })),
@@ -67,6 +72,16 @@ type Roh = Record<string, unknown>;
 /** Schritt n wandelt Version n in Version n+1 um. Alte Schritte bleiben für immer erhalten. */
 const umwandlungen: Record<number, (alt: Roh) => Roh> = {
   1: (alt) => ({ ...alt, zustand: { ...(alt.zustand as Roh), siedlung: null } }),
+  // Fehlende Kennungen (Schicht, Getränke) ergänzt `gleicheAb`.
+  2: (alt) => {
+    const zustand = alt.zustand as Roh;
+    const s = zustand.siedlung as Roh | null;
+    if (!s) return alt;
+    const { essen, ...rest } = s;
+    const personen = (s.personen as Roh[]).map((p) => ({ ...p, schicht: '', regel: null, gegessen: {}, gestern: {} }));
+    const regel = { essen, trinken: [], grenzen: {}, rationNahrung: 1, rationWasser: 1 };
+    return { ...alt, zustand: { ...zustand, siedlung: { ...rest, personen, regel, automatik: true, hoechstens: {} } } };
+  },
 };
 
 export function packe(zustand: GeladenerZustand, jetzt: Date): Spielstand {

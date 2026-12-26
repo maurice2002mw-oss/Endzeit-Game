@@ -54,3 +54,9 @@ describe('Inhaltsprüfung findet', () => {
   it('Einträge im falschen Gebietsordner', () => expect(plus('gebiet-02/items.csv', 'a;A;rohstoff;1;1;1;')).toContain('liegt aber im Ordner'));
   it('Ordner ohne gebiet.json', () => expect(mit({ 'gebiet-09/items.csv': 'id\n' })).toContain('gebiet-09: gebiet.json fehlt'));
 });
+
+it('jede Fähigkeit hat eine Erklärung', () => {
+  const da = new Set(inhalte!.infos.map((i) => i.id));
+  const faehigkeiten = [...inhalte!.startleute.flatMap((p) => Object.keys(p.faehigkeiten)), ...inhalte!.taetigkeiten.flatMap((t) => [t.haupt, ...t.neben])];
+  expect([...new Set(faehigkeiten)].filter((f) => f && !da.has(f))).toEqual([]);
+});
