@@ -13,7 +13,7 @@
 
 Ausrüstung und Rucksack zählen selbst zum Gewicht. Über der Grenze wird man langsamer, ab 150 % geht nichts mehr.
 
-**Waffen:** Werte in `daten/items.csv`. Nahkampfwaffen haben eine feste Reichweite. Fernkampfwaffen haben keine, aber einen Präzisionsverlust pro 10 m (Mindestpräzision 5 %).
+**Waffen:** Werte in `items.csv` (in `src/content/`). Nahkampfwaffen haben eine feste Reichweite. Fernkampfwaffen haben keine, aber einen Präzisionsverlust pro 10 m (Mindestpräzision 5 %).
 
 **Schutz:** senkt Schaden in Prozent, alle Teile zusammen höchstens 75 %. Dazu Werte gegen Kälte, Gift und Strahlung.
 
@@ -32,7 +32,7 @@ Ausrüstung und Rucksack zählen selbst zum Gewicht. Über der Grenze wird man l
 Qualität entsteht beim Herstellen durch Handwerk und Station. Es gibt **keine** Seltenheitsstufen.
 
 ## 7.3 Fahrzeuge
-Werte in `daten/items.csv`: Felder pro Minute auf Straßen, Plätze, Ladung, Verbrauch in Litern pro 100 Felder, Ereignisfaktor, Geländefaktor.
+Werte in `items.csv` (in `src/content/`): Felder pro Minute auf Straßen, Plätze, Ladung, Verbrauch in Litern pro 100 Felder, Ereignisfaktor, Geländefaktor.
 
 - **Durchqueren:** normales Tempo, Ereignischance mal Ereignisfaktor
 - **Umgucken:** 5-mal so lang, 20 % mehr Treibstoff

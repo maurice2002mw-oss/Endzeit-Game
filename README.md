@@ -5,4 +5,5 @@ Postapokalyptisches Basisbau- und Survivalspiel als Web-App fürs Handy.
 - `START.md`: so geht es los
 - `BAUPLAN.md`: Etappen
 - `docs/`: Spielkonzept in 12 Bereichen
-- `daten/`: Listen für Startgebiet und Grünland
+- `src/content/`: Inhaltslisten, getrennt nach Basis und Gebieten
+- `STAND.md`: was fertig, offen und entschieden ist

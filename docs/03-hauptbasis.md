@@ -12,7 +12,7 @@ Ansicht von oben auf alle Gebäude, **feste Bauplätze**, kein Inneres. Beim Bet
 | 5 | 24 | 50 |
 
 ## 3.2 Gebäude
-26 Gebäude mit Bauplatz, siehe `daten/gebaeude.csv`. Von Unterkünften und Feldern braucht man mehrere. Nicht alles passt in die Basis, der Rest gehört in eingenommene Orte. Das ist Absicht.
+26 Gebäude mit Bauplatz, siehe `gebaeude.csv` (in `src/content/`). Von Unterkünften und Feldern braucht man mehrere. Nicht alles passt in die Basis, der Rest gehört in eingenommene Orte. Das ist Absicht.
 
 | Stufe | Leistung | Material | Arbeitsstunden |
 |---|---|---|---|

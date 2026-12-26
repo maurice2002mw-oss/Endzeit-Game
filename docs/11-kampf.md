@@ -21,7 +21,7 @@ Zwei Seiten stehen sich in fester Aufstellung mit Abstand in Metern gegenüber. 
 ## 11.2 Gegnerbasen und Bosse
 - Eroberung in Etappen: Tor → Hof → Hauptgebäude → **Boss**. Zwischen den Etappen heilen, umrüsten oder abbrechen. Nach einem Abbruch erholt sich die Basis über 7 Tage.
 - Eroberte Außenposten schwächen die zugehörige Basis um je 5 %.
-- Bosse wechseln bei 66 % und 33 % Gesundheit ihr Verhalten. Werte in `daten/gegner.csv`, Verhalten aus wiederverwendbaren Bausteinen: Verstärkung rufen, vorstürmen, rasen, Deckung zerstören, fliehen und heilen.
+- Bosse wechseln bei 66 % und 33 % Gesundheit ihr Verhalten. Werte in `gegner.csv` (in `src/content/`), Verhalten aus wiederverwendbaren Bausteinen: Verstärkung rufen, vorstürmen, rasen, Deckung zerstören, fliehen und heilen.
 
 ## 11.3 Angriffe auf Standorte
 - **Wer:** alle feindlichen Gruppen. Reiche Lager, Lärm, Licht und schwache Verteidigung ziehen sie an.

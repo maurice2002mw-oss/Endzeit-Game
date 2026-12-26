@@ -1,6 +1,6 @@
 # 9. Ereignisse und Aufträge
 
-40 Ereignisse für Version 1 stehen in `daten/ereignisse.csv`. Langfristiges Ziel sind etwa 150 und eigene je Gebiet.
+40 Ereignisse für Version 1 stehen in `ereignisse.csv` (in `src/content/`). Langfristiges Ziel sind etwa 150 und eigene je Gebiet.
 
 ## 9.1 Arten
 - **A, Begegnungen:** auf bekannten und neuen Feldern gleich häufig, gewichtet nach dem aktuellen Bestand im Gebiet (10.3)

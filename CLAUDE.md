@@ -6,7 +6,7 @@ Survival- und Aufbauspiel als Web-App fürs Handy. Der Spieler führt eine Siedl
 
 - `BAUPLAN.md`: Etappen und Prüfungen. **Immer nur die aktuelle Etappe bauen.**
 - `docs/01` bis `docs/12`: das Konzept. Vor einer Etappe nur die dort genannten Dateien lesen.
-- `daten/*.csv`: Ausgangsdaten für Startgebiet und Grünland. Listen in einer Zelle sind mit `|` getrennt, Spalten mit `;`.
+- `src/content/*/*.csv`: Inhaltslisten, `basis/` gilt überall, `gebiet-01/`, `gebiet-02/` ergänzen. Listen in einer Zelle sind mit `|` getrennt, Spalten mit `;`.
 - `STAND.md`: von dir geführt. Nach jeder Etappe eintragen, was fertig, offen und entschieden ist.
 
 **[V]** im Konzept heißt: Vorschlag, noch nicht vom Auftraggeber bestätigt. Umsetzen, aber leicht änderbar halten. Alle Zahlen sind Startwerte fürs Balancing und gehören in Daten, nie in den Code.

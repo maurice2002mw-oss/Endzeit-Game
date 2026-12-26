@@ -15,7 +15,7 @@ Es gibt keine Obergrenze an Einwohnern pro Gebiet. Grenze sind die Schlafplätze
 
 Stufe n braucht 4 x n Übungsstunden, von 0 auf 20 also 840 [V].
 
-**Wirkung:** Bonus B = 4 % je Stufe der Hauptfähigkeit + 2 % je Stufe jeder Nebenfähigkeit (1 bis 3 Stück). Bei Stationen gilt Tempo = Grundtempo x (1 + B). Zuordnung der Gebäude in `daten/gebaeude.csv`; Stationen in Orten übernehmen die Zuordnung des entsprechenden Gebäudes.
+**Wirkung:** Bonus B = 4 % je Stufe der Hauptfähigkeit + 2 % je Stufe jeder Nebenfähigkeit (1 bis 3 Stück). Bei Stationen gilt Tempo = Grundtempo x (1 + B). Zuordnung der Gebäude in `gebaeude.csv` (in `src/content/`); Stationen in Orten übernehmen die Zuordnung des entsprechenden Gebäudes.
 
 | Aktion | Haupt | Neben |
 |---|---|---|

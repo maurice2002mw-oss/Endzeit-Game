@@ -1,0 +1,2 @@
+id;name;gruppe;gebiet;gesundheit;schaden;praezision;angriff_s;reichweite_m;schutz;gruppengroesse;besonderheit
+boss_pluendererchef;Der Plündererchef;boss;1;600;35;80;1.8;fern;25;1;ruft bei 66 % Verstärkung, kämpft ab 33 % im Nahkampf

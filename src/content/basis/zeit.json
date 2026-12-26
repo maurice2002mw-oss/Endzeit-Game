@@ -1,0 +1,12 @@
+{
+  "minutenProSekunde": 1,
+  "geschwindigkeiten": [0.5, 1, 3, 5, 15, 30, 60],
+  "startGeschwindigkeit": 1,
+  "startStunde": 6,
+  "tagAbStunde": 6,
+  "nachtAbStunde": 20,
+  "tageProJahreszeit": 28,
+  "jahreszeiten": ["Frühling", "Sommer", "Herbst", "Winter"],
+  "vorspulTage": [1, 3, 7, 28],
+  "maxMeldungen": 200
+}

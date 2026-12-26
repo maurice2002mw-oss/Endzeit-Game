@@ -1,6 +1,6 @@
 # 4. Eingenommene Orte
 
-Alle Häuser und Basen sind einnehmbar. 35 Ortstypen stehen in `daten/orte.csv`.
+Alle Häuser und Basen sind einnehmbar. 35 Ortstypen stehen in `orte.csv` (in `src/content/`).
 
 ## 4.1 Grundrisse
 - Jedes Kartenfeld (100 x 100 m) hat einen Grundriss von oben, je Etage eine Ansicht. Das Umfeld eines Gebäudes gehört dazu.

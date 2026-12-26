@@ -1,0 +1,6 @@
+id;name;gruppe;gebiet;gesundheit;schaden;praezision;angriff_s;reichweite_m;schutz;gruppengroesse;besonderheit
+verstrahlter_brecher;Verstrahlter Brecher;verstrahlte;2;160;30;60;3;1.5;10;1-2;bricht Türen auf
+baer;Bär;tiere_gefaehrlich;2;220;40;70;2.5;1.5;10;1;zieht sich nach dem Sieg zurück
+rieseninsekt;Rieseninsekt;tiere_mutiert;2;80;20;75;2;1;25;1-4;Panzer, schwach gegen Feuer
+mischwesen;Mischwesen;tiere_mutiert;2;350;45;75;2;2;20;1;sehr selten, zufällige Eigenschaften
+boss_riesenkeiler;Der Riesenkeiler;boss;2;1400;55;75;3;2;30;1;stürmt bei 66 % die Aufstellung, rast ab 33 %

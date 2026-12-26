@@ -8,7 +8,7 @@ EP von Level 1 auf 2: 100. Danach steigt der Bedarf von Level n auf n+1 jeweils 
 
 **Fähigkeiten:** dieselben 14 wie bei Einwohnern (5.1), überall bis 20, Lerntempo x1,5. Er kann an Lernstationen lernen und lehren.
 
-**Skills:** Jede Fähigkeit schaltet bei 2, 5, 8, 12, 16 und 20 einen Skill frei, der mit Skillpunkten gekauft wird. Der Skill auf Stufe 12 ist jeweils einzigartig und verändert das Spiel spürbar. Dazu Kombi-Skills mit zwei Voraussetzungen. Alle Skills in `daten/skills_anfuehrer.csv`, „endlos“ heißt ohne Ranggrenze.
+**Skills:** Jede Fähigkeit schaltet bei 2, 5, 8, 12, 16 und 20 einen Skill frei, der mit Skillpunkten gekauft wird. Der Skill auf Stufe 12 ist jeweils einzigartig und verändert das Spiel spürbar. Dazu Kombi-Skills mit zwei Voraussetzungen. Alle Skills in `skills_anfuehrer.csv` (in `src/content/`), „endlos“ heißt ohne Ranggrenze.
 
 **Endlos-Skills schwächen sich ab:** Rang n bringt Grundwert / (1 + 0,05 x (n - 1)). Rang 1 zählt voll, Rang 21 halb, Rang 41 ein Drittel. Die Oberfläche zeigt immer den Gewinn des nächsten Rangs.
 

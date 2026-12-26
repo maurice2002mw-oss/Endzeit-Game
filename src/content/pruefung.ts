@@ -1,0 +1,101 @@
+import type { Inhalte } from './schema';
+import type { Pruefbericht } from './laden';
+
+/** Prüft Zusammenhänge zwischen den Listen. Fehler verhindern den Start, Hinweise nicht. */
+export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
+  const fehler: string[] = [];
+  const hinweise: string[] = [];
+
+  // Doppelte Kennungen
+  for (const name of ['items', 'gebaeude', 'forschung', 'gegner', 'orte', 'ereignisse', 'testereignisse'] as const) {
+    const gesehen = new Set<string>();
+    for (const { id, herkunft } of inhalte[name]) {
+      if (gesehen.has(id)) fehler.push(`${herkunft}/${name}: Kennung „${id}“ ist doppelt`);
+      gesehen.add(id);
+    }
+  }
+  const nummern = inhalte.gebiete.map((g) => g.nr);
+  if (new Set(nummern).size !== nummern.length) fehler.push('Zwei Gebiete haben dieselbe Nummer');
+
+  // Eintrag im Gebietsordner muss zu dessen Nummer passen
+  const nrVon = new Map(inhalte.gebiete.map((g) => [g.ordner, g.nr]));
+  for (const name of ['items', 'forschung', 'gegner'] as const) {
+    for (const e of inhalte[name]) {
+      const nr = nrVon.get(e.herkunft);
+      if (nr !== undefined && nr !== e.gebiet) {
+        fehler.push(`${e.herkunft}/${name}: „${e.id}“ trägt Gebiet ${e.gebiet}, liegt aber im Ordner von Gebiet ${nr}`);
+      }
+    }
+  }
+
+  // Verweise
+  const items = new Set(inhalte.items.map((i) => i.id));
+  const gebaeude = new Set(inhalte.gebaeude.map((g) => g.id));
+  const forschung = new Map(inhalte.forschung.map((f) => [f.id, f]));
+  const faehigkeiten = new Set(inhalte.skills_anfuehrer.map((s) => s.faehigkeit).filter((f) => f !== 'kombi'));
+  const verweis = (bestand: { has(id: string): boolean }, id: string | null, wo: string, art: string) => {
+    if (id !== null && !bestand.has(id)) fehler.push(`${wo}: ${art} „${id}“ gibt es nicht`);
+  };
+  for (const i of inhalte.items) {
+    if (typeof i.werte.munition === 'string') verweis(items, i.werte.munition, `Item ${i.id}`, 'Munition');
+  }
+  for (const r of inhalte.rezepte) {
+    const wo = `Rezept ${r.ergebnis}`;
+    verweis(items, r.ergebnis, wo, 'Item');
+    for (const id of Object.keys(r.zutaten)) verweis(items, id, wo, 'Zutat');
+    verweis(gebaeude, r.station, wo, 'Station');
+    verweis(forschung, r.forschung, wo, 'Forschung');
+    if (r.menge < 1) fehler.push(`${wo}: Menge muss mindestens 1 sein`);
+  }
+  for (const g of inhalte.gebaeude) {
+    const wo = `Gebäude ${g.id}`;
+    for (const id of Object.keys(g.kosten_stufe1)) verweis(items, id, wo, 'Item');
+    verweis(forschung, g.forschung, wo, 'Forschung');
+    for (const f of [g.haupt, ...g.neben]) verweis(faehigkeiten, f, wo, 'Fähigkeit');
+  }
+
+  // Forschung: Verweise, Reihenfolge der Gebiete, Kreise
+  for (const f of inhalte.forschung) {
+    for (const v of f.voraussetzungen) {
+      verweis(forschung, v, `Forschung ${f.id}`, 'Voraussetzung');
+      const davor = forschung.get(v);
+      if (davor && davor.gebiet > f.gebiet) {
+        fehler.push(`Forschung ${f.id}: in Gebiet ${f.gebiet} unerreichbar, „${v}“ kommt erst in Gebiet ${davor.gebiet}`);
+      }
+    }
+  }
+  const fertig = new Set<string>();
+  const besuche = (id: string, weg: string[]): void => {
+    if (weg.includes(id)) {
+      fehler.push(`Forschung: Kreis ${[...weg.slice(weg.indexOf(id)), id].join(' → ')}`);
+      return;
+    }
+    if (fertig.has(id)) return;
+    for (const v of forschung.get(id)?.voraussetzungen ?? []) besuche(v, [...weg, id]);
+    fertig.add(id);
+  };
+  for (const id of forschung.keys()) besuche(id, []);
+
+  // Orte und Ereignisse
+  const raumwahl = new Map<string, string>();
+  for (const o of inhalte.orte) {
+    const schluessel = [...o.raeume_spezifisch].sort().join('|');
+    const anderer = raumwahl.get(schluessel);
+    if (anderer) fehler.push(`Ort ${o.id}: gleiche Raumauswahl wie ${anderer}`);
+    raumwahl.set(schluessel, o.id);
+  }
+  for (const e of inhalte.ereignisse) {
+    if (e.aktionen.length === 0) fehler.push(`Ereignis ${e.id}: keine Aktion`);
+  }
+  for (const e of inhalte.testereignisse) {
+    if (e.unterbricht && e.aktionen.length === 0) fehler.push(`Testereignis ${e.id}: unterbricht, hat aber keine Aktion`);
+    if (e.abstand_min_h < 1 || e.abstand_min_h > e.abstand_max_h) fehler.push(`Testereignis ${e.id}: ungültiger Abstand`);
+  }
+
+  // Items ohne Quelle: bis Fundorte und Anbau umgesetzt sind, nur ein Hinweis
+  const herstellbar = new Set(inhalte.rezepte.map((r) => r.ergebnis));
+  const ohne = inhalte.items.filter((i) => !herstellbar.has(i.id)).map((i) => i.id);
+  if (ohne.length > 0) hinweise.push(`${ohne.length} Items noch ohne Quelle: ${ohne.join(', ')}`);
+
+  return { fehler, hinweise };
+}

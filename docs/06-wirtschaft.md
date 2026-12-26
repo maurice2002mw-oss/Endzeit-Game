@@ -1,12 +1,12 @@
 # 6. Wirtschaft
 
 ## 6.1 Ressourcen
-Alle Items stehen in `daten/items.csv`: Versorgung, Rohstoffe, Zwischenprodukte, Munition und fertige Gegenstände.
+Alle Items stehen in `items.csv` (in `src/content/`): Versorgung, Rohstoffe, Zwischenprodukte, Munition und fertige Gegenstände.
 
 Lebensmittel liegen nur als **sechs Sammelwerte** im Lager, nicht als einzelne Sorten: Nahrung, verarbeitete Nahrung, Gerichte, Futter, Trinkwasser, Softdrinks. Dazu Schmutzwasser.
 
 ## 6.2 Produktion
-Rezepte stehen in `daten/rezepte.csv` mit Station, Mindestgröße, Material, Arbeitsstunden, Strom, Wasser und nötiger Forschung.
+Rezepte stehen in `rezepte.csv` (in `src/content/`) mit Station, Mindestgröße, Material, Arbeitsstunden, Strom, Wasser und nötiger Forschung.
 
 - Aufträge: feste Menge, dauerhaft oder „immer X auf Lager“. Fehlende Vorprodukte werden auf Wunsch automatisch mitbestellt.
 - Fehlt Material, Strom oder Personal, pausiert der Auftrag und zeigt den Grund.
@@ -69,7 +69,7 @@ Die Oberfläche zeigt immer Stückzahl und Füllwert, z. B. „5 Softdrinks (fü
 ## 6.4 Forschung
 - 1 Punkt pro Forscherstunde, erhöht durch Fähigkeit und Laborgröße.
 - 6 Zweige: Bau, Versorgung, Produktion, Waffen, Medizin, Technik.
-- Startgebiet 30 Projekte, danach 8 pro Gebiet, siehe `daten/forschung.csv`. Kosten steigen je Gebiet um etwa 25 %.
+- Startgebiet 30 Projekte, danach 8 pro Gebiet, siehe `forschung.csv` (in `src/content/`). Kosten steigen je Gebiet um etwa 25 %.
 - Neue Gegenstände werden nur durch Forschung freigeschaltet, nicht durch gefundene Baupläne. Was keine Forschung verlangt, ist von Beginn an bekannt. Gefundene Gegenstände sind auch ohne Forschung nutzbar, z. B. Antibiotika schon im Startgebiet.
 - Ein Projekt je Labor, weitere in einer Warteschlange.
 
@@ -79,4 +79,4 @@ Einheitlich für alle Fraktionen, ohne Gewicht, ohne anderen Nutzen.
 - **Basiskasse:** eine je Gebiet, für Handel, Bestellungen, Anwerben
 - **Vermögen des Anführers:** 10 % aller Einnahmen, wandert mit. Nutzung: eigene Ausrüstung, Lehrer, Skills zurücksetzen, Start im nächsten Gebiet.
 - Einzahlen in die Kasse geht immer. Entnehmen senkt Moral und Ansehen.
-- Richtpreise in `daten/items.csv`. Händler kaufen zu 50 % [V]. Preise schwanken nach Gebiet, Fraktion und Ruf.
+- Richtpreise in `items.csv` (in `src/content/`). Händler kaufen zu 50 % [V]. Preise schwanken nach Gebiet, Fraktion und Ruf.

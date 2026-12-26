@@ -1,0 +1,9 @@
+id;name;zweig;gebiet;punkte;voraussetzungen;wirkung
+biodiesel;Biodiesel;versorgung;2;130;chemie|desinfektion;Treibstoff aus Nahrung
+harz;Harz;produktion;2;90;chemie|stahl;Harz und verstärkte Holzteile
+repetierbuechse;Repetierbüchse;waffen;2;280;gewehre|harz;Repetierbüchse
+lederruestung;Lederrüstung;waffen;2;150;harz|kunststoff_gummi;Lederrüstung und Zubehör
+pickup;Pick-up;technik;2;380;kleinwagen;Pick-up
+traktor;Traktor;technik;2;320;kleinwagen;Traktor
+antibiotika;Antibiotika;medizin;2;260;schmerzmittel|desinfektion;Antibiotika herstellen
+tierzucht;Tierzucht;versorgung;2;140;;Zuchtstufen im Stall
