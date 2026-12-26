@@ -7,7 +7,7 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
   const hinweise: string[] = [];
 
   // Doppelte Kennungen
-  for (const name of ['items', 'gebaeude', 'forschung', 'gegner', 'orte', 'ereignisse', 'testereignisse'] as const) {
+  for (const name of ['items', 'rezepte', 'anbau', 'taetigkeiten', 'startleute', 'gebaeude', 'forschung', 'gegner', 'orte', 'ereignisse', 'testereignisse'] as const) {
     const gesehen = new Set<string>();
     for (const { id, herkunft } of inhalte[name]) {
       if (gesehen.has(id)) fehler.push(`${herkunft}/${name}: Kennung „${id}“ ist doppelt`);
@@ -45,6 +45,7 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
     for (const id of Object.keys(r.zutaten)) verweis(items, id, wo, 'Zutat');
     verweis(gebaeude, r.station, wo, 'Station');
     verweis(forschung, r.forschung, wo, 'Forschung');
+    if (r.arbeitsstunden <= 0) fehler.push(`${wo}: Arbeitsstunden müssen größer als 0 sein`);
     if (r.menge < 1) fehler.push(`${wo}: Menge muss mindestens 1 sein`);
   }
   for (const g of inhalte.gebaeude) {
@@ -53,6 +54,32 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
     verweis(forschung, g.forschung, wo, 'Forschung');
     for (const f of [g.haupt, ...g.neben]) verweis(faehigkeiten, f, wo, 'Fähigkeit');
   }
+
+  // Versorgung, Arbeit und Start
+  const { regeln, start, zeit } = inhalte;
+  const { bau } = regeln;
+  for (const id of [...regeln.essen, ...regeln.trinken, ...Object.keys(regeln.verderbProTag)]) verweis(items, id, 'regeln.json', 'Item');
+  for (const id of ['wasser', 'schmutzwasser', 'nahrung']) verweis(items, id, 'Spiellogik', 'Item');
+  for (const id of [...bau.verfuegbar, bau.hauptgebaeude]) verweis(gebaeude, id, 'regeln.json', 'Gebäude');
+  if (bau.maxStufe > bau.stufen.length) fehler.push('regeln.json: maxStufe ist höher als die Liste der Stufen');
+  if (regeln.jahreszeiten.length !== zeit.jahreszeiten.length) fehler.push('regeln.json: Jahreszeiten passen nicht zu zeit.json');
+  if (1440 % regeln.schrittMinuten !== 0) fehler.push('regeln.json: schrittMinuten muss einen Tag glatt teilen');
+  for (const id of Object.keys(start.vorrat)) verweis(items, id, 'start.json', 'Item');
+  for (const id of start.gebaeude) verweis(gebaeude, id, 'start.json', 'Gebäude');
+  if (!start.gebaeude.includes(bau.hauptgebaeude)) fehler.push('start.json: Das Hauptgebäude fehlt');
+  if (start.gebaeude.length > bau.stufen[0]!.bauplaetze) fehler.push('start.json: mehr Gebäude als Bauplätze');
+  for (const p of inhalte.startleute) for (const f of Object.keys(p.faehigkeiten)) verweis(faehigkeiten, f, `Startleute ${p.id}`, 'Fähigkeit');
+  if (inhalte.startleute.filter((p) => p.anfuehrer).length !== 1) fehler.push('startleute: Es braucht genau einen Anführer');
+  for (const t of inhalte.taetigkeiten) {
+    const wo = `Tätigkeit ${t.id}`;
+    if (t.art === 'station' && t.gebaeude === null) fehler.push(`${wo}: Gebäude fehlt`);
+    verweis(gebaeude, t.gebaeude, wo, 'Gebäude');
+    for (const f of [t.haupt, ...t.neben]) verweis(faehigkeiten, f, wo, 'Fähigkeit');
+    for (const id of Object.keys(t.ertrag_h)) verweis(items, id, wo, 'Item');
+    if (t.art === 'sammeln' && Object.keys(t.ertrag_h).length !== 1) fehler.push(`${wo}: braucht genau einen Ertrag`);
+  }
+  for (const a of inhalte.anbau) if (a.tage <= 0) fehler.push(`Anbau ${a.id}: Dauer muss größer als 0 sein`);
+  if (inhalte.anbau.length === 0) fehler.push('anbau: keine Sorte vorhanden');
 
   // Forschung: Verweise, Reihenfolge der Gebiete, Kreise
   for (const f of inhalte.forschung) {

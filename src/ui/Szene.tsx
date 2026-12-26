@@ -10,7 +10,7 @@ export function alsStil({ farben: f, helligkeit, schnee, belaubt }: Stimmung): C
   } as CSSProperties;
 }
 
-export function Szene({ stimmung, bewegt }: { stimmung: Stimmung; bewegt: boolean }) {
+export function Szene({ stimmung, bewegt, lagerplatz }: { stimmung: Stimmung; bewegt: boolean; lagerplatz: boolean }) {
   const { art, weg } = stimmung.gestirn;
   const x = 30 + weg * 340;
   const y = 400 - Math.sin(weg * Math.PI) * 250;
@@ -23,7 +23,7 @@ export function Szene({ stimmung, bewegt }: { stimmung: Stimmung; bewegt: boolea
         <g className={art} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
           <circle r="58" opacity=".1" /><circle r="36" opacity=".16" /><circle r={art === 'sonne' ? 20 : 14} />
         </g>
-        <Landschaft />
+        <Landschaft lagerplatz={lagerplatz} />
       </svg>
       <Flug art={stimmung.teilchen} />
     </div>
@@ -38,7 +38,7 @@ const FENSTER = [[8, 488], [22, 488], [8, 506], [22, 506], [42, 488], [272, 474]
 const HUEGEL = 'M0 548c60-18 130-12 200 0s140 6 200-10v262H0z';
 const VORNE = 'M0 668c80-22 150-10 220 2s130 4 180-12v240H0z';
 
-const Landschaft = memo(function Landschaft() {
+const Landschaft = memo(function Landschaft({ lagerplatz }: { lagerplatz: boolean }) {
   return (
     <g transform="translate(0 -85)">
       <defs>
@@ -68,6 +68,17 @@ const Landschaft = memo(function Landschaft() {
       {/* Alte Straße */}
       <path d="M176 545l10 1c-10 40 40 70 10 130l-74-2c60-50 40-90 54-129z" fill="var(--vorne)" opacity=".55" />
 
+      {/* Im Bereich „Basis“ stehen hier die echten Gebäude. */}
+      {lagerplatz && <Lagerplatz />}
+      <path d={VORNE} fill="var(--vorne)" />
+      <path className="schnee" d="M0 668c80-22 150-10 220 2s130 4 180-12" fill="none" strokeWidth="6" />
+    </g>
+  );
+});
+
+function Lagerplatz() {
+  return (
+    <>
       {/* Wachturm */}
       <g stroke="var(--vorne)" strokeWidth="4" fill="none">
         <path d="M312 656l8-92M356 656l-8-92M316 612l36 34M352 612l-36 34" />
@@ -99,16 +110,14 @@ const Landschaft = memo(function Landschaft() {
         <path d="M34 538c-8-14 4-28 18-26 8-14 30-10 32 4 14 6 10 26-4 26-10 10-24 8-28 0-8 4-16 2-18-4z" />
       </g>
 
-      <path d={VORNE} fill="var(--vorne)" />
-      <path className="schnee" d="M0 668c80-22 150-10 220 2s130 4 180-12" fill="none" strokeWidth="6" />
       {/* Zaun */}
       <g stroke="var(--mitte)" fill="none" strokeWidth="3">
         <path d="M14 688v-38M54 682v-40M300 694l5-42M344 690v-42M388 684v-42" />
         <path d="M0 658q30 10 54-8M300 662q24 10 44-6t56 0M0 672q30 8 54-10M302 678q22 6 42-8t56 0" strokeWidth="1.2" />
       </g>
-    </g>
+    </>
   );
-});
+}
 
 const Flug = memo(function Flug({ art }: { art: Teilchen }) {
   return (

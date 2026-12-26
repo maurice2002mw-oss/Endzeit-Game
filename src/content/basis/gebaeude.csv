@@ -1,27 +1,27 @@
-id;name;gruppe;kosten_stufe1;kw;arbeitsplaetze;haupt;neben;funktion;forschung
-hauptgebaeude;Hauptgebäude;leben;holz=30|bretter=40;0.5;0;;;Bauplätze und Stufen freischalten;
-unterkunft;Unterkunft;leben;holz=20|bretter=30;0.5;0;;;Betten 6/9/12/16/20;
-kueche;Küche;leben;holz=10|bretter=20|stein=10;1;1;kochen;landwirtschaft|geschick;Verarbeitete Nahrung, Gerichte, Futter, Softdrinks;
-krankenstation;Krankenstation;leben;bretter=30|stoff=6;1;1;medizin;geschick|forschung;Plätze 2/3/5/7/10, Medizin herstellen;
-gemeinschaftshaus;Gemeinschaftshaus;leben;holz=20|bretter=30;0.5;0;umgang;kochen;Moral, Beziehungen, Feste;
-schule;Schule;leben;holz=20|bretter=40;0.5;1;umgang;forschung;8 Lernstationen, Kinder;
-feld;Feld und Gewächshaus;versorgung;holz=10|bretter=10;0;2;landwirtschaft;kraft|ausdauer;Anbaufläche 800 m² x Leistung;
-stall;Stall;versorgung;holz=25|bretter=20;0;1;landwirtschaft;ausdauer;Tierpunkte 40/60/92/136/200;
-brunnen;Brunnen;versorgung;holz=10|stein=20;0;1;technik;kraft;100 l Schmutzwasser und Filter am Tag x Leistung;
-stromhaus;Stromhaus;versorgung;bretter=20|ziegel=40;0;1;technik;handwerk;Generatoren und Batterien, 20 kWh Speicher x Leistung;generator
-lager;Lager;versorgung;holz=20|bretter=20;0;0;kraft;ausdauer;Kapazität 2.000 kg x Leistung;
-kuehlhaus;Kühlhaus;versorgung;bretter=20|bleche=15;1;0;technik;;Verderb ein Drittel, 500 kg x Leistung;kuehlung
-saegewerk;Sägewerk;produktion;holz=20|eisen=5;0;1;handwerk;kraft;Holz verarbeiten;
-schmelze;Schmelze;produktion;stein=40|lehm=20;6;1;handwerk;kraft|technik;Metall und Glas;schmelze
-ziegelei;Ziegelei;produktion;stein=30|lehm=20;0;1;handwerk;kraft;Ziegel und Zement;ziegelbau
-schneiderei;Schneiderei;produktion;holz=10|bretter=20;0.5;1;handwerk;geschick;Stoff, Leder, Kleidung;
-werkstatt;Werkstatt;produktion;holz=15|bretter=20;2;1;handwerk;technik|geschick;Werkzeug, Teile, Einrichtung;
-chemielabor;Chemielabor;produktion;bretter=20|ziegel=20;2;1;forschung;technik|geschick;Chemie, Kunststoff, Treibstoff;
-waffenschmiede;Waffenschmiede;produktion;bretter=20|ziegel=20|eisen=10;2;1;handwerk;technik|fernkampf;Waffen und Munition;bogen_armbrust
-fahrzeughalle;Fahrzeughalle;produktion;holz=40|bretter=40|eisen=10;2;1;technik;handwerk|kraft;Fahrzeuge bauen und reparieren;
-recyclinghof;Recyclinghof;produktion;holz=20|stein=10;1;1;handwerk;technik;Zerlegt Items und Schrott;
-forschungslabor;Forschungslabor;fortschritt;holz=15|bretter=30;3;1;forschung;technik|medizin;Forschungspunkte;
-handelsstation;Handelsstation;fortschritt;holz=20|bretter=30;0.5;1;umgang;forschung;Händler, Bestellungen, Transporte;
-funkstation;Funkstation;fortschritt;bretter=20|elektronik=5;1;1;technik;erkundung;Vorwarnung, Funksprüche;funk
-wachturm;Wachturm;fortschritt;holz=25|bretter=10;0.5;2;erkundung;fernkampf;Vorwarnung, Verteidigung;
-kaserne;Kaserne;fortschritt;holz=25|bretter=30;0.5;1;nahkampf;fernkampf|kraft;6 Lernstationen, Truppen;
+id;name;gruppe;kosten_stufe1;kw;arbeitsplaetze;haupt;neben;funktion;forschung;werte
+hauptgebaeude;Hauptgebäude;leben;holz=30|bretter=40;0.5;0;;;Bauplätze und Stufen freischalten;;lager_kg=2000
+unterkunft;Unterkunft;leben;holz=20|bretter=30;0.5;0;;;Betten 6/9/12/16/20;;betten=6/9/12/16/20
+kueche;Küche;leben;holz=10|bretter=20|stein=10;1;1;kochen;landwirtschaft|geschick;Verarbeitete Nahrung, Gerichte, Futter, Softdrinks;;
+krankenstation;Krankenstation;leben;bretter=30|stoff=6;1;1;medizin;geschick|forschung;Plätze 2/3/5/7/10, Medizin herstellen;;
+gemeinschaftshaus;Gemeinschaftshaus;leben;holz=20|bretter=30;0.5;0;umgang;kochen;Moral, Beziehungen, Feste;;
+schule;Schule;leben;holz=20|bretter=40;0.5;1;umgang;forschung;8 Lernstationen, Kinder;;
+feld;Feld und Gewächshaus;versorgung;holz=10|bretter=10;0;2;landwirtschaft;kraft|ausdauer;Anbaufläche 800 m² x Leistung;;flaeche_m2=800
+stall;Stall;versorgung;holz=25|bretter=20;0;1;landwirtschaft;ausdauer;Tierpunkte 40/60/92/136/200;;
+brunnen;Brunnen;versorgung;holz=10|stein=20;0;1;technik;kraft;100 l Schmutzwasser und Filter am Tag x Leistung;;wasser_tag=100|filter_tag=100|tank_l=300
+stromhaus;Stromhaus;versorgung;bretter=20|ziegel=40;0;1;technik;handwerk;Generatoren und Batterien, 20 kWh Speicher x Leistung;generator;
+lager;Lager;versorgung;holz=20|bretter=20;0;0;kraft;ausdauer;Kapazität 2.000 kg x Leistung;;lager_kg=2000
+kuehlhaus;Kühlhaus;versorgung;bretter=20|bleche=15;1;0;technik;;Verderb ein Drittel, 500 kg x Leistung;kuehlung;
+saegewerk;Sägewerk;produktion;holz=20|eisen=5;0;1;handwerk;kraft;Holz verarbeiten;;
+schmelze;Schmelze;produktion;stein=40|lehm=20;6;1;handwerk;kraft|technik;Metall und Glas;schmelze;
+ziegelei;Ziegelei;produktion;stein=30|lehm=20;0;1;handwerk;kraft;Ziegel und Zement;ziegelbau;
+schneiderei;Schneiderei;produktion;holz=10|bretter=20;0.5;1;handwerk;geschick;Stoff, Leder, Kleidung;;
+werkstatt;Werkstatt;produktion;holz=15|bretter=20;2;1;handwerk;technik|geschick;Werkzeug, Teile, Einrichtung;;
+chemielabor;Chemielabor;produktion;bretter=20|ziegel=20;2;1;forschung;technik|geschick;Chemie, Kunststoff, Treibstoff;;
+waffenschmiede;Waffenschmiede;produktion;bretter=20|ziegel=20|eisen=10;2;1;handwerk;technik|fernkampf;Waffen und Munition;bogen_armbrust;
+fahrzeughalle;Fahrzeughalle;produktion;holz=40|bretter=40|eisen=10;2;1;technik;handwerk|kraft;Fahrzeuge bauen und reparieren;;
+recyclinghof;Recyclinghof;produktion;holz=20|stein=10;1;1;handwerk;technik;Zerlegt Items und Schrott;;
+forschungslabor;Forschungslabor;fortschritt;holz=15|bretter=30;3;1;forschung;technik|medizin;Forschungspunkte;;
+handelsstation;Handelsstation;fortschritt;holz=20|bretter=30;0.5;1;umgang;forschung;Händler, Bestellungen, Transporte;;
+funkstation;Funkstation;fortschritt;bretter=20|elektronik=5;1;1;technik;erkundung;Vorwarnung, Funksprüche;funk;
+wachturm;Wachturm;fortschritt;holz=25|bretter=10;0.5;2;erkundung;fernkampf;Vorwarnung, Verteidigung;;
+kaserne;Kaserne;fortschritt;holz=25|bretter=30;0.5;1;nahkampf;fernkampf|kraft;6 Lernstationen, Truppen;;

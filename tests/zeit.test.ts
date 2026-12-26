@@ -1,23 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { datum, MINUTEN_PRO_TAG } from '../src/engine/kalender';
-import { entscheide, gleicheAb, neuesSpiel, rueckeVor, type Zustand } from '../src/engine/spiel';
+import { entscheide, gleicheAb, neuesSpiel, rueckeVor } from '../src/engine/spiel';
 import { einreihen, type Geplant } from '../src/engine/warteschlange';
 import { ganzzahl } from '../src/engine/zufall';
 import { inhalte } from './hilfe';
+import { gutGeplant, laufe } from './plaene';
 
 const VIER_WOCHEN = 28 * MINUTEN_PRO_TAG;
-
-/** Läuft bis zum Ziel in Schritten beliebiger Länge und beantwortet Entscheidungen sofort. */
-function laufe(start: Zustand, ziel: number, schritt: (n: number) => number, haltBeiEreignis = false): Zustand {
-  let z = start;
-  for (let n = 0; z.minute < ziel || z.entscheidung; n++) {
-    if (z.entscheidung) {
-      const id = z.entscheidung.id;
-      z = entscheide(z, inhalte, inhalte.testereignisse.find((e) => e.id === id)!.aktionen[0]!);
-    } else z = rueckeVor(z, inhalte, Math.min(ziel, z.minute + schritt(n)), { haltBeiEreignis }).zustand;
-  }
-  return z;
-}
 
 describe('Kalender', () => {
   const d = (tag: number, stunde = 0) => datum((tag - 1) * MINUTEN_PRO_TAG + stunde * 60, inhalte.zeit);
@@ -54,18 +43,18 @@ describe('Bausteine', () => {
 describe('Vorspulen', () => {
   it('liefert denselben Zustand wie normales Laufen', () => {
     for (const startwert of [1, 42, 4294967295]) {
-      const start = neuesSpiel(inhalte, startwert);
+      const start = gutGeplant(neuesSpiel(inhalte, startwert));
       const ziel = start.minute + VIER_WOCHEN;
       const amStueck = laufe(start, ziel, () => VIER_WOCHEN);
       expect(amStueck.minute).toBe(ziel);
       expect(amStueck.meldungen.some((m) => m.art === 'entscheidung')).toBe(true);
       expect(laufe(start, ziel, () => 1)).toEqual(amStueck);
       expect(laufe(start, ziel, (n) => (n * 37) % 501)).toEqual(amStueck);
-      expect(laufe(start, ziel, () => VIER_WOCHEN, true)).toEqual(amStueck);
+      expect(laufe(start, ziel, () => VIER_WOCHEN, { haltBeiEreignis: true, haltBeiAufgabe: true, haltBeiWarnung: true })).toEqual(amStueck);
     }
   });
   it('schafft 28 Tage in unter 1 Sekunde', () => {
-    const start = neuesSpiel(inhalte, 5);
+    const start = gutGeplant(neuesSpiel(inhalte, 5));
     const t = performance.now();
     laufe(start, start.minute + VIER_WOCHEN, () => VIER_WOCHEN);
     const ms = performance.now() - t;
@@ -100,11 +89,11 @@ describe('Abgleich mit geänderten Inhalten', () => {
     expect(gleicheAb(z, inhalte)).toEqual(z);
   });
   it('entfernt Verschwundenes und das Spiel läuft weiter', () => {
-    const z = rueckeVor(neuesSpiel(inhalte, 3), inhalte, VIER_WOCHEN).zustand;
+    const z = rueckeVor(gutGeplant(neuesSpiel(inhalte, 3)), inhalte, VIER_WOCHEN).zustand;
     const ohne = { ...inhalte, testereignisse: [] };
     const neu = gleicheAb(z, ohne);
     expect(neu.entscheidung).toBeNull();
-    expect(neu.geplant.map((g) => g.art)).toEqual(['tageswechsel']);
+    expect(neu.geplant.map((g) => g.art)).toEqual(expect.arrayContaining(['tageswechsel', 'schritt']));
     expect(rueckeVor(neu, ohne, z.minute + VIER_WOCHEN).grund).toBe('ziel');
   });
 });

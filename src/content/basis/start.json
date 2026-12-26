@@ -1,0 +1,10 @@
+{
+  "vorrat": {
+    "nahrung": 200, "verarbeitete_nahrung": 30, "wasser": 100, "holz": 80, "bretter": 60, "stein": 40,
+    "schrauben": 100, "eisen": 10, "stoff": 8, "verband": 6,
+    "messer": 1, "speer": 2, "schleuder": 1, "kugel_schleuder": 40, "axt": 1, "hammer": 1
+  },
+  "laschen": 200,
+  "gebaeude": ["hauptgebaeude", "unterkunft", "brunnen"],
+  "trinkwasserZiel": 100
+}

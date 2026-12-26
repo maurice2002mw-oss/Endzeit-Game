@@ -59,10 +59,26 @@ export const tabellen = {
   rezepte: z.strictObject({
     ergebnis: text, menge: ganz, zutaten: mengen, station: text, groesse: ganz,
     arbeitsstunden: nichtNegativ, strom_kwh: nichtNegativ, wasser_l: nichtNegativ, forschung: optional,
+    /** Kennung des Rezepts. `name` nur, wenn es anders heißt als das Ergebnis. */
+    id: text, name: optional,
   }),
   gebaeude: z.strictObject({
     id: text, name: text, gruppe: text, kosten_stufe1: mengen, kw: nichtNegativ, arbeitsplaetze: ganz,
     haupt: optional, neben: liste, funktion: text, forschung: optional,
+    /** Ausgewertete Leistung: `name=100` gilt je Stufe mal Leistung, `name=6/9/12/16/20` nennt jede Stufe einzeln. */
+    werte,
+  }),
+  anbau: z.strictObject({
+    id: text, name: text, nahrung_m2: nichtNegativ, tage: nichtNegativ, wasser_m2: nichtNegativ,
+  }),
+  taetigkeiten: z.strictObject({
+    id: text, name: text, art: z.enum(['station', 'bauen', 'sammeln']), gebaeude: optional,
+    belastung: z.enum(['leicht', 'mittel', 'schwer']), haupt: optional, neben: liste, ertrag_h: mengen,
+    prioritaet: ganz.refine((n) => n <= 3, 'höchstens 3'),
+  }),
+  startleute: z.strictObject({
+    id: text, name: text, alter: ganz, anfuehrer: z.enum(['ja', 'nein']).transform((s) => s === 'ja'),
+    verbrauch: nichtNegativ, faehigkeiten: mengen,
   }),
   forschung: z.strictObject({
     id: text, name: text, zweig: text, gebiet: ganz, punkte: ganz, voraussetzungen: liste, wirkung: text,
@@ -106,13 +122,59 @@ export const zeitSchema = z
     tageProJahreszeit: positiv.int(),
     jahreszeiten: z.array(z.string().min(1)).min(1),
     vorspulTage: z.array(positiv.int()).min(1),
+    /** So weit wird höchstens nach dem nächsten Ereignis gesucht. */
+    vorspulGrenzeTage: positiv.int(),
     maxMeldungen: positiv.int(),
   })
   .refine((z) => z.geschwindigkeiten.includes(z.startGeschwindigkeit), 'startGeschwindigkeit fehlt in geschwindigkeiten')
   .refine((z) => z.tagAbStunde < z.nachtAbStunde, 'Tag muss vor der Nacht beginnen');
 export type Zeitregeln = z.output<typeof zeitSchema>;
 
+const anteil = z.number().min(0).max(1);
+const jeBelastung = z.strictObject({ leicht: positiv, mittel: positiv, schwer: positiv });
+const jeVorrat = z.strictObject({ nahrung: positiv, wasser: positiv });
+const mengenJson = z.record(z.string(), positiv);
+
+/** Zahlen für Versorgung, Arbeit und Bau. Alles Startwerte fürs Balancing. */
+export const regelnSchema = z.strictObject({
+  schrittMinuten: positiv.int(),
+  bedarf: z.strictObject({
+    nahrungProTag: positiv, wasserProTag: positiv, tageBisLeer: jeVorrat, tageBisTod: jeVorrat,
+    essenAb: z.number().min(0).max(99), belastung: jeBelastung, heilungProTag: positiv,
+  }),
+  essen: z.array(z.string()).min(1),
+  trinken: z.array(z.string()).min(1),
+  verderbProTag: z.record(z.string(), anteil),
+  energie: z.strictObject({
+    proArbeitsstunde: jeBelastung, schlafProStunde: positiv, faktorOhneBett: anteil, muedeUnter: z.number(), tempoMuede: anteil,
+  }),
+  gesundheit: z.strictObject({ schwachUnter: z.number(), tempoSchwach: anteil, bettlaegerigUnter: z.number() }),
+  anfuehrerAusfallTage: positiv,
+  tagesablauf: z.strictObject({ schlafAb: stunde, schlafBis: stunde, arbeit: z.array(z.tuple([stunde, stunde])).min(1) }),
+  bonus: z.strictObject({ haupt: positiv, neben: positiv }),
+  bau: z.strictObject({
+    maxLeute: positiv.int(), teamExponent: anteil, tempoImAusbau: anteil,
+    abrissGrund: anteil, abrissProHandwerk: anteil, abrissMax: anteil,
+    maxStufe: positiv.int(), verfuegbar: z.array(z.string()), hauptgebaeude: z.string(),
+    stufen: z.array(z.strictObject({
+      leistung: positiv, material: positiv, arbeitsstunden: positiv, bauplaetze: positiv.int(), einwohner: z.number().int().min(0),
+    })).min(1),
+  }),
+  jahreszeiten: z.array(z.strictObject({
+    wachstum: z.number().min(0), ernte: positiv, wasserbedarf: positiv, regenanteil: anteil,
+  })),
+  lagerFreiBeimSammeln: anteil,
+  warnungTage: jeVorrat,
+  maxBerichte: positiv.int(),
+});
+export type Regeln = z.output<typeof regelnSchema>;
+
+export const startSchema = z.strictObject({
+  vorrat: mengenJson, laschen: z.number().min(0), gebaeude: z.array(z.string()), trinkwasserZiel: z.number().min(0),
+});
+export type Startzustand = z.output<typeof startSchema>;
+
 export const gebietSchema = z.strictObject({ nr: z.number().int().positive(), name: z.string().min(1) });
 export type Gebiet = z.output<typeof gebietSchema> & { ordner: string };
 
-export type Inhalte = { [T in Tabelle]: Eintrag<T>[] } & { zeit: Zeitregeln; gebiete: Gebiet[] };
+export type Inhalte = { [T in Tabelle]: Eintrag<T>[] } & { zeit: Zeitregeln; regeln: Regeln; start: Startzustand; gebiete: Gebiet[] };

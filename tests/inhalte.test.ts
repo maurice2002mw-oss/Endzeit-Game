@@ -12,7 +12,7 @@ describe('Inhalte des Spiels', () => {
   });
   it('sind vollständig', () => {
     expect(inhalte!.items).toHaveLength(146);
-    expect(inhalte!.rezepte).toHaveLength(122);
+    expect(inhalte!.rezepte).toHaveLength(133);
     expect(inhalte!.gebaeude).toHaveLength(26);
     expect(inhalte!.forschung).toHaveLength(38);
     expect(inhalte!.gegner).toHaveLength(22);
@@ -40,7 +40,7 @@ describe('Inhalte des Spiels', () => {
 describe('Inhaltsprüfung findet', () => {
   it('doppelte Kennungen', () => expect(plus('gebiet-02/items.csv', 'holz;Holz;rohstoff;1;2;1;')).toContain('„holz“ ist doppelt'));
   it('fehlende Verweise', () =>
-    expect(plus('basis/rezepte.csv', 'bretter;1;einhorn=1;saegewerk;1;1;0;0;')).toContain('Zutat „einhorn“ gibt es nicht'));
+    expect(plus('basis/rezepte.csv', 'bretter;1;einhorn=1;saegewerk;1;1;0;0;;probe;')).toContain('Zutat „einhorn“ gibt es nicht'));
   it('Kreise in der Forschung', () =>
     expect(plus('basis/forschung.csv', 'a;A;bau;1;1;b;x\nb;B;bau;1;1;a;x')).toContain('Kreis a → b → a'));
   it('unerreichbare Forschung', () => expect(plus('basis/forschung.csv', 'a;A;bau;1;1;harz;x')).toContain('unerreichbar'));

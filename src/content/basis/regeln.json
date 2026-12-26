@@ -1,0 +1,45 @@
+{
+  "schrittMinuten": 15,
+  "bedarf": {
+    "nahrungProTag": 10, "wasserProTag": 3,
+    "tageBisLeer": { "nahrung": 5, "wasser": 1.5 },
+    "tageBisTod": { "nahrung": 5, "wasser": 1.5 },
+    "essenAb": 80,
+    "belastung": { "leicht": 1, "mittel": 1.25, "schwer": 1.5 },
+    "heilungProTag": 10
+  },
+  "essen": ["gericht", "verarbeitete_nahrung", "nahrung", "futter"],
+  "trinken": ["wasser", "softdrink"],
+  "verderbProTag": { "nahrung": 0.03, "verarbeitete_nahrung": 0.01, "gericht": 0.05, "futter": 0.005 },
+  "energie": {
+    "proArbeitsstunde": { "leicht": 5, "mittel": 7, "schwer": 9 },
+    "schlafProStunde": 12.5, "faktorOhneBett": 0.5, "muedeUnter": 20, "tempoMuede": 0.7
+  },
+  "gesundheit": { "schwachUnter": 50, "tempoSchwach": 0.75, "bettlaegerigUnter": 25 },
+  "anfuehrerAusfallTage": 14,
+  "tagesablauf": { "schlafAb": 22, "schlafBis": 6, "arbeit": [[8, 12], [13, 17]] },
+  "bonus": { "haupt": 0.04, "neben": 0.02 },
+  "bau": {
+    "maxLeute": 4, "teamExponent": 0.85, "tempoImAusbau": 0.5,
+    "abrissGrund": 0.1, "abrissProHandwerk": 0.04, "abrissMax": 0.9,
+    "maxStufe": 2,
+    "verfuegbar": ["unterkunft", "kueche", "feld", "brunnen", "werkstatt"],
+    "hauptgebaeude": "hauptgebaeude",
+    "stufen": [
+      { "leistung": 1, "material": 1, "arbeitsstunden": 40, "bauplaetze": 8, "einwohner": 0 },
+      { "leistung": 1.5, "material": 1.75, "arbeitsstunden": 70, "bauplaetze": 12, "einwohner": 5 },
+      { "leistung": 2.3, "material": 3, "arbeitsstunden": 120, "bauplaetze": 16, "einwohner": 20 },
+      { "leistung": 3.4, "material": 5.4, "arbeitsstunden": 215, "bauplaetze": 20, "einwohner": 35 },
+      { "leistung": 5, "material": 9.4, "arbeitsstunden": 375, "bauplaetze": 24, "einwohner": 50 }
+    ]
+  },
+  "jahreszeiten": [
+    { "wachstum": 1, "ernte": 1, "wasserbedarf": 1, "regenanteil": 0.75 },
+    { "wachstum": 1.15, "ernte": 1, "wasserbedarf": 1.25, "regenanteil": 0.5 },
+    { "wachstum": 1, "ernte": 1.25, "wasserbedarf": 1, "regenanteil": 0.7 },
+    { "wachstum": 0, "ernte": 1, "wasserbedarf": 1, "regenanteil": 0.5 }
+  ],
+  "lagerFreiBeimSammeln": 0.25,
+  "warnungTage": { "nahrung": 2, "wasser": 1 },
+  "maxBerichte": 28
+}

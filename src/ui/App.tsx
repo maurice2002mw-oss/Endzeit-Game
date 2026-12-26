@@ -1,18 +1,21 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { Basis } from './Basis';
 import { Dialog } from './Dialog';
 import { Kopfzeile } from './Kopfzeile';
+import { Leute } from './Leute';
 import { Mehr } from './Mehr';
+import { Produktion } from './Produktion';
 import { alsStil, Szene } from './Szene';
 import type { Steuerung } from './steuerung';
 import { stimmung } from './stimmung';
 import { Zeichen } from './Zeichen';
 
 const BEREICHE = [
-  { id: 'basis', name: 'Basis', leer: 'Hier entsteht deine Siedlung mit Bauplätzen und Gebäuden.' },
+  { id: 'basis', name: 'Basis', leer: '' },
   { id: 'karte', name: 'Karte', leer: 'Hier erkundest du später die Umgebung.' },
-  { id: 'leute', name: 'Leute', leer: 'Hier siehst du später deine Einwohner.' },
-  { id: 'produktion', name: 'Produktion', leer: 'Hier steuerst du später die Herstellung.' },
+  { id: 'leute', name: 'Leute', leer: '' },
+  { id: 'produktion', name: 'Produktion', leer: '' },
   { id: 'mehr', name: 'Mehr', leer: '' },
 ] as const;
 
@@ -42,7 +45,7 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
 
   return (
     <div className="rahmen" style={alsStil(licht)}>
-      <Szene stimmung={licht} bewegt={ansicht.laeuft} />
+      <Szene stimmung={licht} bewegt={ansicht.laeuft} lagerplatz={bereichId !== 'basis'} />
       <Kopfzeile steuerung={steuerung} ansicht={ansicht} zustand={zustand} />
       <main className={`inhalt ${bereich.id}`}>
         {neueVersion && (
@@ -57,10 +60,15 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
             <button aria-label="Hinweis schließen" onClick={() => steuerung.schliesseHinweis()}>✕</button>
           </div>
         )}
-        <div className="tafel">
-          <h1>{bereich.name}</h1>
-          {bereich.id === 'mehr' ? <Mehr steuerung={steuerung} zustand={zustand} /> : <p className="leer">{bereich.leer}</p>}
-        </div>
+        {bereich.id === 'basis' ? <Basis steuerung={steuerung} zustand={zustand} /> : (
+          <div className="tafel">
+            <h1>{bereich.name}</h1>
+            {bereich.id === 'leute' && <Leute steuerung={steuerung} zustand={zustand} />}
+            {bereich.id === 'produktion' && <Produktion steuerung={steuerung} zustand={zustand} />}
+            {bereich.id === 'mehr' && <Mehr steuerung={steuerung} zustand={zustand} />}
+            {bereich.leer && <p className="leer">{bereich.leer}</p>}
+          </div>
+        )}
       </main>
       <nav className="leiste">
         {BEREICHE.map((b) => (
@@ -70,6 +78,13 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
           </button>
         ))}
       </nav>
+      {zustand.siedlung.verloren && bereichId !== 'mehr' && (
+        <Dialog titel="Die Siedlung ist untergegangen">
+          <p>Niemand ist mehr da, der weitermachen könnte. Ihr habt {Math.floor(zustand.minute / 1440)} Tage durchgehalten.</p>
+          <button className="haupt" onClick={() => steuerung.neu()}>Neues Spiel</button>
+          <button onClick={() => setBereich('mehr')}>Spielstände ansehen</button>
+        </Dialog>
+      )}
       {ereignis && (
         <Dialog titel={ereignis.name}>
           <p>{ereignis.text}</p>

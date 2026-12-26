@@ -1,6 +1,39 @@
 # Stand
 
-## Etappe 1: Gerüst und Zeit – Funktionen vom Auftraggeber auf dem Handy bestätigt, neue Optik noch zu bestätigen
+## Etappe 2: Basis und Versorgung – gebaut, Handytest durch den Auftraggeber offen
+
+**Fertig**
+- Startsiedlung mit Anführer und 4 Leuten, Lager mit Gewichtsgrenze und Verderb
+- Nahrung, Wasser, Energie, Gesundheit, Schlaf; Tod, Ausfall des Anführers, Spielende
+- 8 Bauplätze, 6 Gebäude, Stufe 1 und 2, Abbruch und Abriss
+- Arbeitsverteilung nach Priorität und Können, feste Zuweisung, Aufträge (einmal, Vorrat, dauernd), 4 Anbausorten
+- Warnung bei Mangel hält die Zeit an, Tagesbericht der letzten 28 Tage, Vorspulen bis etwas fertig ist
+- Spielstände aus Etappe 1 werden umgewandelt und bekommen die Startsiedlung
+
+**„Fertig, wenn“**
+- Gut geplant überleben 5 Leute 28 Tage (auch ein ganzes Jahr), ohne Feld verhungern sie: durch Tests abgesichert (`tests/siedlung.test.ts`)
+
+**Vom Auftraggeber bestätigte Übergangslösungen**
+- Hauptgebäude Stufe 2 braucht 5 statt 10 Einwohner (`regeln.json`, `stufen[1].einwohner`). **Zurück auf 10, sobald neue Leute dazukommen können.**
+- Holz und Stein werden rund um die Basis gesammelt, 1 je Stunde statt 4 (`taetigkeiten.csv`). Mit der Karte prüfen.
+- Bretter von Hand in der Werkstatt, halb so schnell wie im Sägewerk (Rezept `bretter_hand`)
+- Regen deckt einen festen Teil des Feldwassers, bis es Wetter gibt (`regeln.json`, `regenanteil`)
+- Ohne Wasser nach etwa 3, ohne Nahrung nach etwa 10 Tagen tödlich
+
+**Selbst entschieden**
+- Die Siedlung rechnet in festen Schritten von 15 Spielminuten statt mit vorausberechneten Raten (Abweichung von 2.1). Einfacher, unabhängig von der Vorspulweise und schnell genug.
+- Sammeln lässt 25 % des Lagers frei, sonst verdrängen Holz und Stein Wasser und Ernte.
+- Trinkwasser geht vor Feldern und Produktion. Der Brunnen fördert bei 8 Arbeitsstunden 100 l und speichert 300 l Schmutzwasser je Stufe-1-Brunnen.
+- Leistung eines Feldes gilt für zwei Personen mit je 8 Stunden am Tag.
+- Höchstens 4 Leute je Baustelle, Baustellen nacheinander. Abriss geht sofort.
+- Strombedarf und Unfälle werden noch nicht berechnet. Fähigkeiten steigen noch nicht.
+- Rezepte haben jetzt eine Kennung, Gebäude eine Spalte `werte`. Zahlen liegen in `regeln.json`, `start.json`, `taetigkeiten.csv`, `anbau.csv`, `startleute.csv`.
+
+**Offen**
+- Fehlende Vorprodukte automatisch mitbestellen: Etappe 8
+- Balancing: Ein Feld ernährt 5 Leute sehr reichlich. Nach dem Spieltest prüfen.
+
+## Etappe 1: Gerüst und Zeit – Funktionen vom Auftraggeber auf dem Handy bestätigt, neue Optik ist online
 
 **Fertig**
 - Inhaltslisten in `src/content/` (`basis/`, `gebiet-01/`, `gebiet-02/`) mit automatischer Prüfung
@@ -16,8 +49,6 @@
 - Spielstand übersteht Neuladen: im Browser im Handyformat geprüft
 
 **Offen**
-- „Vorspulen bis eine Aufgabe fertig ist“: sobald es Aufgaben gibt (Etappe 2)
-- Vorausberechnete Raten wie „Lager leer“: mit den Vorräten in Etappe 2
 - Items ohne Quelle sind nur ein Hinweis, bis Anbau und Fundorte umgesetzt sind
 
 ## Entscheidungen des Auftraggebers

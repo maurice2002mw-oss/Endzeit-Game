@@ -1,10 +1,10 @@
 import type { Inhalte } from '../content/schema';
 import { MINUTEN_PRO_TAG } from '../engine/kalender';
-import { entscheide, gleicheAb, neuesSpiel, rueckeVor, type Zustand } from '../engine/spiel';
+import { entscheide, gleicheAb, neuesSpiel, rueckeVor, type GeladenerZustand, type HaltGrund, type Zustand } from '../engine/spiel';
 import { entpacke, packe, type Spielstand } from '../save/format';
 import { lies, PLAETZE, schreibe, type Platz } from '../save/speicher';
 import { Takt } from './takt';
-import { dauerText } from './texte';
+import { dauerText, meldungText } from './texte';
 
 const SCHLAG_MS = 250;
 const SICHERN_ALLE_MS = 30_000;
@@ -64,7 +64,7 @@ export class Steuerung {
     });
   }
 
-  private uebernimm(zustand: Zustand, hinweis: string | null = null): void {
+  private uebernimm(zustand: GeladenerZustand, hinweis: string | null = null): void {
     this.takt.zuruecksetzen();
     this.setze({ phase: 'spiel', zustand: gleicheAb(zustand, this.inhalte), laeuft: false, hinweis, fehler: null });
     void this.sichere();
@@ -84,12 +84,15 @@ export class Steuerung {
     const { zustand, laeuft, tempo } = this.ansicht;
     if (!zustand || !laeuft) return;
     const minuten = this.takt.schlag(vergangen, tempo * this.inhalte.zeit.minutenProSekunde);
-    if (minuten > 0) this.nachVorruecken(zustand, rueckeVor(zustand, this.inhalte, zustand.minute + minuten).zustand);
+    if (minuten > 0) {
+      const { zustand: neu, grund } = rueckeVor(zustand, this.inhalte, zustand.minute + minuten, { haltBeiWarnung: true });
+      this.nachVorruecken(zustand, neu, grund === 'ziel' ? {} : { laeuft: false, hinweis: this.haltText(neu, grund) });
+    }
     if (jetzt - this.zuletztGesichert > SICHERN_ALLE_MS) void this.sichere();
   }
 
   weiter(tempo = this.ansicht.tempo): void {
-    if (this.ansicht.zustand?.entscheidung) return;
+    if (this.ansicht.zustand?.entscheidung || this.ansicht.zustand?.siedlung.verloren) return;
     if (!this.ansicht.laeuft) this.letzterSchlag = performance.now();
     this.setze({ tempo, laeuft: true, hinweis: null });
   }
@@ -98,20 +101,39 @@ export class Steuerung {
     if (this.ansicht.laeuft) this.setze({ laeuft: false });
   }
 
-  spuleVor(wohin: { tage: number } | 'ereignis'): void {
+  /** Text zu einem Halt. Entscheidung und Spielende zeigen einen eigenen Dialog. */
+  private haltText(z: Zustand, grund: HaltGrund): string | null {
+    const letzte = z.meldungen.at(-1);
+    return grund === 'entscheidung' || grund === 'verloren' || !letzte ? null : meldungText(letzte, this.inhalte);
+  }
+
+  spuleVor(wohin: { tage: number } | 'ereignis' | 'aufgabe'): void {
     const alt = this.ansicht.zustand;
-    if (!alt || alt.entscheidung) return;
-    const ziel = wohin === 'ereignis' ? Number.MAX_SAFE_INTEGER : alt.minute + wohin.tage * MINUTEN_PRO_TAG;
-    if (wohin === 'ereignis' && !alt.geplant.some((g) => g.art !== 'tageswechsel')) {
-      this.setze({ laeuft: false, hinweis: 'Es steht kein Ereignis an.' });
-      return;
-    }
-    const { zustand, grund } = rueckeVor(alt, this.inhalte, ziel, { haltBeiEreignis: wohin === 'ereignis' });
+    if (!alt || alt.entscheidung || alt.siedlung.verloren) return;
+    const { vorspulGrenzeTage } = this.inhalte.zeit;
+    const ziel = alt.minute + (typeof wohin === 'object' ? wohin.tage : vorspulGrenzeTage) * MINUTEN_PRO_TAG;
+    const { zustand, grund } = rueckeVor(alt, this.inhalte, ziel, {
+      haltBeiWarnung: true, haltBeiEreignis: wohin === 'ereignis', haltBeiAufgabe: wohin === 'aufgabe',
+    });
     const dauer = dauerText(zustand.minute - alt.minute);
+    const text = this.haltText(zustand, grund);
     this.nachVorruecken(alt, zustand, {
       laeuft: false,
-      hinweis: grund === 'ziel' ? `${dauer} vorgespult.` : `Angehalten: ${dauer} vergangen. Es ist etwas passiert.`,
+      hinweis: grund !== 'ziel' ? `${dauer} vergangen.${text ? ` ${text}` : ''}`
+        : typeof wohin === 'object' ? `${dauer} vorgespult.` : `${dauer} vergangen, nichts davon ist passiert.`,
     });
+  }
+
+  /** Führt einen Befehl des Spielers aus und sichert danach. */
+  befehl(tun: (z: Zustand, inhalte: Inhalte) => Zustand): void {
+    const { zustand } = this.ansicht;
+    if (!zustand || zustand.siedlung.verloren) return;
+    try {
+      this.setze({ zustand: tun(zustand, this.inhalte) });
+      void this.sichere();
+    } catch (e) {
+      this.setze({ hinweis: text(e) });
+    }
   }
 
   entscheide(aktion: string): void {

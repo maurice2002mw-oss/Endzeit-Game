@@ -1,10 +1,39 @@
 import { z } from 'zod';
-import type { Zustand } from '../engine/spiel';
+import { MELDUNGSARTEN, type GeladenerZustand } from '../engine/spiel';
 
-export const VERSION = 1;
+export const VERSION = 2;
 const KENNUNG = 'endzeit-spielstand';
 
 const ganz = z.number().int().nonnegative();
+const zahl = z.number();
+const mengen = z.record(z.string(), zahl.nonnegative());
+const tageswerte = { erzeugt: mengen, verbraucht: mengen, verdorben: mengen };
+const siedlungSchema = z.object({
+  lager: mengen,
+  laschen: zahl,
+  personen: z.array(z.object({
+    id: z.string(), name: z.string(), alter: zahl, anfuehrer: z.boolean(), verbrauch: zahl, faehigkeiten: mengen,
+    gesundheit: zahl, nahrung: zahl, wasser: zahl, energie: zahl,
+    fest: z.string().nullable(), taetigkeit: z.string(), ausfallBis: zahl.nullable(),
+  })),
+  bauplaetze: z.array(z.object({
+    art: z.string(), stufe: ganz,
+    bau: z.object({ nr: ganz, erledigt: zahl, material: mengen }).nullable(),
+    anbau: z.object({ sorte: z.string(), fortschritt: zahl }).nullable(),
+    werk: z.object({ rezept: z.string(), auftrag: ganz, rest: zahl }).nullable(),
+  }).nullable()),
+  prioritaeten: mengen,
+  auftraege: z.array(z.object({
+    nr: ganz, rezept: z.string(), art: z.enum(['menge', 'vorrat', 'dauer']), menge: zahl, erledigt: zahl,
+  })),
+  naechsteNr: ganz,
+  essen: z.array(z.string()),
+  trinkwasserZiel: zahl,
+  heute: z.object(tageswerte),
+  berichte: z.array(z.object({ ...tageswerte, tag: ganz, leute: ganz, vorrat: z.object({ nahrung: zahl, wasser: zahl }) })),
+  gewarnt: z.object({ nahrung: z.boolean(), wasser: z.boolean() }),
+  verloren: z.boolean(),
+});
 const zustandSchema = z.object({
   startwert: ganz,
   zufall: ganz,
@@ -12,17 +41,19 @@ const zustandSchema = z.object({
   minute: ganz,
   naechsteNr: ganz,
   geplant: z.array(
-    z.object({ nr: ganz, minute: ganz, art: z.enum(['tageswechsel', 'testereignis']), id: z.string() }),
+    z.object({ nr: ganz, minute: ganz, art: z.enum(['tageswechsel', 'testereignis', 'schritt']), id: z.string() }),
   ),
   entscheidung: z.object({ id: z.string(), minute: ganz }).nullable(),
   meldungen: z.array(
     z.object({
       minute: ganz,
-      art: z.enum(['spielstart', 'tageswechsel', 'testereignis', 'entscheidung']),
+      art: z.enum(MELDUNGSARTEN),
       id: z.string(),
       werte: z.record(z.string(), z.union([z.string(), z.number()])),
     }),
   ),
+  /** Fehlt bei umgewandelten Ständen aus Version 1, `gleicheAb` ergänzt dann den Startzustand. */
+  siedlung: siedlungSchema.nullable(),
 });
 const spielstandSchema = z.object({
   kennung: z.literal(KENNUNG),
@@ -34,9 +65,11 @@ export type Spielstand = z.output<typeof spielstandSchema>;
 
 type Roh = Record<string, unknown>;
 /** Schritt n wandelt Version n in Version n+1 um. Alte Schritte bleiben für immer erhalten. */
-const umwandlungen: Record<number, (alt: Roh) => Roh> = {};
+const umwandlungen: Record<number, (alt: Roh) => Roh> = {
+  1: (alt) => ({ ...alt, zustand: { ...(alt.zustand as Roh), siedlung: null } }),
+};
 
-export function packe(zustand: Zustand, jetzt: Date): Spielstand {
+export function packe(zustand: GeladenerZustand, jetzt: Date): Spielstand {
   return { kennung: KENNUNG, version: VERSION, gespeichertAm: jetzt.toISOString(), zustand };
 }
 

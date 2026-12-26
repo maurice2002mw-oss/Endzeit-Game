@@ -2,8 +2,8 @@ export type Geplant = {
   /** Fortlaufende Nummer, entscheidet bei gleicher Minute über die Reihenfolge */
   nr: number;
   minute: number;
-  art: 'tageswechsel' | 'testereignis';
-  /** Kennung des Inhalts, leer beim Tageswechsel */
+  art: 'tageswechsel' | 'testereignis' | 'schritt';
+  /** Kennung des Inhalts, leer bei Tageswechsel und Rechenschritt */
   id: string;
 };
 

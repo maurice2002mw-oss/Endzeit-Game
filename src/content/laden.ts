@@ -1,5 +1,5 @@
 import { leseCsv } from './csv';
-import { gebietSchema, tabellen, zeitSchema, type Inhalte, type Tabelle } from './schema';
+import { gebietSchema, regelnSchema, startSchema, tabellen, zeitSchema, type Inhalte, type Tabelle } from './schema';
 import { pruefeInhalte } from './pruefung';
 
 export type Pruefbericht = { fehler: string[]; hinweise: string[] };
@@ -23,6 +23,8 @@ export function baueInhalte(dateien: Record<string, string>): { inhalte: Inhalte
   const gebiete: Inhalte['gebiete'] = [];
   const ordnerNamen = new Set<string>();
   let zeit: Inhalte['zeit'] | null = null;
+  let regeln: Inhalte['regeln'] | null = null;
+  let start: Inhalte['start'] | null = null;
 
   for (const pfad of Object.keys(dateien).sort()) {
     const [ordner = '', datei = ''] = pfad.split('/');
@@ -30,6 +32,8 @@ export function baueInhalte(dateien: Record<string, string>): { inhalte: Inhalte
     ordnerNamen.add(ordner);
     try {
       if (datei === 'zeit.json') zeit = zeitSchema.parse(JSON.parse(inhalt));
+      else if (datei === 'regeln.json') regeln = regelnSchema.parse(JSON.parse(inhalt));
+      else if (datei === 'start.json') start = startSchema.parse(JSON.parse(inhalt));
       else if (datei === 'gebiet.json') gebiete.push({ ...gebietSchema.parse(JSON.parse(inhalt)), ordner });
       else {
         const name = datei.replace(/\.csv$/, '');
@@ -48,10 +52,12 @@ export function baueInhalte(dateien: Record<string, string>): { inhalte: Inhalte
     if (o !== 'basis' && !gebiete.some((g) => g.ordner === o)) fehler.push(`${o}: gebiet.json fehlt oder ist ungültig`);
   }
   if (!zeit) fehler.push('basis/zeit.json fehlt oder ist ungültig');
-  if (!zeit || fehler.length > 0) return { inhalte: null, bericht: { fehler, hinweise: [] } };
+  if (!regeln) fehler.push('basis/regeln.json fehlt oder ist ungültig');
+  if (!start) fehler.push('basis/start.json fehlt oder ist ungültig');
+  if (!zeit || !regeln || !start || fehler.length > 0) return { inhalte: null, bericht: { fehler, hinweise: [] } };
 
   gebiete.sort((a, b) => a.nr - b.nr);
-  const inhalte = { ...listen, zeit, gebiete } as unknown as Inhalte;
+  const inhalte = { ...listen, zeit, regeln, start, gebiete } as unknown as Inhalte;
   const bericht = pruefeInhalte(inhalte);
   return { inhalte: bericht.fehler.length > 0 ? null : inhalte, bericht };
 }

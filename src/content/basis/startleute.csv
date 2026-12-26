@@ -1,0 +1,6 @@
+id;name;alter;anfuehrer;verbrauch;faehigkeiten
+robin;Robin;34;ja;1;umgang=5|erkundung=5|nahkampf=3|bau=2|kraft=3
+mira;Mira;41;nein;0.9;kochen=8|landwirtschaft=4|geschick=4|medizin=3
+jonas;Jonas;29;nein;1.15;bau=7|kraft=7|handwerk=3|ausdauer=5
+edda;Edda;52;nein;0.95;landwirtschaft=8|ausdauer=5|kochen=3|kraft=3
+tarek;Tarek;37;nein;1;handwerk=7|technik=7|geschick=5|fernkampf=2

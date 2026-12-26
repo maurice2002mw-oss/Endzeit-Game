@@ -5,6 +5,7 @@ import { Dialog } from './Dialog';
 import type { Ansicht, Steuerung } from './steuerung';
 import { Tempo } from './Tempo';
 import { datumText, uhrzeit } from './texte';
+import { Versorgungsleiste } from './Versorgungsleiste';
 import { Zeichen } from './Zeichen';
 
 export function Kopfzeile({ steuerung, ansicht, zustand }: { steuerung: Steuerung; ansicht: Ansicht; zustand: Zustand }) {
@@ -13,10 +14,11 @@ export function Kopfzeile({ steuerung, ansicht, zustand }: { steuerung: Steuerun
   const { zeit } = inhalte;
   const d = datum(zustand.minute, zeit);
   const zu = () => setOffen(null);
-  const spule = (wohin: { tage: number } | 'ereignis') => { zu(); steuerung.spuleVor(wohin); };
+  const spule = (wohin: { tage: number } | 'ereignis' | 'aufgabe') => { zu(); steuerung.spuleVor(wohin); };
 
   return (
     <header className="kopf">
+      <div className="kopf-zeile">
       <button className="datum" onClick={() => setOffen('kalender')}>
         <strong>{uhrzeit(zustand.minute, inhalte)}</strong>
         <span><Zeichen name={d.nacht ? 'mond' : 'sonne'} />{d.nacht ? 'Nacht' : 'Tag'}</span>
@@ -31,10 +33,13 @@ export function Kopfzeile({ steuerung, ansicht, zustand }: { steuerung: Steuerun
         <Zeichen name={ansicht.laeuft ? 'pause' : 'start'} />
       </button>
       <button aria-label="Vorspulen" onClick={() => { steuerung.pausiere(); setOffen('vorspulen'); }}><Zeichen name="vorspulen" /></button>
+      </div>
+      <Versorgungsleiste steuerung={steuerung} zustand={zustand} />
       {offen === 'vorspulen' && (
         <Dialog titel="Vorspulen" schliessen={zu}>
-          <p>Wichtige Ereignisse halten die Zeit immer an.</p>
+          <p>Bei Gefahr und wichtigen Ereignissen hält die Zeit immer an.</p>
           <button className="haupt" onClick={() => spule('ereignis')}>Bis zum nächsten Ereignis</button>
+          <button className="haupt" onClick={() => spule('aufgabe')}>Bis etwas fertig ist</button>
           {zeit.vorspulTage.map((t) => (
             <button key={t} onClick={() => spule({ tage: t })}>{t} {t === 1 ? 'Tag' : 'Tage'}</button>
           ))}

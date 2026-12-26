@@ -1,0 +1,167 @@
+import type { Eintrag, Inhalte } from '../content/schema';
+import { MINUTEN_PRO_TAG } from './kalender';
+
+export type Mengen = Record<string, number>;
+
+export type Person = {
+  id: string;
+  name: string;
+  alter: number;
+  anfuehrer: boolean;
+  /** Persönlicher Verbrauch, 1 = Durchschnitt */
+  verbrauch: number;
+  faehigkeiten: Mengen;
+  gesundheit: number;
+  nahrung: number;
+  wasser: number;
+  energie: number;
+  /** Fest zugewiesene Tätigkeit, sonst verteilt sich die Person selbst */
+  fest: string | null;
+  /** Was die Person gerade tut: Kennung einer Tätigkeit oder eine der Pausen */
+  taetigkeit: string;
+  /** Nur Anführer: bis zu dieser Minute ausgefallen */
+  ausfallBis: number | null;
+};
+export const PAUSEN = ['schlaf', 'frei', 'bettlaegerig', 'ausgefallen'] as const;
+
+export type Bauwerk = {
+  art: string;
+  /** 0 = wird gerade erst errichtet */
+  stufe: number;
+  bau: { nr: number; erledigt: number; material: Mengen } | null;
+  /** Nur Felder */
+  anbau: { sorte: string; fortschritt: number } | null;
+  /** Begonnenes Rezept. Die Zutaten sind schon verbraucht. */
+  werk: { rezept: string; auftrag: number; rest: number } | null;
+};
+
+export type Auftrag = {
+  nr: number;
+  rezept: string;
+  /** menge: einmalig, vorrat: immer so viel auf Lager, dauer: ohne Ende */
+  art: 'menge' | 'vorrat' | 'dauer';
+  menge: number;
+  erledigt: number;
+};
+
+export type Tageswerte = { erzeugt: Mengen; verbraucht: Mengen; verdorben: Mengen };
+export type Bericht = Tageswerte & { tag: number; leute: number; vorrat: { nahrung: number; wasser: number } };
+
+export type Siedlung = {
+  lager: Mengen;
+  laschen: number;
+  personen: Person[];
+  bauplaetze: (Bauwerk | null)[];
+  /** 0 = aus, 3 = hoch */
+  prioritaeten: Mengen;
+  auftraege: Auftrag[];
+  naechsteNr: number;
+  essen: string[];
+  /** So viel Trinkwasser wird gefiltert vorgehalten, der Rest geht an Felder und Produktion. */
+  trinkwasserZiel: number;
+  heute: Tageswerte;
+  berichte: Bericht[];
+  gewarnt: { nahrung: boolean; wasser: boolean };
+  verloren: boolean;
+};
+
+export const LEERER_TAG: Tageswerte = { erzeugt: {}, verbraucht: {}, verdorben: {} };
+
+export function neueSiedlung(inhalte: Inhalte): Siedlung {
+  const { start, regeln } = inhalte;
+  const bauplaetze: Siedlung['bauplaetze'] = Array.from({ length: regeln.bau.stufen[0]!.bauplaetze }, () => null);
+  start.gebaeude.forEach((art, i) => (bauplaetze[i] = neuesBauwerk(inhalte, art, 1)));
+  return {
+    lager: { ...start.vorrat },
+    laschen: start.laschen,
+    personen: inhalte.startleute.map(({ herkunft: _, ...p }) => ({
+      ...p, gesundheit: 100, nahrung: 100, wasser: 100, energie: 100, fest: null, taetigkeit: 'frei', ausfallBis: null,
+    })),
+    bauplaetze,
+    prioritaeten: Object.fromEntries(inhalte.taetigkeiten.map((t) => [t.id, t.prioritaet])),
+    auftraege: [],
+    naechsteNr: 1,
+    essen: [...regeln.essen],
+    trinkwasserZiel: start.trinkwasserZiel,
+    heute: LEERER_TAG,
+    berichte: [],
+    gewarnt: { nahrung: false, wasser: false },
+    verloren: false,
+  };
+}
+
+export function neuesBauwerk(inhalte: Inhalte, art: string, stufe: number): Bauwerk {
+  const istFeld = typeof gebaeude(inhalte, art).werte.flaeche_m2 === 'number';
+  return { art, stufe, bau: null, anbau: istFeld ? { sorte: inhalte.anbau[0]!.id, fortschritt: 0 } : null, werk: null };
+}
+
+// ---------- Nachschlagen ----------
+
+function finde<T>(liste: readonly T[], passt: (e: T) => boolean, was: string): T {
+  const e = liste.find(passt);
+  if (!e) throw new Error(`${was} gibt es nicht`);
+  return e;
+}
+export const gebaeude = (i: Inhalte, id: string): Eintrag<'gebaeude'> => finde(i.gebaeude, (g) => g.id === id, `Gebäude „${id}“`);
+export const rezept = (i: Inhalte, id: string): Eintrag<'rezepte'> => finde(i.rezepte, (r) => r.id === id, `Rezept „${id}“`);
+export const item = (i: Inhalte, id: string): Eintrag<'items'> => finde(i.items, (e) => e.id === id, `Item „${id}“`);
+export const sorte = (i: Inhalte, id: string): Eintrag<'anbau'> => finde(i.anbau, (e) => e.id === id, `Sorte „${id}“`);
+
+const zahl = (w: number | string | undefined) => (typeof w === 'number' ? w : 0);
+
+/** Wert eines Gebäudes auf einer Stufe. Listen wie `6/9/12` nennen jede Stufe, Zahlen wachsen mit der Leistung. */
+export function gebaeudewert(inhalte: Inhalte, art: string, stufe: number, name: string): number {
+  if (stufe < 1) return 0;
+  const w = gebaeude(inhalte, art).werte[name];
+  if (typeof w === 'string') return Number(w.split('/')[stufe - 1] ?? 0);
+  return zahl(w) * inhalte.regeln.bau.stufen[stufe - 1]!.leistung;
+}
+
+const summeWert = (s: Siedlung, inhalte: Inhalte, name: string) =>
+  s.bauplaetze.reduce((n, b) => n + (b ? gebaeudewert(inhalte, b.art, b.stufe, name) : 0), 0);
+
+export const betten = (s: Siedlung, inhalte: Inhalte) => summeWert(s, inhalte, 'betten');
+export const kapazitaet = (s: Siedlung, inhalte: Inhalte) => summeWert(s, inhalte, 'lager_kg');
+export const tank = (s: Siedlung, inhalte: Inhalte) => summeWert(s, inhalte, 'tank_l');
+
+export const menge = (s: Siedlung, id: string) => s.lager[id] ?? 0;
+export function gewicht(m: Mengen, inhalte: Inhalte): number {
+  let kg = 0;
+  for (const i of inhalte.items) kg += (m[i.id] ?? 0) * i.gewicht_kg;
+  return kg;
+}
+export const platzFrei = (s: Siedlung, inhalte: Inhalte) => kapazitaet(s, inhalte) - gewicht(s.lager, inhalte);
+
+export function hauptstufe(s: Siedlung, inhalte: Inhalte): number {
+  return s.bauplaetze.find((b) => b?.art === inhalte.regeln.bau.hauptgebaeude)?.stufe ?? 0;
+}
+
+/** Füllwert eines Lebensmittels für Menschen. */
+export function fuellwert(inhalte: Inhalte, id: string, art: 'nahrung' | 'wasser'): number {
+  const { werte } = item(inhalte, id);
+  return art === 'wasser' ? zahl(werte.fuellt_wasser) : zahl(werte.fuellt_nahrung) || zahl(werte.fuellt_mensch);
+}
+export const zusatzEnergie = (inhalte: Inhalte, id: string) => zahl(item(inhalte, id).werte.energie);
+
+export const jahreszeitNr = (minute: number, { zeit }: Inhalte) =>
+  Math.floor(minute / MINUTEN_PRO_TAG / zeit.tageProJahreszeit) % zeit.jahreszeiten.length;
+export const jahreszeitregeln = (minute: number, inhalte: Inhalte) => inhalte.regeln.jahreszeiten[jahreszeitNr(minute, inhalte)]!;
+
+export type Versorgung = {
+  posten: { id: string; menge: number; fuellt: number }[];
+  /** Summe der Füllwerte im Lager */
+  vorrat: number;
+  bedarfProTag: number;
+  tage: number;
+};
+
+/** Vorrat an Essen oder Trinken und wie lange er bei leichter Belastung reicht. Zuwachs ist nicht eingerechnet. */
+export function versorgung(s: Siedlung, inhalte: Inhalte, art: 'nahrung' | 'wasser', minute: number): Versorgung {
+  const { regeln } = inhalte;
+  const posten = (art === 'nahrung' ? s.essen : regeln.trinken)
+    .map((id) => ({ id, menge: menge(s, id), fuellt: menge(s, id) * fuellwert(inhalte, id, art) }));
+  const vorrat = posten.reduce((n, p) => n + p.fuellt, 0);
+  const jeTag = art === 'nahrung' ? regeln.bedarf.nahrungProTag : regeln.bedarf.wasserProTag * jahreszeitregeln(minute, inhalte).wasserbedarf;
+  const bedarfProTag = s.personen.reduce((n, p) => n + (p.ausfallBis === null ? p.verbrauch * jeTag : 0), 0);
+  return { posten, vorrat, bedarfProTag, tage: bedarfProTag > 0 ? vorrat / bedarfProTag : Infinity };
+}

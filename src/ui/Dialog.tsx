@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
 /** Ohne `schliessen` muss eine der angebotenen Antworten gewählt werden. */
-export function Dialog({ titel, schliessen, children }: { titel: string; schliessen?: () => void; children: ReactNode }) {
+export function Dialog({ titel, schliessen, abbrechen = 'Abbrechen', children }: { titel: string; schliessen?: () => void; abbrechen?: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -19,7 +19,7 @@ export function Dialog({ titel, schliessen, children }: { titel: string; schlies
       <div className="dialog">
         <h2>{titel}</h2>
         {children}
-        {schliessen && <button onClick={schliessen}>Abbrechen</button>}
+        {schliessen && <button onClick={schliessen}>{abbrechen}</button>}
       </div>
     </dialog>
   );

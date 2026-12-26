@@ -24,9 +24,10 @@ button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .rahmen { position: relative; overflow: hidden; height: 100dvh; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; }
 .kopf {
   position: relative; z-index: 2; padding: calc(env(safe-area-inset-top) + 8px) 8px 8px; background: var(--tafel);
-  border-bottom: 2px solid var(--akzent); display: flex; gap: 6px; user-select: none; -webkit-user-select: none;
+  border-bottom: 2px solid var(--akzent); display: flex; flex-direction: column; gap: 6px; user-select: none; -webkit-user-select: none;
 }
-.kopf > button:not(.datum) { width: 48px; padding: 0; }
+.kopf-zeile { display: flex; gap: 6px; }
+.kopf-zeile > button:not(.datum) { width: 48px; padding: 0; }
 .datum {
   flex: 1; min-width: 0; padding: 0 4px; border: 0; background: none; text-align: left;
   display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center;
@@ -42,7 +43,7 @@ button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .tempo .pfeil { display: inline-block; margin-right: 5px; color: var(--akzent); transition: transform .15s; }
 .tempo [aria-expanded='true'] .pfeil { transform: rotate(-90deg); }
 .tempo-auswahl {
-  position: absolute; top: calc(100% + 8px); right: 8px; max-width: calc(100% - 16px);
+  position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 62px); right: 8px; max-width: calc(100% - 16px);
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; padding: 5px;
   background: var(--grund); border: 1px solid var(--rand); border-radius: 4px; animation: ausfahren .18s ease-out;
 }
@@ -72,7 +73,6 @@ button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 
 .inhalt { position: relative; flex: 1; overflow-y: auto; padding: 12px; }
 .inhalt.basis { display: flex; flex-direction: column; }
-.inhalt.basis .tafel { margin-top: auto; }
 .tafel { padding: 14px; background: var(--tafel); border: 1px solid var(--rand); border-left: 3px solid var(--akzent); border-radius: 3px; }
 .tafel > :last-child { margin-bottom: 0; }
 .leer { color: var(--leise); }
@@ -109,3 +109,57 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 .dialog p { margin: 0 0 4px; }
 
 .vollbild { max-width: 420px; margin: 0 auto; padding: 15vh 16px; display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
+
+/* Etappe 2: Versorgung, Basis, Leute, Produktion */
+h3 { font: 600 1.1rem/1.2 var(--schrift); letter-spacing: .04em; margin: .75rem 0 .4rem; color: var(--text); }
+button:disabled { opacity: .45; }
+.leise { color: var(--leise); }
+.versorgung { display: flex; gap: 6px; }
+.versorgung > button { flex: 1; display: flex; align-items: center; gap: 6px; padding: 0 8px; }
+.versorgung .zeichen { width: 1.2rem; height: 1.2rem; margin: 0; color: var(--akzent); flex: none; }
+.versorgung > button small { margin-left: auto; white-space: nowrap; font-size: .95rem; }
+.versorgung .knapp { border-color: #d0573d; }
+.versorgung .knapp small, .versorgung .knapp .zeichen { color: #f09a82; }
+
+.balken { display: block; height: 6px; border-radius: 3px; background: rgb(255 255 255 / .16); overflow: hidden; }
+.balken i { display: block; height: 100%; background: var(--akzent); }
+.balken.warn i { background: #d9603f; }
+
+.bauplaetze { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; }
+.bauplatz { position: relative; min-width: 0; height: 96px; padding: 0; background: none; border: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.bauwerk { width: 100%; height: 64px; display: block; }
+.bauwerk .wand { filter: brightness(calc(.4 + var(--hell) * .6)); }
+.bauwerk .fenster { fill: color-mix(in srgb, #2d2a25 calc(var(--hell) * 100%), #f6bd62); }
+.schild { display: flex; flex-direction: column; justify-content: center; gap: 3px; width: 100%; min-height: 28px; padding: 3px 4px; font-size: .85rem; letter-spacing: 0; line-height: 1.05; background: var(--tafel); border-radius: 3px; overflow-wrap: anywhere; }
+.schild .balken { height: 4px; }
+.leerer-platz { justify-content: center; align-items: center; background: rgb(20 22 19 / .3); border: 2px dashed rgb(236 232 219 / .5); font-size: 1.8rem; }
+.problem { position: absolute; top: 0; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: #d0573d; color: #fff; line-height: 22px; font-size: 1rem; }
+
+.karten { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.karte { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 3px; text-align: left; }
+.karte p { margin: 0; }
+.karte small { display: block; }
+.bauwahl { display: grid; grid-template-columns: 56px 1fr; align-items: center; column-gap: 10px; }
+.bauwahl > button { grid-column: 1 / -1; }
+.zeile { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.person strong { font-size: 1.2rem; }
+.werte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.werte small { display: block; font-size: .85rem; }
+.prio { padding: 8px 0; border-bottom: 1px solid var(--rand); }
+.wahl { display: flex; gap: 4px; margin-top: 4px; }
+.wahl button { flex: 1; padding: 0 2px; }
+.wahl [aria-pressed='true'] { background: var(--akzent); border-color: var(--akzent); color: #1b1408; }
+.regler { display: flex; align-items: center; gap: 8px; }
+.regler button { width: 56px; font-size: 1.4rem; }
+.regler output { flex: 1; text-align: center; font: 600 1.3rem var(--schrift); }
+.sorte { width: 100%; padding: 6px 12px; text-align: left; }
+.sorte small { display: block; font: 400 .85rem/1.3 system-ui, sans-serif; letter-spacing: 0; }
+.sorte.gewaehlt { border-color: var(--akzent); box-shadow: inset 4px 0 var(--akzent); }
+.lager { list-style: none; margin: 0; padding: 0; }
+.lager li { border-bottom: 1px solid var(--rand); }
+.lager li, .lager button { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 36px; }
+.lager button { width: 100%; min-height: 44px; padding: 0; background: none; border: 0; text-align: left; font: inherit; letter-spacing: 0; }
+.bericht dt { color: var(--leise); font-size: .9rem; margin-top: 6px; }
+.bericht dd { margin: 0; }
+dialog { max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 96px); overflow-y: auto; }
+.dialog .fehler { margin: 0; }

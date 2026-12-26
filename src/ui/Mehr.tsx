@@ -3,6 +3,7 @@ import type { Zustand } from '../engine/spiel';
 import { ausText } from '../save/format';
 import type { Platz } from '../save/speicher';
 import { Dialog } from './Dialog';
+import { Tagesbericht } from './Tagesbericht';
 import type { PlatzInfo, Steuerung } from './steuerung';
 import { datumText, meldungText, uhrzeit } from './texte';
 
@@ -34,6 +35,7 @@ export function Mehr({ steuerung, zustand }: { steuerung: Steuerung; zustand: Zu
 
   return (
     <>
+      <Tagesbericht steuerung={steuerung} zustand={zustand} />
       <section>
         <h2>Spielstände</h2>
         {plaetze.map(({ platz, stand, fehler: defekt }) => (
