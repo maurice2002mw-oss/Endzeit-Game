@@ -13,6 +13,7 @@
     "pruefen": "npm run typen && npm run test && npm run build"
   },
   "dependencies": {
+    "@fontsource/barlow-condensed": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

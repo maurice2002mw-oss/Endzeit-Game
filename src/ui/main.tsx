@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { bericht, inhalte } from '../content';
 import { App } from './App';
 import { Steuerung } from './steuerung';
+import '@fontsource/barlow-condensed/latin-600.css';
 import './stil.css';
 
 const wurzel = createRoot(document.getElementById('app')!);

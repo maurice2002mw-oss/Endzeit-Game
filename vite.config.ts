@@ -10,6 +10,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['apple-touch-icon.png'],
+      // Die Schrift muss auch offline da sein
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
       manifest: {
         name: 'Endzeit', short_name: 'Endzeit', description: 'Postapokalyptisches Aufbauspiel', lang: 'de',
         display: 'standalone', orientation: 'portrait', background_color: '#1b1d1a', theme_color: '#1b1d1a',

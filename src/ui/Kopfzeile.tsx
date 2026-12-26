@@ -3,7 +3,9 @@ import { datum } from '../engine/kalender';
 import type { Zustand } from '../engine/spiel';
 import { Dialog } from './Dialog';
 import type { Ansicht, Steuerung } from './steuerung';
+import { Tempo } from './Tempo';
 import { datumText, uhrzeit } from './texte';
+import { Zeichen } from './Zeichen';
 
 export function Kopfzeile({ steuerung, ansicht, zustand }: { steuerung: Steuerung; ansicht: Ansicht; zustand: Zustand }) {
   const [offen, setOffen] = useState<'vorspulen' | 'kalender' | null>(null);
@@ -15,27 +17,20 @@ export function Kopfzeile({ steuerung, ansicht, zustand }: { steuerung: Steuerun
 
   return (
     <header className="kopf">
-      <div className="kopf-zeile">
-        <button className="datum" onClick={() => setOffen('kalender')}>
-          <strong>{uhrzeit(zustand.minute, inhalte)}</strong>
-          <span>{d.nacht ? '☾ Nacht' : '☀ Tag'}</span>
-          <small>{datumText(zustand.minute, inhalte)}</small>
-        </button>
-        <button
-          className={ansicht.laeuft ? '' : 'haupt'}
-          onClick={() => (ansicht.laeuft ? steuerung.pausiere() : steuerung.weiter())}
-        >
-          {ansicht.laeuft ? 'Pause' : 'Start'}
-        </button>
-        <button onClick={() => { steuerung.pausiere(); setOffen('vorspulen'); }}>Vorspulen</button>
-      </div>
-      <div className="tempo" role="group" aria-label="Geschwindigkeit">
-        {zeit.geschwindigkeiten.map((g) => (
-          <button key={g} aria-pressed={ansicht.laeuft && g === ansicht.tempo} className={g === ansicht.tempo ? 'gewaehlt' : ''} onClick={() => steuerung.weiter(g)}>
-            x{String(g).replace('.', ',')}
-          </button>
-        ))}
-      </div>
+      <button className="datum" onClick={() => setOffen('kalender')}>
+        <strong>{uhrzeit(zustand.minute, inhalte)}</strong>
+        <span><Zeichen name={d.nacht ? 'mond' : 'sonne'} />{d.nacht ? 'Nacht' : 'Tag'}</span>
+        <small>{datumText(zustand.minute, inhalte)}</small>
+      </button>
+      <Tempo steuerung={steuerung} ansicht={ansicht} />
+      <button
+        className={ansicht.laeuft ? '' : 'haupt'}
+        aria-label={ansicht.laeuft ? 'Pause' : 'Start'}
+        onClick={() => (ansicht.laeuft ? steuerung.pausiere() : steuerung.weiter())}
+      >
+        <Zeichen name={ansicht.laeuft ? 'pause' : 'start'} />
+      </button>
+      <button aria-label="Vorspulen" onClick={() => { steuerung.pausiere(); setOffen('vorspulen'); }}><Zeichen name="vorspulen" /></button>
       {offen === 'vorspulen' && (
         <Dialog titel="Vorspulen" schliessen={zu}>
           <p>Wichtige Ereignisse halten die Zeit immer an.</p>

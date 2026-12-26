@@ -3,14 +3,17 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Dialog } from './Dialog';
 import { Kopfzeile } from './Kopfzeile';
 import { Mehr } from './Mehr';
+import { alsStil, Szene } from './Szene';
 import type { Steuerung } from './steuerung';
+import { stimmung } from './stimmung';
+import { Zeichen } from './Zeichen';
 
 const BEREICHE = [
-  { id: 'basis', name: 'Basis', zeichen: '⌂', leer: 'Hier entsteht deine Siedlung mit Bauplätzen und Gebäuden.' },
-  { id: 'karte', name: 'Karte', zeichen: '▦', leer: 'Hier erkundest du später die Umgebung.' },
-  { id: 'leute', name: 'Leute', zeichen: '☻', leer: 'Hier siehst du später deine Einwohner.' },
-  { id: 'produktion', name: 'Produktion', zeichen: '⚒', leer: 'Hier steuerst du später die Herstellung.' },
-  { id: 'mehr', name: 'Mehr', zeichen: '≡', leer: '' },
+  { id: 'basis', name: 'Basis', leer: 'Hier entsteht deine Siedlung mit Bauplätzen und Gebäuden.' },
+  { id: 'karte', name: 'Karte', leer: 'Hier erkundest du später die Umgebung.' },
+  { id: 'leute', name: 'Leute', leer: 'Hier siehst du später deine Einwohner.' },
+  { id: 'produktion', name: 'Produktion', leer: 'Hier steuerst du später die Herstellung.' },
+  { id: 'mehr', name: 'Mehr', leer: '' },
 ] as const;
 
 export function App({ steuerung }: { steuerung: Steuerung }) {
@@ -35,10 +38,13 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
   const bereich = BEREICHE.find((b) => b.id === bereichId)!;
   const ereignis = zustand.entscheidung && steuerung.inhalte.testereignisse.find((e) => e.id === zustand.entscheidung!.id);
 
+  const licht = stimmung(zustand.minute, steuerung.inhalte.zeit);
+
   return (
-    <div className="rahmen">
+    <div className="rahmen" style={alsStil(licht)}>
+      <Szene stimmung={licht} bewegt={ansicht.laeuft} />
       <Kopfzeile steuerung={steuerung} ansicht={ansicht} zustand={zustand} />
-      <main className="inhalt">
+      <main className={`inhalt ${bereich.id}`}>
         {neueVersion && (
           <div className="hinweis">
             <span>Eine neue Version ist da.</span>
@@ -51,13 +57,15 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
             <button aria-label="Hinweis schließen" onClick={() => steuerung.schliesseHinweis()}>✕</button>
           </div>
         )}
-        <h1>{bereich.name}</h1>
-        {bereich.id === 'mehr' ? <Mehr steuerung={steuerung} zustand={zustand} /> : <p className="leer">{bereich.leer}</p>}
+        <div className="tafel">
+          <h1>{bereich.name}</h1>
+          {bereich.id === 'mehr' ? <Mehr steuerung={steuerung} zustand={zustand} /> : <p className="leer">{bereich.leer}</p>}
+        </div>
       </main>
       <nav className="leiste">
         {BEREICHE.map((b) => (
           <button key={b.id} aria-current={b.id === bereichId ? 'page' : undefined} onClick={() => setBereich(b.id)}>
-            <span aria-hidden="true">{b.zeichen}</span>
+            <Zeichen name={b.id} />
             {b.name}
           </button>
         ))}
