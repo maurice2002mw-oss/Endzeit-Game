@@ -1,0 +1,91 @@
+faehigkeit;stufe;name;raenge;wirkung
+kraft;2;Packesel;5;+3 kg Traglast je Rang
+kraft;5;Wuchtschlag;3;+5 % Schaden mit Axt und Knüppel je Rang
+kraft;8;Schwere Rüstung;3;Gewicht getragener Schutzkleidung -10 % je Rang
+kraft;12;Durchbruch;1;Wände einreißen und eigene Eingänge schaffen
+kraft;16;Standfest;1;kann im Kampf nicht zurückgedrängt werden
+kraft;20;Muskelberg;endlos;+1 kg Traglast je Rang
+ausdauer;2;Guter Schlaf;3;+10 % Erholung im Schlaf je Rang
+ausdauer;5;Langläufer;3;Reisen kostet 10 % weniger Energie je Rang
+ausdauer;8;Zäh;endlos;+1 maximale Gesundheit je Rang
+ausdauer;12;Gewaltmarsch;1;Umgucken im Tempo des Durchquerens, doppelte Energie
+ausdauer;16;Genügsam;3;-5 % Bedarf an Nahrung und Wasser je Rang
+ausdauer;20;Zweite Luft;1;einmal täglich bei 0 Gesundheit mit 25 weiterkämpfen
+geschick;2;Leise Sohlen;5;+3 % Schleichen je Rang
+geschick;5;Schlösser knacken;3;einfache, gute und Sicherheitsschlösser
+geschick;8;Schnelle Hände;3;Nachladen und Gegenstände 10 % schneller je Rang
+geschick;12;Schatten;1;bewohnte Orte plündern, ohne bemerkt zu werden
+geschick;16;Entkommen;1;Flucht gelingt einmal täglich sicher
+geschick;20;Feingefühl;endlos;+0,5 % Tempo bei allen Handarbeiten je Rang
+nahkampf;2;Parade;3;5 % Chance, Treffer abzuwehren, je Rang
+nahkampf;5;Rundumschlag;1;Befehl: trifft bis zu 3 nahe Gegner
+nahkampf;8;Blutung;3;Klingen verursachen Folgeschaden
+nahkampf;12;Lautlos;1;bis zu 2 Gegner vor dem Kampf ausschalten
+nahkampf;16;Einschüchtern;1;schwache Gegner fliehen, wenn einer schnell fällt
+nahkampf;20;Klingenmeister;endlos;+1 % Nahkampfschaden je Rang
+fernkampf;2;Ruhige Hand;3;-10 % Präzisionsverlust je Rang
+fernkampf;5;Gezielter Treffer;1;Befehl: Kopf, Arme oder Beine
+fernkampf;8;Sparsam;3;10 % Chance, Munition zu sparen, je Rang
+fernkampf;12;Erster Schuss;1;Kampf aus der Ferne mit freiem Treffer eröffnen
+fernkampf;16;Deckungsfeuer;1;Befehl: Gegner können nicht vorrücken
+fernkampf;20;Scharfschütze;endlos;+1 % Fernkampfschaden je Rang
+erkundung;2;Spürnase;5;+5 % Funde je Rang
+erkundung;5;Fallenkenner;1;Fallen erkennen und entschärfen
+erkundung;8;Kundschafter;3;Sicht +1 Feld je Rang
+erkundung;12;Sechster Sinn;1;Ereignis vorher sehen und ausweichen
+erkundung;16;Ortskenntnis;1;besondere Orte im Umkreis von 10 Feldern spüren
+erkundung;20;Schatzsucher;endlos;+0,5 % seltene Funde je Rang
+umgang;2;Feilschen;5;2 % bessere Preise je Rang
+umgang;5;Guter Eindruck;3;+5 % Rufgewinn je Rang
+umgang;8;Menschenkenner;1;Fähigkeiten und Absichten Fremder sehen
+umgang;12;Überläufer;1;besiegte oder zweifelnde Feinde anwerben
+umgang;16;Friedensstifter;1;Frieden kostet die Hälfte
+umgang;20;Volksheld;endlos;+0,5 % Ansehen je Rang
+bau;2;Zupacken;5;+3 % Bautempo je Rang
+bau;5;Barrikaden;1;vor einem Kampf Deckung errichten
+bau;8;Sparsam bauen;3;-5 % Baumaterial je Rang
+bau;12;Feldlager;1;überall ein sicheres Lager errichten
+bau;16;Festungsbauer;3;+5 % Verteidigung aller Standorte je Rang
+bau;20;Architekt;endlos;+1 % Raumfläche beim Zusammenlegen je Rang, höchstens 25 %
+handwerk;2;Flickwerk;1;Ausrüstung unterwegs reparieren
+handwerk;5;Verwerter;3;+3 % Recycling je Rang
+handwerk;8;Taschenwerkstatt;2;einfache, dann normale Items unterwegs herstellen
+handwerk;12;Unikat;1;einmalige Gegenstände mit besonderer Wirkung erschaffen
+handwerk;16;Feinschliff;1;ein vierter Ausbau für Ausrüstung
+handwerk;20;Meisterhand;endlos;+0,5 % Chance auf meisterhafte Qualität je Rang
+technik;2;Kurzschließen;1;verlassene Fahrzeuge starten
+technik;5;Spritsparer;3;-5 % Treibstoff je Rang
+technik;8;Pannenhelfer;1;Fahrzeuge unterwegs reparieren
+technik;12;Übernahme;1;feindliche Geschütze und Drohnen steuern
+technik;16;Netzwerker;3;-5 % Strombedarf aller Standorte je Rang
+technik;20;Ingenieur;endlos;+0,5 % Tempo aller Maschinen je Rang
+landwirtschaft;2;Grüner Daumen;5;+2 % Ertrag je Rang
+landwirtschaft;5;Sammler;1;doppelte Menge beim Pflanzensammeln
+landwirtschaft;8;Fährtenleser;3;+10 % Jagderfolg je Rang
+landwirtschaft;12;Tierfreund;1;Wildtiere greifen nicht an und sind zähmbar
+landwirtschaft;16;Vorratshaltung;3;-10 % Verderb je Rang
+landwirtschaft;20;Erntemeister;endlos;+0,5 % Ertrag je Rang
+kochen;2;Feldküche;1;verarbeitete Nahrung unterwegs zubereiten
+kochen;5;Resteküche;3;-3 % Zutaten je Rang
+kochen;8;Getränkemeister;1;Softdrinks geben doppelte Energie
+kochen;12;Henkersmahl;1;starker Bonus nach Wahl vor einem Kampf
+kochen;16;Lieblingsgericht;1;Gerichte erhöhen die Moral doppelt
+kochen;20;Sternekoch;endlos;+0,2 maximale Energie je Rang
+medizin;2;Erste Hilfe;3;Verbände heilen 20 % mehr je Rang
+medizin;5;Schienen;1;Brüche unterwegs behandeln
+medizin;8;Strahlenarzt;3;Strahlenmittel wirken 15 % stärker je Rang
+medizin;12;Heilung;1;frisch Verstrahlte retten und aufnehmen
+medizin;16;Notoperation;1;lebensgefährliche Wunden unterwegs versorgen
+medizin;20;Lebensretter;endlos;+0,5 % Heiltempo aller Standorte je Rang
+forschung;2;Leseratte;3;Dokumente bringen 20 % mehr Punkte je Rang
+forschung;5;Kennerblick;1;Wert und Nutzen von Funden sofort sehen
+forschung;8;Versuch macht klug;3;Zerlegen gibt Forschungspunkte
+forschung;12;Analyse;1;Schwächen von Gegnern und Bossen sehen
+forschung;16;Parallelforschung;1;ein zweites Projekt je Labor
+forschung;20;Genie;endlos;+1 % Forschungspunkte je Rang
+kombi;8;Einzelgänger;3;Erkundung 8 und Ausdauer 8: ohne Begleiter +7 % Schaden und Schleichen je Rang, Hund erlaubt
+kombi;8;Anführernatur;3;Umgang 8 und Nahkampf 8: Trupp +5 % Präzision je Rang
+kombi;8;Verwalter;3;Umgang 8 und Handwerk 8: +2 % Produktion im Gebiet je Rang
+kombi;12;Überlebenskünstler;1;Medizin 12 und Ausdauer 12: Ausfall nur 5 statt 14 Tage
+kombi;12;Hundeführer;3;Landwirtschaft 12 und Erkundung 12: Begleithund 15 % stärker je Rang
+kombi;16;Großer Trupp;1;Umgang 16 und Ausdauer 16: Truppgröße 10 statt 8

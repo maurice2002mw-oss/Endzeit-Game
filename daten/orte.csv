@@ -1,0 +1,36 @@
+id;name;grundrisse;felder_max;lage;raeume_spezifisch
+wohnhaus;Wohnhaus;5;1;Stadt, Dorf;schlafzimmer|wohnkueche|garten
+bauernhof;Bauernhof;3;2;Land, am Dorfrand;stall|weide|scheune|garten
+farm;Farm;3;4;Land;grossfeld|gewaechshaus|silo|fahrzeughalle
+gaertnerei;Gärtnerei;2;1;Dorfrand;gewaechshaus|garten|marktstand
+supermarkt;Supermarkt;3;1;Stadt, Hauptstraße;kuehlraum|marktstand|grosskueche
+kiosk;Kiosk;1;1;Stadt, Dorf;marktstand
+baumarkt;Baumarkt;2;2;Stadtrand;hochregal|marktstand|grosssaege
+lagerhalle;Lagerhalle;3;2;Industrie;hochregal|kuehlraum|laderampe
+tankstelle;Tankstelle;2;1;Hauptstraße;treibstofftank|reparaturgrube|marktstand
+autowerkstatt;Autowerkstatt;3;1;Stadtrand, Dorf;reparaturgrube|teilefertigung|lackierkammer
+autofabrik;Autofabrik;1;9;Industrie;fliessband|teilefertigung|lackierkammer|laderampe
+saegewerk_ort;Sägewerk;2;2;Waldrand, Fluss;grosssaege|trockenkammer|laderampe
+bergwerk;Bergwerk;2;4;Hügel;foerderstollen|erzwaesche|laderampe
+steinbruch;Steinbruch;1;4;Hügel;abbauflaeche|ziegelofen
+fabrikhalle;Fabrikhalle;4;4;Industrie;maschinenhalle|grossschmelze|chemieanlage
+textilfabrik;Textilfabrik;2;2;Industrie;naehsaal|webraum|laderampe
+krankenhaus;Krankenhaus;2;4;Stadt;operationssaal|krankenstation|apotheke|labor
+apotheke_ort;Apotheke;2;1;Stadt, Dorf;apotheke|labor
+schule_ort;Schule;3;2;Stadt, Dorf;klassenraum|sporthalle|grosskueche
+sporthalle_ort;Sporthalle;2;1;Stadt, Dorf;sporthalle|versammlungsraum
+bibliothek;Bibliothek;2;1;Stadt;lesesaal|archiv
+buerohaus;Bürohaus;4;1;Stadt;grossraumbuero|serverraum
+restaurant;Restaurant;3;1;Stadt, Dorf;grosskueche|gastraum
+hotel;Hotel;3;1;Stadt, Hauptstraße;schlafzimmer|grosskueche|gastraum
+kirche;Kirche;2;1;Stadt, Dorf;versammlungsraum|glockenturm
+bahnhof;Bahnhof;2;3;Stadt, Bahnlinie;laderampe|gastraum|gleisanlage
+kraftwerk;Kraftwerk;2;6;Fluss, Industrie;turbine|umspannstation|brennstofflager
+wasserwerk;Wasserwerk;2;2;Fluss;filteranlage|pumpwerk|labor
+polizei;Polizeiwache;2;1;Stadt;waffenkammer|zellen|schiessstand|funkzentrale
+feuerwache;Feuerwache;2;1;Stadt, Dorf;fahrzeughalle|schlafsaal|funkzentrale
+kaserne_ort;Kaserne;2;6;abgelegen;waffenkammer|schiessstand|schlafsaal|fahrzeughalle
+funkturm;Funkturm;1;1;Hügel;funkzentrale|sendemast
+bunker;Bunker;3;1;Wald, Hügel, versteckt;schutzraum|schlafsaal|vorratskammer|waffenkammer
+jagdhuette;Jagdhütte;2;1;Wald;raeucherkammer|fellwerkstatt
+campingplatz;Campingplatz;2;2;See, Wald;stellplaetze|gastraum

@@ -1,0 +1,39 @@
+id;name;zweig;gebiet;punkte;voraussetzungen;wirkung
+ziegelbau;Ziegelbau;bau;1;30;;Ziegel, Zement, Holzofen, Ziegelmauer
+palisade;Palisade;bau;1;40;;Palisade und Stacheldraht
+gebaeudestufe3;Gebäudestufe 3;bau;1;120;ziegelbau;Gebäude bis Stufe 3
+sanierung;Sanierung;bau;1;100;ziegelbau;Orte auf Stufe Saniert bringen
+dekoration;Dekoration;bau;1;180;sanierung;Orte auf Stufe Dekoriert bringen
+wasserfilter;Wasserfilter;versorgung;1;20;;Schmutzwasser filtern
+pumpe;Elektrische Pumpe;versorgung;1;90;generator|elektronik;Elektropumpe
+generator;Generator;versorgung;1;80;motorteile;Generator bauen
+kuehlung;Kühlung;versorgung;1;110;elektronik;Kühlhaus und Kühlraum
+gewaechshaus;Gewächshaus;versorgung;1;100;schmelze;Anbau im Winter
+schmelze;Schmelze;produktion;1;30;;Eisen, Glas, Kupferdraht, Bleche, Rohre
+stahl;Stahl;produktion;1;70;schmelze;Stahl und Federn
+kunststoff_gummi;Kunststoff und Gummi;produktion;1;60;schmelze;Kunststoff und Gummi
+elektronik;Elektronik;produktion;1;100;stahl|chemie|kunststoff_gummi;Elektronik, Batterie, Elektromotor
+chemie;Chemie;produktion;1;70;;Säure und Treibstoff
+bogen_armbrust;Bogen und Armbrust;waffen;1;30;;Bogen, Armbrust, Pfeile, Bolzen
+munition;Munition;waffen;1;80;chemie|kunststoff_gummi|desinfektion;Schießpulver, Munition, Wurfwaffen
+pistolen;Pistolen;waffen;1;150;munition|stahl;Pistole und Revolver
+gewehre;Gewehre;waffen;1;220;pistolen;Doppelflinte und Jagdbüchse
+fallen;Fallen;waffen;1;50;stahl;Fallen an Eingängen
+desinfektion;Desinfektion;medizin;1;20;;Alkohol und Desinfektionsmittel
+schmerzmittel;Schmerzmittel;medizin;1;50;desinfektion;Schmerzmittel
+krankenstation_gross;Große Krankenstation;medizin;1;140;schmerzmittel|gebaeudestufe3;Krankenstation bis Stufe 4, Operationen
+strahlenmittel;Strahlenmittel;medizin;1;160;schmerzmittel|chemie;Einfaches Strahlenmittel
+schutzmaske;Schutzmaske;medizin;1;120;kunststoff_gummi;Schutzmaske
+fahrradbau;Fahrradbau;technik;1;50;schmelze|kunststoff_gummi;Fahrrad und Lastenrad
+funk;Funk;technik;1;130;elektronik;Funkgerät und Funkstation
+motorteile;Motorteile;technik;1;90;stahl|kunststoff_gummi;Motorteile, Motor, Autorad, Kettensäge
+mofa;Mofa;technik;1;160;motorteile|fahrradbau;Mofa
+kleinwagen;Kleinwagen;technik;1;300;mofa|elektronik;Kleinwagen
+biodiesel;Biodiesel;versorgung;2;130;chemie|desinfektion;Treibstoff aus Nahrung
+harz;Harz;produktion;2;90;chemie|stahl;Harz und verstärkte Holzteile
+repetierbuechse;Repetierbüchse;waffen;2;280;gewehre|harz;Repetierbüchse
+lederruestung;Lederrüstung;waffen;2;150;harz|kunststoff_gummi;Lederrüstung und Zubehör
+pickup;Pick-up;technik;2;380;kleinwagen;Pick-up
+traktor;Traktor;technik;2;320;kleinwagen;Traktor
+antibiotika;Antibiotika;medizin;2;260;schmerzmittel|desinfektion;Antibiotika herstellen
+tierzucht;Tierzucht;versorgung;2;140;;Zuchtstufen im Stall

@@ -1,0 +1,41 @@
+id;name;typ;bedingung;aktionen;moegliche_folgen
+ueberlebende;Umherziehende Überlebende;A;bestand:freundliche;reden|helfen|anwerben|ausrauben|weitergehen;Einwohner, Tipps, Moral, Werte
+familie;Familie auf der Flucht;A;bestand:freundliche;versorgen|anwerben|Weg zeigen|weitergehen;Einwohner, Mitgefühl, Vorräte
+haendler;Fahrender Händler;A;bestand:freundliche;handeln|Tipp kaufen|begleiten|überfallen;Waren, Ruf Kontor, Laschen
+arzt;Umherziehender Arzt;A;bestand:freundliche, selten;behandeln lassen|anwerben|weitergehen;Heilung, Einwohner
+patrouille;Fraktionspatrouille;A;ruf:ab -49;grüßen|Auftrag annehmen|handeln|angreifen;Ruf, Auftrag
+patrouille_feind;Feindliche Patrouille;A;ruf:unter -49;kämpfen|verstecken|freikaufen|fliehen;Kampf, Verlust, Ruf
+pluenderer;Plünderer;A;bestand:pluenderer;kämpfen|bezahlen|einschüchtern|fliehen|Hinterhalt;Kampf, Beute, Verlust
+soldaten;Versprengte Soldaten;A;bestand:soldaten;kämpfen|umgehen|verhandeln;Kampf, Waffen
+sektierer;Prediger der Sekte;A;bestand:sekte;kämpfen|zuhören|umgehen;Kampf, Strahlung, Hinweise
+stille;Spuren der Stille;A;bestand:stille, selten;folgen|Falle stellen|umkehren;Kampf, Hinweis auf Basis
+verstrahlte;Gruppe Verstrahlter;A;bestand:verstrahlte;kämpfen|umgehen|ablenken|fliehen;Kampf, Strahlung
+horde;Horde;A;bestand:verstrahlte, sehr selten, nachts häufiger;verstecken|ablenken|fliehen|kämpfen;Kampf, Gefahr für Standorte
+wild;Wildtiere;A;bestand:wild;jagen|einfangen|beobachten|weitergehen;Nahrung, Tierhaut, Nutztier
+raubtiere;Raubtiere;A;bestand:tiere_gefaehrlich;kämpfen|verscheuchen|Futter hinwerfen|zurückweichen;Kampf, Tierhaut
+mutant;Mutiertes Tier;A;bestand:tiere_mutiert;kämpfen|beobachten|fliehen;Kampf, seltene Stoffe
+fremder_kampf;Kampf zwischen anderen;A;zwei verfeindete Gruppen;einer Seite helfen|abwarten und plündern|beide angreifen|weitergehen;Ruf, Beute, Kampf
+streuner;Streunender Hund;A;selten;füttern|mitnehmen|verscheuchen;Begleithund
+tasche;Tasche im Gebüsch;B;zu Fuß häufiger;untersuchen|vorsichtig prüfen|liegen lassen;Beute, Falle
+wrack;Autowrack;B;Straße;durchsuchen|ausschlachten|weitergehen;Schrott, Treibstoff, Lärm
+grab;Frisches Grab;B;;Ehre erweisen|öffnen|weitergehen;Werte, Moral, Beute
+lager;Verstecktes Lager;B;;durchsuchen|beobachten|etwas dalassen;Beute, Begegnung, Mitgefühl
+hilfeschrei;Hilfeschreie aus einem Gebäude;B;Gebäude auf dem Feld;anschleichen|reinstürmen|rufen|weitergehen;Rettung, Falle, Einwohner
+verletzter;Verletzter am Weg;B;;behandeln|mitnehmen|ausrauben|weitergehen;Einwohner, Werte, Spätfolge
+funkspruch;Funkspruch;B;Funkgerät;antworten|Quelle suchen|ignorieren;Ort aufgedeckt, Falle, Auftrag
+rauch;Rauch am Horizont;B;;nachsehen|merken|ignorieren;Ort aufgedeckt, Begegnung
+panne;Panne;B;Fahrzeug;reparieren|zurücklassen|Hilfe holen;Zeit, Material
+erdrutsch;Erdrutsch;B;Hügel, Regen;räumen|umgehen;Zeit, Verletzung
+unfall;Verletzung unterwegs;B;;behandeln|rasten|umkehren;Verletzung
+unwetter;Plötzliches Unwetter;B;Wetter;Schutz suchen|weitergehen;Zeit, Unterkühlung
+strahlungswolke;Strahlungswolke;B;Wetter;Schutz suchen|umgehen|durchqueren;Strahlung
+kraeuter;Kräuterstelle;B;Wald, Wiese, nicht im Winter;sammeln|merken;Heilpflanzen, wächst nach 14 Tagen nach
+wildwechsel;Frische Spuren;B;Wald;verfolgen|Falle stellen|weitergehen;Jagd, Begegnung
+bruecke;Beschädigte Brücke;C;Fluss;reparieren|sprengen|durchwaten;Feld ändert sich dauerhaft
+quelle;Verschüttete Quelle;C;Hügel, Wald;freilegen|merken;Wasserquelle auf dem Feld
+waldbrand;Waldbrand;C;Wald, Sommer;löschen|Schneise schlagen|fliehen;Feld verbrannt oder gerettet
+flugzeug;Abgestürztes Flugzeug;C;;durchsuchen|sichern|melden;Beute, Ruf Archiv, neuer Ort
+zug;Entgleister Zug;C;Bahnlinie;plündern|sichern|umgehen;viel Beute, neuer Ort
+bunkerluke;Versteckte Bunkerluke;C;Wald, Erkundung ab 5;öffnen|merken|verschließen;neuer Ort Bunker
+siedlung;Neue Siedlung;C;nur Gebiet mit Bestand;unterstützen|handeln|vertreiben|ignorieren;Verbündeter Ort, Ruf, Werte
+strassensperre;Straßensperre;C;Straße;bezahlen|räumen|angreifen|umgehen;Feld frei oder besetzt
