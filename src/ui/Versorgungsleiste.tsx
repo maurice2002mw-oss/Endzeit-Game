@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { item, menge, versorgung, type Versorgung } from '../engine/siedlung';
+import { fuellwert, item, menge, versorgung, type Versorgung } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { Aenderung, Klappe } from './Bausteine';
+import { Bilanz } from './Bilanz';
 import { Dialog } from './Dialog';
 import { useInfo } from './Infos';
 import type { Steuerung } from './steuerung';
@@ -38,7 +39,7 @@ export function Versorgungsleiste({ steuerung, zustand }: { steuerung: Steuerung
               <Kennzahlen bestand={menge(s, 'strom')} gewinn={0} verbrauch={0} einheit=" kWh" />
               <p className="leise">Noch erzeugt und verbraucht hier niemand Strom. Generatoren und Stromspeicher kommen später.</p>
             </>
-          ) : <Uebersicht steuerung={steuerung} art={offen} v={stand[offen]} ersterTag={s.berichte.length === 0} />}
+          ) : <Uebersicht steuerung={steuerung} zustand={zustand} art={offen} v={stand[offen]} ersterTag={s.berichte.length === 0} />}
         </Dialog>
       )}
     </div>
@@ -55,7 +56,7 @@ function Kennzahlen({ bestand, gewinn, verbrauch, einheit }: { bestand: number; 
   );
 }
 
-function Uebersicht({ steuerung, art, v, ersterTag }: { steuerung: Steuerung; art: 'nahrung' | 'wasser'; v: Versorgung; ersterTag: boolean }) {
+function Uebersicht({ steuerung, zustand, art, v, ersterTag }: { steuerung: Steuerung; zustand: Zustand; art: 'nahrung' | 'wasser'; v: Versorgung; ersterTag: boolean }) {
   const zeige = useInfo();
   return (
     <>
@@ -64,8 +65,8 @@ function Uebersicht({ steuerung, art, v, ersterTag }: { steuerung: Steuerung; ar
         <thead><tr><th>Art</th><th>Anzahl</th><th>{art === 'nahrung' ? 'Nahrungswert' : 'Wasserwert'}</th></tr></thead>
         <tbody>
           {v.posten.map((p) => (
-            <tr key={p.id}>
-              <td><button className="textknopf" onClick={() => zeige({ art: 'item', id: p.id })}>{item(steuerung.inhalte, p.id).name}</button></td>
+            <tr key={p.id} onClick={() => zeige({ art: 'item', id: p.id })}>
+              <td><button className="textknopf">{item(steuerung.inhalte, p.id).name}</button></td>
               <td>{vorrat(p.menge)} (<Aenderung n={p.mengeAenderung} />)</td>
               <td>{vorrat(p.fuellt)} (<Aenderung n={p.fuelltAenderung} />)</td>
             </tr>
@@ -74,6 +75,11 @@ function Uebersicht({ steuerung, art, v, ersterTag }: { steuerung: Steuerung; ar
         <tfoot><tr><td>Zusammen</td><td /><td>{vorrat(v.vorrat)} (<Aenderung n={v.gewinn - v.verbrauch} />)</td></tr></tfoot>
       </table>
       <p>Reicht für etwa <strong>{tageText(v.tage)}</strong> bei {zahl(v.bedarfProTag)}{EINHEIT[art]} Bedarf am Tag.</p>
+      <Klappe titel="Gewinn und Verbrauch im Einzelnen">
+        <Bilanz steuerung={steuerung} zustand={zustand} einheit={EINHEIT[art]} fehlend={v.gewinn - v.verbrauch}
+          waren={Object.fromEntries(v.posten.map((p) => [p.id, fuellwert(steuerung.inhalte, p.id, art)]))} />
+        <small>Angaben als {art === 'nahrung' ? 'Nahrungswert' : 'Wasserwert'}. Bei der Herstellung sind die Zutaten schon abgezogen.</small>
+      </Klappe>
       <Klappe titel="Wie wird gerechnet?">
         <small>Änderungen gelten {ersterTag ? 'seit Spielbeginn' : 'für etwa die letzten 24 Stunden'}. Neuer Nachschub ist bei „Reicht für“ nicht eingerechnet, schwere Arbeit erhöht den Bedarf.
           {art === 'nahrung' ? ' Zum Verbrauch zählt auch Verdorbenes. Kochen zählt als Gewinn, weil ein Gericht mehr satt macht als seine Zutaten.' : ' Der Gewinn ist gefiltertes Wasser aus dem Brunnen.'}</small>

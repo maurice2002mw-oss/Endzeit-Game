@@ -44,6 +44,8 @@
 - Waren, Rezepte, Werte und Fähigkeiten sind antippbar, Texte in `infos.csv`
 - Neue Daten: `schichten.csv`, `pinnwand.csv`, `infos.csv`. Spielstand-Version 3, ältere Stände werden umgewandelt.
 - Selbst entschieden: vier Schichten zu je 8 Stunden, nachts im Freien 70 % Tempo, Rationen 100/75/50 %. Zettel der Pinnwand entstehen aus der Lage und werden nicht gespeichert.
+- Kassenbuch (`engine/buch.ts`): Jede Zu- und Abnahme im Lager trägt ihre Herkunft. Sichtbar je Ware nach Station, Rezept, Bauplatz und Person, für 24 Stunden, gestern oder im Schnitt von 7 Tagen. Ältere Spielstände schreiben ab dem Laden mit.
+- Alle Fenster (Ware, Rezept, Person, Aufgabe, Gebäude, Tempo) sind miteinander verbunden, siehe `ui/Fenster.tsx`
 - Als Nächstes: Paket B (Anführerplatz, Eilaufträge, einfache Moral mit Wochenbericht, privates Abteil), danach Etappe 3
 
 **Offen**

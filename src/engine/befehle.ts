@@ -1,4 +1,5 @@
 import type { Inhalte } from '../content/schema';
+import { buche, buchKopie, quelle } from './buch';
 import type { Zustand } from './spiel';
 import {
   gebaeude, hauptstufe, item, menge, neuesBauwerk, platzFrei, rezept, sorte, type Auftrag, type Bauwerk, type Essensregel, type Mengen, type Person, type Siedlung,
@@ -35,17 +36,25 @@ export function bauhindernis(s: Siedlung, inhalte: Inhalte, art: string, b: Bauw
 }
 
 const ersetze = (s: Siedlung, platz: number, b: Bauwerk | null) => s.bauplaetze.map((alt, i) => (i === platz ? b : alt));
-function bezahle(s: Siedlung, kosten: Mengen): Mengen {
+/** Ändert das Lager und schreibt die Änderung mit Herkunft in das Buch des Tages. */
+function verbuche(s: Siedlung, aenderung: Mengen, woher: string): Pick<Siedlung, 'lager' | 'heute'> {
   const lager = { ...s.lager };
-  for (const [id, n] of Object.entries(kosten)) lager[id] = lager[id]! - n;
-  return lager;
+  const heute = { ...s.heute, erzeugt: { ...s.heute.erzeugt }, verbraucht: { ...s.heute.verbraucht }, buch: buchKopie(s.heute.buch) };
+  for (const [id, n] of Object.entries(aenderung)) {
+    lager[id] = Math.max(0, (lager[id] ?? 0) + n);
+    const seite = n > 0 ? heute.erzeugt : heute.verbraucht;
+    seite[id] = (seite[id] ?? 0) + Math.abs(n);
+    buche(heute.buch, id, woher, n);
+  }
+  return { lager, heute };
 }
+const negativ = (m: Mengen): Mengen => Object.fromEntries(Object.entries(m).map(([id, n]) => [id, -n]));
 
 function beginne(z: Zustand, inhalte: Inhalte, platz: number, b: Bauwerk): Zustand {
   const s = z.siedlung;
   const material = baukosten(inhalte, b.art, b.stufe + 1);
   return mit(z, {
-    lager: bezahle(s, material), naechsteNr: s.naechsteNr + 1,
+    ...verbuche(s, negativ(material), quelle('bau', b.art, platz)), naechsteNr: s.naechsteNr + 1,
     bauplaetze: ersetze(s, platz, { ...b, bau: { nr: s.naechsteNr, erledigt: 0, material } }),
   });
 }
@@ -83,16 +92,16 @@ export function abrissErtrag(s: Siedlung, inhalte: Inhalte, b: Bauwerk): Mengen 
   return Object.fromEntries(Object.entries(summe).map(([id, n]) => [id, Math.floor(n)]).filter(([, n]) => (n as number) > 0));
 }
 
-function gibZurueck(s: Siedlung, inhalte: Inhalte, m: Mengen): Mengen {
-  const lager = { ...s.lager };
+function gibZurueck(s: Siedlung, inhalte: Inhalte, m: Mengen, art: string): Pick<Siedlung, 'lager' | 'heute'> {
+  const zurueck: Mengen = {};
   let platz = Math.max(0, platzFrei(s, inhalte));
   for (const [id, n] of Object.entries(m)) {
     const kg = item(inhalte, id).gewicht_kg;
     const passt = kg > 0 ? Math.min(n, Math.floor(platz / kg)) : n;
-    lager[id] = (lager[id] ?? 0) + passt;
+    if (passt > 0) zurueck[id] = passt;
     platz -= passt * kg;
   }
-  return lager;
+  return verbuche(s, zurueck, quelle('abriss', art));
 }
 
 export function reisseAb(z: Zustand, inhalte: Inhalte, platz: number): Zustand {
@@ -100,7 +109,7 @@ export function reisseAb(z: Zustand, inhalte: Inhalte, platz: number): Zustand {
   const s = z.siedlung;
   if (b.art === inhalte.regeln.bau.hauptgebaeude) throw new Error('Das Hauptgebäude lässt sich nicht abreißen.');
   const danach = { ...s, bauplaetze: ersetze(s, platz, null) };
-  return mit(z, { bauplaetze: danach.bauplaetze, lager: gibZurueck(danach, inhalte, abrissErtrag(s, inhalte, b)) });
+  return mit(z, { bauplaetze: danach.bauplaetze, ...gibZurueck(danach, inhalte, abrissErtrag(s, inhalte, b), b.art) });
 }
 
 /** Bricht einen Ausbau ab. Bei einem Neubau verschwindet die Baustelle. */
@@ -110,7 +119,7 @@ export function brichBauAb(z: Zustand, inhalte: Inhalte, platz: number): Zustand
   if (b.stufe === 0) return reisseAb(z, inhalte, platz);
   const s = z.siedlung;
   return mit(z, {
-    lager: gibZurueck(s, inhalte, abrissErtrag(s, inhalte, { ...b, stufe: 0 })),
+    ...gibZurueck(s, inhalte, abrissErtrag(s, inhalte, { ...b, stufe: 0 }), b.art),
     bauplaetze: ersetze(s, platz, { ...b, bau: null }),
   });
 }
@@ -212,5 +221,5 @@ export function setzeTrinkwasserZiel(z: Zustand, liter: number): Zustand {
 
 export function wirfWeg(z: Zustand, id: string, anzahl: number): Zustand {
   if (!(anzahl > 0)) throw new Error('Ungültige Menge.');
-  return mit(z, { lager: { ...z.siedlung.lager, [id]: Math.max(0, menge(z.siedlung, id) - anzahl) } });
+  return mit(z, verbuche(z.siedlung, { [id]: -Math.min(anzahl, menge(z.siedlung, id)) }, quelle('weggeworfen')));
 }

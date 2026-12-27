@@ -1,52 +1,28 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { baukosten, wirfWeg } from '../engine/befehle';
+import { rezeptMenge, type Zeitraum } from '../engine/buch';
 import { aenderung24h, fuellwert, gebaeude, gebaeudewert, item, menge, rezept, type Mengen } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { Aenderung, Klappe, Stufenregler } from './Bausteine';
-import { Dialog } from './Dialog';
+import { Bilanz } from './Bilanz';
+import { Dialog, type Rahmen } from './Dialog';
 import type { Steuerung } from './steuerung';
 import { rezeptName, vorrat, zahl } from './texte';
 
 type Props = { steuerung: Steuerung; zustand: Zustand };
 export type Thema =
-  | { art: 'text'; id: string; stand?: string }
+  | { art: 'text'; id: string; stand?: string; zeilen?: (readonly [string, string])[] }
   | { art: 'item'; id: string }
-  | { art: 'rezept'; id: string };
+  | { art: 'rezept'; id: string }
+  | { art: 'person'; id: string }
+  | { art: 'taetigkeit'; id: string }
+  | { art: 'platz'; platz: number }
+  /** `id` ist die Person */
+  | { art: 'tempo'; id: string; taetigkeit: string };
 
-const Kontext = createContext<(t: Thema) => void>(() => {});
-/** Öffnet von überall ein Erklärfenster. */
-export const useInfo = () => useContext(Kontext);
-
-/** Erklärfenster liegen über allem anderen und lassen sich ineinander öffnen. */
-export function InfoRahmen({ steuerung, zustand, children }: Props & { children: ReactNode }) {
-  const [stapel, setStapel] = useState<Thema[]>([]);
-  const thema = stapel.at(-1);
-  const zu = () => setStapel((s) => s.slice(0, -1));
-  const abbrechen = stapel.length > 1 ? 'Zurück' : 'Schließen';
-  return (
-    <Kontext value={(t) => setStapel((s) => [...s, t])}>
-      {children}
-      {thema && (
-        <InfoFenster key={`${stapel.length}${thema.art}${thema.id}`} steuerung={steuerung} zustand={zustand} thema={thema} zu={zu} abbrechen={abbrechen} />
-      )}
-    </Kontext>
-  );
-}
-
-function InfoFenster({ steuerung, zustand, thema, zu, abbrechen }: Props & { thema: Thema; zu: () => void; abbrechen: string }) {
-  const { inhalte } = steuerung;
-  if (thema.art === 'item') return <ItemInfo steuerung={steuerung} zustand={zustand} id={thema.id} zu={zu} abbrechen={abbrechen} />;
-  if (thema.art === 'rezept') {
-    return <Dialog titel={rezeptName(thema.id, inhalte)} schliessen={zu} abbrechen={abbrechen}><RezeptInfo steuerung={steuerung} zustand={zustand} id={thema.id} /></Dialog>;
-  }
-  const info = inhalte.infos.find((i) => i.id === thema.id);
-  return (
-    <Dialog titel={info?.name ?? 'Info'} schliessen={zu} abbrechen={abbrechen}>
-      {thema.stand && <p className="gross">{thema.stand}</p>}
-      <p>{info?.text ?? 'Dazu gibt es noch keine Erklärung.'}</p>
-    </Dialog>
-  );
-}
+export const InfoKontext = createContext<(t: Thema) => void>(() => {});
+/** Öffnet von überall ein Fenster, siehe Fenster.tsx. */
+export const useInfo = () => useContext(InfoKontext);
 
 /** Kleiner Knopf „i“ neben einer Überschrift. */
 export function InfoKnopf({ id, name }: { id: string; name: string }) {
@@ -72,11 +48,15 @@ export function Waren({ mengen, inhalte, lager }: { mengen: Mengen; inhalte: Ste
 }
 
 /** Zutaten, Ergebnis und Wirkung eines Rezepts. */
-export function RezeptInfo({ steuerung, zustand, id }: Props & { id: string }) {
+export function RezeptInfo({ steuerung, zustand, id, ausfuehrlich = false }: Props & { id: string; ausfuehrlich?: boolean }) {
+  const zeige = useInfo();
   const { inhalte } = steuerung;
   const r = rezept(inhalte, id);
   const roh = Object.entries(r.zutaten).reduce((n, [z, m]) => n + m * fuellwert(inhalte, z, 'nahrung'), 0);
   const fertig = r.menge * fuellwert(inhalte, r.ergebnis, 'nahrung');
+  const s = zustand.siedlung;
+  const haeuser = s.bauplaetze.flatMap((b, i) => (b?.art === r.station ? [{ b, i }] : []));
+  const menge24 = (z: Zeitraum) => zahl(rezeptMenge(s, inhalte, zustand.minute, id, z), 1);
   return (
     <>
       <h3>Zutaten</h3>
@@ -87,11 +67,24 @@ export function RezeptInfo({ steuerung, zustand, id }: Props & { id: string }) {
         {gebaeude(inhalte, r.station).name}{r.groesse > 1 && ` ab Stufe ${r.groesse}`}, {zahl(r.arbeitsstunden, 2)} Arbeitsstunden{r.wasser_l > 0 && `, ${zahl(r.wasser_l, 1)} l Schmutzwasser`}.
         {fertig > 0 && roh > 0 && ` Macht aus ${zahl(roh, 1)} Nahrungswert ${zahl(fertig, 1)}.`}
       </p>
+      {ausfuehrlich && (
+        <>
+          <h3>Hergestellt</h3>
+          <div className="kennzahlen">
+            <div><small>24 Std.</small><strong>{menge24('tag')}</strong></div>
+            <div><small>Gestern</small><strong>{menge24('gestern')}</strong></div>
+            <div><small>Ø 7 Tage</small><strong>{menge24('woche')}</strong></div>
+          </div>
+          <h3>Wo?</h3>
+          {haeuser.length === 0 && <p className="leise">{gebaeude(inhalte, r.station).name} fehlt noch.</p>}
+          <span className="waren">{haeuser.map(({ b, i }) => <button key={i} onClick={() => zeige({ art: 'platz', platz: i })}>{gebaeude(inhalte, b.art).name}, Bauplatz {i + 1}</button>)}</span>
+        </>
+      )}
     </>
   );
 }
 
-function ItemInfo({ steuerung, zustand, id, zu, abbrechen }: Props & { id: string; zu: () => void; abbrechen: string }) {
+export function ItemInfo({ steuerung, zustand, id, rahmen }: Props & { id: string; rahmen: Rahmen }) {
   const zeige = useInfo();
   const { inhalte } = steuerung;
   const { regeln } = inhalte;
@@ -123,25 +116,26 @@ function ItemInfo({ steuerung, zustand, id, zu, abbrechen }: Props & { id: strin
     <span className="waren">{liste.map((r) => <button key={r.id} onClick={() => zeige({ art: 'rezept', id: r.id })}>{rezeptName(r.id, inhalte)}</button>)}</span>
   );
   return (
-    <Dialog titel={i.name} schliessen={zu} abbrechen={abbrechen}>
+    <Dialog titel={i.name} {...rahmen}>
       <div className="kennzahlen">
         <div><small>Auf Lager</small><strong>{zahl(da)}</strong></div>
         <div><small>24 Std.</small><strong><Aenderung n={aenderung24h(s, zustand.minute, id)} /></strong></div>
         <div><small>Gewicht</small><strong>{zahl(da * i.gewicht_kg, 1)} kg</strong></div>
       </div>
+      <Klappe titel="Woher und wohin?" offen><Bilanz steuerung={steuerung} zustand={zustand} waren={{ [id]: 1 }} fehlend={aenderung24h(s, zustand.minute, id)} /></Klappe>
       {fuellt && <p>Ein Stück füllt <strong>{fuellt}</strong>.</p>}
       {verderb !== undefined && <p>Jeden Tag verderben {zahl(verderb * 100, 1)} %.</p>}
-      {(quellen.length > 0 || herkunft.length > 0) && <h3>Woher?</h3>}
+      {(quellen.length > 0 || herkunft.length > 0) && <h3>So bekommst du es</h3>}
       {quellen.length > 0 && <p>{quellen.join(', ')}</p>}
       {herkunft.length > 0 && rezepte(herkunft)}
-      {(wozu.length > 0 || nutzen.length > 0) && <h3>Wofür?</h3>}
+      {(wozu.length > 0 || nutzen.length > 0) && <h3>Dafür brauchst du es</h3>}
       {wozu.map((w) => <p key={w}>{w}</p>)}
       {nutzen.length > 0 && rezepte(nutzen)}
       {!fuellt && wozu.length === 0 && nutzen.length === 0 && <p className="leise">Hat im Moment noch keinen Nutzen. Das ändert sich in späteren Etappen.</p>}
       {da > 0 && (
         <Klappe titel="Wegwerfen, um Platz zu schaffen">
           <Stufenregler name="Menge" wert={weg} schritt={10} min={0} setze={(x) => setN(Math.min(x, da))} />
-          <button className="breit" disabled={weg <= 0} onClick={() => { zu(); steuerung.befehl((z) => wirfWeg(z, id, weg)); }}>Endgültig wegwerfen</button>
+          <button className="breit" disabled={weg <= 0} onClick={() => { rahmen.schliessen(); steuerung.befehl((z) => wirfWeg(z, id, weg)); }}>Endgültig wegwerfen</button>
         </Klappe>
       )}
     </Dialog>

@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Basis } from './Basis';
 import { Dialog } from './Dialog';
-import { InfoRahmen } from './Infos';
+import { Fenster } from './Fenster';
 import { Kopfzeile } from './Kopfzeile';
 import { Leute } from './Leute';
 import { Mehr } from './Mehr';
@@ -49,7 +49,7 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
 
   return (
     <div className="rahmen" style={alsStil(licht)}>
-      <InfoRahmen steuerung={steuerung} zustand={zustand}>
+      <Fenster steuerung={steuerung} zustand={zustand}>
       <Szene stimmung={licht} bewegt={ansicht.laeuft} lagerplatz={bereichId !== 'basis'} />
       <Kopfzeile steuerung={steuerung} ansicht={ansicht} zustand={zustand} />
       <main key={bereich.id} className={`inhalt ${bereich.id}`}>
@@ -98,7 +98,7 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
           ))}
         </Dialog>
       )}
-      </InfoRahmen>
+      </Fenster>
     </div>
   );
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { auftragHindernis, freiePlaetze, gebaeudeHindernis } from '../src/engine/arbeit';
 import * as befehl from '../src/engine/befehle';
 import { MINUTEN_PRO_TAG } from '../src/engine/kalender';
-import { betten, gewicht, kapazitaet, versorgung, type Siedlung } from '../src/engine/siedlung';
+import { bewegungen, platzbilanz, rezeptMenge } from '../src/engine/buch';
+import { betten, fuellwert, gewicht, kapazitaet, versorgung, type Mengen, type Siedlung } from '../src/engine/siedlung';
 import { pinnwand } from '../src/engine/pinnwand';
 import { gleicheAb, neuesSpiel, rueckeVor, type Zustand } from '../src/engine/spiel';
 import { inhalte } from './hilfe';
@@ -259,5 +260,39 @@ describe('Schichten, Regeln und Pinnwand', () => {
     const z = befehl.baueZuerst(gutGeplant(neu()), 5);
     const reihe = z.siedlung.bauplaetze.flatMap((b) => (b?.bau ? [b] : [])).sort((a, b) => a.bau!.nr - b.bau!.nr).map((b) => b.art);
     expect(reihe).toEqual(['werkstatt', 'kueche', 'feld']);
+  });
+});
+
+describe('Kassenbuch', () => {
+  it('jede Änderung im Lager hat eine Herkunft, auch Bauen, Abriss und Wegwerfen', () => {
+    let z = tage(gutGeplant(neu()), 12);
+    const start = z.siedlung.lager;
+    const vor = z.siedlung.heute.buch;
+    z = laufe(z, z.minute + 700, () => 700);
+    z = befehl.wirfWeg(z, 'stein', 3);
+    z = befehl.reisseAb(z, inhalte, 5);
+    z = laufe(z, z.minute + 300, () => 300);
+    for (const id of new Set([...Object.keys(start), ...Object.keys(z.siedlung.lager)])) {
+      const summe = (b: Mengen = {}) => Object.values(b).reduce((x, y) => x + y, 0);
+      expect(summe(z.siedlung.heute.buch[id]) - summe(vor[id]), id).toBeCloseTo((z.siedlung.lager[id] ?? 0) - (start[id] ?? 0), 6);
+    }
+  });
+  it('schlüsselt Gerichte nach Rezept und Person auf', () => {
+    const z = tage(gutGeplant(neu()), 12);
+    const g = bewegungen(z.siedlung, inhalte, z.minute, { gericht: 1 }, 'gestern');
+    const koche = g.find((x) => x.art === 'rezept')!;
+    expect(koche.station).toBe('kueche');
+    expect(koche.teile[0]!.quelle).toEqual({ art: 'rezept', id: 'eintopf', platz: 3 });
+    const gegessen = g.find((x) => x.art === 'person')!;
+    expect(-gegessen.n).toBeCloseTo(z.siedlung.berichte.at(-1)!.gegessen.gericht!, 6);
+    expect(platzbilanz(z.siedlung, z.minute, 3, 'gestern').gericht).toBeCloseTo(koche.n, 6);
+    expect(rezeptMenge(z.siedlung, inhalte, z.minute, 'eintopf', 'gestern')).toBeCloseTo(koche.n, 6);
+  });
+  it('Gewinn und Verbrauch der Nahrung passen zu den Einzelposten', () => {
+    const z = laufe(tage(gutGeplant(neu()), 12), 13 * MINUTEN_PRO_TAG - 1, () => 1440);
+    const v = versorgung(z.siedlung, inhalte, 'nahrung', z.minute);
+    const werte = Object.fromEntries(v.posten.map((p) => [p.id, fuellwert(inhalte, p.id, 'nahrung')]));
+    const summe = bewegungen(z.siedlung, inhalte, z.minute, werte, 'tag').reduce((n, g) => n + g.n, 0);
+    expect(summe).toBeCloseTo(v.gewinn - v.verbrauch, 4);
   });
 });

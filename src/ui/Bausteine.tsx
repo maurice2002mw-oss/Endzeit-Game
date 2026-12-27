@@ -63,7 +63,7 @@ export function Klappe({ titel, offen = false, children }: { titel: string; offe
   );
 }
 
-export function Aenderung({ n, einheit = '' }: { n: number; einheit?: string }) {
-  const text = aenderung(n);
+export function Aenderung({ n, einheit = '', stellen = 0 }: { n: number; einheit?: string; stellen?: number }) {
+  const text = aenderung(n, stellen);
   return <span className={text.startsWith('+') ? 'plus' : text.startsWith('−') ? 'minus' : 'null'}>{text}{einheit}</span>;
 }

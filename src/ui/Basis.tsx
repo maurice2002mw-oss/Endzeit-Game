@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { baustelle, ernteMenge, gebaeudeHindernis, type Hindernis } from '../engine/arbeit';
 import * as befehl from '../engine/befehle';
-import { betten, gebaeude, gebaeudewert, menge, type Bauwerk } from '../engine/siedlung';
+import { platzbilanz, type Zeitraum } from '../engine/buch';
+import { betten, gebaeude, gebaeudewert, item, menge, type Bauwerk } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
-import { Balken, Klappe, Stufenregler } from './Bausteine';
+import { Aenderung, Balken, Klappe, Stufenregler } from './Bausteine';
 import { Bauwerkbild } from './Bauwerkbild';
-import { Dialog } from './Dialog';
-import { Waren } from './Infos';
+import { Zeitraumwahl } from './Bilanz';
+import { Dialog, type Rahmen } from './Dialog';
+import { useInfo, Waren } from './Infos';
 import { Lager } from './Lager';
+import { Auftraege } from './Produktion';
 import type { Steuerung } from './steuerung';
 import { bauhindernisText, hindernisText, mengenText, tageText, zahl } from './texte';
 
@@ -18,6 +21,7 @@ export const istProblem = (h: Hindernis | null) => h !== null && h.art !== 'erfu
 
 export function Basis({ steuerung, zustand }: Props) {
   const [offen, setOffen] = useState<number | null>(null);
+  const zeige = useInfo();
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
   return (
@@ -29,7 +33,7 @@ export function Basis({ steuerung, zustand }: Props) {
           const h = b.stufe > 0 && arbeitet(b, inhalte) ? gebaeudeHindernis(b, s, inhalte, zustand.minute) : null;
           const anteil = b.bau ? b.bau.erledigt / inhalte.regeln.bau.stufen[b.stufe]!.arbeitsstunden : b.anbau?.fortschritt;
           return (
-            <button key={i} className="bauplatz" onClick={() => setOffen(i)}>
+            <button key={i} className="bauplatz" onClick={() => zeige({ art: 'platz', platz: i })}>
               <Bauwerkbild art={b.art} stufe={b.stufe} imBau={b.bau !== null} wachstum={b.anbau ? b.anbau.fortschritt : null} />
               {istProblem(h) && <b className="problem" aria-label="Problem">!</b>}
               <span className="schild">{name}{b.stufe > 1 && ` ${b.stufe}`}{anteil !== undefined && <Balken wert={anteil} name="Fortschritt" />}</span>
@@ -37,9 +41,7 @@ export function Basis({ steuerung, zustand }: Props) {
           );
         })}
       </div>
-      {offen !== null && (s.bauplaetze[offen]
-        ? <BauwerkDialog steuerung={steuerung} zustand={zustand} platz={offen} b={s.bauplaetze[offen]} zu={() => setOffen(null)} />
-        : <BauDialog steuerung={steuerung} zustand={zustand} platz={offen} zu={() => setOffen(null)} />)}
+      {offen !== null && !s.bauplaetze[offen] && <BauDialog steuerung={steuerung} zustand={zustand} platz={offen} zu={() => setOffen(null)} />}
     </>
   );
 }
@@ -87,7 +89,9 @@ function nutzen(art: string, stufe: number, inhalte: Steuerung['inhalte']): stri
   return stufe === 1 ? `${gebaeude(inhalte, art).funktion}.` : `Arbeitet ${zahl((inhalte.regeln.bau.stufen[stufe - 1]!.leistung - 1) * 100)} % schneller.`;
 }
 
-export function BauwerkDialog({ steuerung, zustand, platz, b, zu }: Props & { platz: number; b: Bauwerk; zu: () => void }) {
+export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & { platz: number; b: Bauwerk; rahmen: Rahmen }) {
+  const zeige = useInfo();
+  const zu = rahmen.schliessen;
   const [abriss, setAbriss] = useState(false);
   const { inhalte } = steuerung;
   const { bau } = inhalte.regeln;
@@ -95,6 +99,8 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, zu }: Props & { pl
   const g = gebaeude(inhalte, b.art);
   const leute = s.personen.filter((p) => inhalte.taetigkeiten.some((t) => t.id === p.taetigkeit && t.gebaeude === b.art));
   const h = b.stufe > 0 && arbeitet(b, inhalte) ? gebaeudeHindernis(b, s, inhalte, zustand.minute) : null;
+  const taetigkeit = inhalte.taetigkeiten.find((t) => t.gebaeude === b.art);
+  const hatRezepte = inhalte.rezepte.some((r) => r.station === b.art);
   const ziel = b.stufe + 1;
   const ausbau = befehl.bauhindernis(s, inhalte, b.art, b);
   const zurueck = mengenText(befehl.abrissErtrag(s, inhalte, b), inhalte);
@@ -108,10 +114,23 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, zu }: Props & { pl
     );
   }
   return (
-    <Dialog titel={b.stufe > 0 ? `${g.name}, Stufe ${b.stufe}` : `${g.name} (Baustelle)`} schliessen={zu} abbrechen="Schließen">
+    <Dialog titel={b.stufe > 0 ? `${g.name}, Stufe ${b.stufe}` : `${g.name} (Baustelle)`} {...rahmen}>
       {b.stufe > 0 && <p>{nutzen(b.art, b.stufe, inhalte)}</p>}
-      {leute.length > 0 && <p>Hier arbeiten gerade: {leute.map((p) => p.name).join(', ')}.</p>}
       {h && <p className={istProblem(h) ? 'fehler' : 'leise'}>{hindernisText(h, inhalte)}</p>}
+
+      {h?.art === 'material' && <button className="breit" onClick={() => zeige({ art: 'item', id: h.fehlt })}>{item(inhalte, h.fehlt).name} ansehen</button>}
+      {taetigkeit && b.stufe > 0 && (
+        <>
+          <h3>Gerade hier</h3>
+          <span className="waren">
+            {leute.map((p) => <button key={p.id} onClick={() => zeige({ art: 'person', id: p.id })}>{p.name}</button>)}
+            {leute.length === 0 && <span className="leise mitte">niemand</span>}
+            <button onClick={() => zeige({ art: 'taetigkeit', id: taetigkeit.id })}>Arbeit regeln</button>
+          </span>
+        </>
+      )}
+      {hatRezepte && b.stufe > 0 && <Klappe titel="Aufträge" offen><Auftraege steuerung={steuerung} zustand={zustand} station={b.art} /></Klappe>}
+      {taetigkeit && b.stufe > 0 && <Klappe titel="Leistung"><Leistung steuerung={steuerung} zustand={zustand} platz={platz} /></Klappe>}
 
       {b.bau && (
         <div className="karte">
@@ -157,5 +176,21 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, zu }: Props & { pl
       )}
       {b.art !== bau.hauptgebaeude && b.stufe > 0 && <button onClick={() => setAbriss(true)}>Abreißen</button>}
     </Dialog>
+  );
+}
+
+/** Was dieses eine Gebäude geliefert und verbraucht hat. */
+function Leistung({ steuerung, zustand, platz }: Props & { platz: number }) {
+  const zeige = useInfo();
+  const [zeitraum, setZeitraum] = useState<Zeitraum>('tag');
+  const liste = Object.entries(platzbilanz(zustand.siedlung, zustand.minute, platz, zeitraum)).filter(([, n]) => Math.abs(n) >= 0.05).sort((x, y) => y[1] - x[1]);
+  return (
+    <>
+      <Zeitraumwahl wert={zeitraum} waehle={setZeitraum} />
+      {liste.length === 0 && <p className="leise">In dieser Zeit wurde hier nichts bewegt.</p>}
+      <ul className="lager">
+        {liste.map(([id, n]) => <li key={id}><button onClick={() => zeige({ art: 'item', id })}><span className="verweis">{item(steuerung.inhalte, id).name}</span><strong><Aenderung n={n} stellen={1} /></strong></button></li>)}
+      </ul>
+    </>
   );
 }

@@ -3,40 +3,37 @@ import type { Eintrag } from '../content/schema';
 import { anforderung, arbeitstempo, freiePlaetze, gebaeudeHindernis } from '../engine/arbeit';
 import { setzeAutomatik, setzeHoechstens, setzePrioritaet, setzeSchicht, weiseZu } from '../engine/befehle';
 import { pinnwand, type Zettel } from '../engine/pinnwand';
-import { betten, gebaeude, inSpanne, item, schicht, type Person } from '../engine/siedlung';
+import { betten, gebaeude, inSpanne, jahreszeitregeln, schicht, type Person } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { Auswahl, Balken, Klappe, Reiter, Wahl } from './Bausteine';
-import { Dialog } from './Dialog';
+import { Dialog, type Rahmen } from './Dialog';
 import { Essensregeln } from './Essensregeln';
-import { InfoKnopf, useInfo } from './Infos';
+import { InfoKnopf, useInfo, Waren } from './Infos';
 import type { Steuerung } from './steuerung';
 import { besteFaehigkeiten, faehigkeitName, hindernisText, taetigkeitName, zahl } from './texte';
 
 type Props = { steuerung: Steuerung; zustand: Zustand };
 export type Bereich = Eintrag<'pinnwand'>['bereich'];
-type Fenster = { art: 'person' | 'taetigkeit'; id: string } | { art: 'essen' } | null;
 const PRIORITAETEN = [[0, 'Aus'], [1, 'Niedrig'], [2, 'Normal'], [3, 'Hoch']] as const;
 
 export function Leute({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich) => void }) {
   const [reiter, setReiter] = useState<'einwohner' | 'arbeit' | 'pinnwand'>('einwohner');
-  const [offen, setOffen] = useState<Fenster>(null);
+  const [essen, setEssen] = useState(false);
+  const zeige = useInfo();
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
   const zettel = pinnwand(zustand, inhalte);
-  const person = offen?.art === 'person' && s.personen.find((p) => p.id === offen.id);
-  const taetigkeit = offen?.art === 'taetigkeit' && inhalte.taetigkeiten.find((t) => t.id === offen.id);
-  const zu = () => setOffen(null);
   return (
     <>
       <Reiter name="Leute" wert={reiter} waehle={setReiter} werte={[['einwohner', 'Einwohner'], ['arbeit', 'Arbeit'], ['pinnwand', `Pinnwand${zettel.length > 0 ? ` (${zettel.length})` : ''}`]]} />
       {reiter === 'einwohner' && (
         <>
           <p className="leise">{s.personen.length} Leute, {betten(s, inhalte)} Betten</p>
-          <button className="breit" onClick={() => setOffen({ art: 'essen' })}>Essensregeln für alle</button>
+          <button className="breit" onClick={() => setEssen(true)}>Essensregeln für alle</button>
           <ul className="karten">
             {s.personen.map((p) => (
               <li key={p.id}>
-                <button className="karte person" onClick={() => setOffen({ art: 'person', id: p.id })}>
+                <button className="karte person" onClick={() => zeige({ art: 'person', id: p.id })}>
                   <span className="zeile"><strong>{p.name}{p.anfuehrer && ' ★'}</strong><span>{taetigkeitName(p.taetigkeit, inhalte)}{p.fest && ' (fest)'}</span></span>
                   <span className="werte">{werte(p).map((w) => <span key={w.id}><small>{w.name}</small><Balken wert={w.n / 100} warn={w.n < w.grenze} name={w.name} /></span>)}</span>
                   <small>{besteFaehigkeiten(p, 3).map(([f, n]) => `${faehigkeitName(f)} ${n}`).join(' · ')}</small>
@@ -46,14 +43,12 @@ export function Leute({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich)
           </ul>
         </>
       )}
-      {reiter === 'arbeit' && <Arbeit steuerung={steuerung} zustand={zustand} oeffne={setOffen} />}
+      {reiter === 'arbeit' && <Arbeit steuerung={steuerung} zustand={zustand} />}
       {reiter === 'pinnwand' && (
-        <Pinnwand zettel={zettel} zeigePerson={(id) => setOffen({ art: 'person', id })} gehe={(b) => (b === 'leute' ? setReiter('arbeit') : gehe(b))} />
+        <Pinnwand zettel={zettel} gehe={(b) => (b === 'leute' ? setReiter('arbeit') : gehe(b))} />
       )}
-      {person && <PersonDialog key={person.id} steuerung={steuerung} zustand={zustand} p={person} zu={zu} />}
-      {taetigkeit && <TaetigkeitDialog steuerung={steuerung} zustand={zustand} t={taetigkeit} zu={zu} />}
-      {offen?.art === 'essen' && (
-        <Dialog titel="Essensregeln für alle" schliessen={zu} abbrechen="Schließen">
+      {essen && (
+        <Dialog titel="Essensregeln für alle" schliessen={() => setEssen(false)} abbrechen="Schließen">
           <Essensregeln steuerung={steuerung} zustand={zustand} p={null} />
           {s.personen.some((p) => p.regel) && <small>Eigene Regeln haben: {s.personen.filter((p) => p.regel).map((p) => p.name).join(', ')}.</small>}
         </Dialog>
@@ -79,7 +74,8 @@ function Schichtwahl({ steuerung, p, kurz = false }: { steuerung: Steuerung; p: 
   );
 }
 
-function Arbeit({ steuerung, zustand, oeffne }: Props & { oeffne: (f: Fenster) => void }) {
+function Arbeit({ steuerung, zustand }: Props) {
+  const zeige = useInfo();
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
   const jetzt = (zustand.minute % 1440) / 14.4;
@@ -95,7 +91,7 @@ function Arbeit({ steuerung, zustand, oeffne }: Props & { oeffne: (f: Fenster) =
           const fest = s.personen.filter((p) => p.fest === t.id && p.taetigkeit !== t.id);
           return (
             <li key={t.id}>
-              <button className="karte" onClick={() => oeffne({ art: 'taetigkeit', id: t.id })}>
+              <button className="karte" onClick={() => zeige({ art: 'taetigkeit', id: t.id })}>
                 <span className="zeile"><strong>{t.name}</strong><small>{PRIORITAETEN[s.prioritaeten[t.id] ?? 0]![1]}</small></span>
                 <small>{hier.length > 0 ? `Gerade: ${hier.map((p) => p.name).join(', ')}` : lage(t, steuerung, zustand)}{fest.length > 0 && ` · Fest: ${fest.map((p) => p.name).join(', ')}`}</small>
               </button>
@@ -109,7 +105,7 @@ function Arbeit({ steuerung, zustand, oeffne }: Props & { oeffne: (f: Fenster) =
         {s.personen.map((p) => {
           const x = schicht(inhalte, p.schicht);
           return [
-            <button key={`${p.id}n`} className="textknopf" onClick={() => oeffne({ art: 'person', id: p.id })}>{p.name}</button>,
+            <button key={`${p.id}n`} className="textknopf" onClick={() => zeige({ art: 'person', id: p.id })}>{p.name}</button>,
             <span key={`${p.id}b`} className="tagesband" role="img" aria-label={`Arbeit ${uhrzeiten(x.arbeit)}, Schlaf ${uhrzeiten(x.schlaf)}`}>
               {Array.from({ length: 24 }, (_, h) => <i key={h} className={inSpanne(h, x.arbeit) ? 'arbeit' : inSpanne(h, x.schlaf) ? 'schlaf' : ''} />)}
               <b style={{ left: `${jetzt}%` }} />
@@ -135,19 +131,32 @@ function lage(t: Eintrag<'taetigkeiten'>, { inhalte }: Steuerung, z: Zustand): s
   return h ? hindernisText(h, inhalte) : 'Nichts zu tun';
 }
 
-function TaetigkeitDialog({ steuerung, zustand, t, zu }: Props & { t: Eintrag<'taetigkeiten'>; zu: () => void }) {
+export function TaetigkeitDialog({ steuerung, zustand, t, rahmen }: Props & { t: Eintrag<'taetigkeiten'>; rahmen: Rahmen }) {
   const zeige = useInfo();
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
   const { haupt, neben } = anforderung(t, inhalte);
   const max = s.hoechstens[t.id];
+  const haeuser = s.bauplaetze.flatMap((b, i) => (b && b.art === t.gebaeude ? [i] : []));
   const leute = [...s.personen].sort((a, b) => arbeitstempo(b, t, inhalte) - arbeitstempo(a, t, inhalte));
   return (
-    <Dialog titel={t.name} schliessen={zu} abbrechen="Schließen">
+    <Dialog titel={t.name} {...rahmen}>
       <p>
-        {s.personen.some((p) => p.taetigkeit === t.id) ? `Gerade hier: ${s.personen.filter((p) => p.taetigkeit === t.id).map((p) => p.name).join(', ')}.` : `${lage(t, steuerung, zustand).replace(/\.$/, '')}.`}
-        {' '}Die Arbeit ist {t.belastung === 'mittel' ? 'mittelschwer' : t.belastung}{t.draussen && ' und im Freien'}.
+{!s.personen.some((p) => p.taetigkeit === t.id) && `${lage(t, steuerung, zustand).replace(/\.$/, '')}. `}
+        Die Arbeit ist {t.belastung === 'mittel' ? 'mittelschwer' : t.belastung}{t.draussen && ' und im Freien'}.
       </p>
+      <h3>Gerade hier</h3>
+      <span className="waren">
+        {s.personen.filter((p) => p.taetigkeit === t.id).map((p) => <button key={p.id} onClick={() => zeige({ art: 'person', id: p.id })}>{p.name}</button>)}
+        {!s.personen.some((p) => p.taetigkeit === t.id) && <span className="leise">niemand</span>}
+      </span>
+      {haeuser.length > 0 && (
+        <>
+          <h3>Gebäude</h3>
+          <span className="waren">{haeuser.map((i) => <button key={i} onClick={() => zeige({ art: 'platz', platz: i })}>{gebaeude(inhalte, t.gebaeude!).name}, Bauplatz {i + 1}</button>)}</span>
+        </>
+      )}
+      <h3>Nützliche Fähigkeiten</h3>
       <span className="waren">
         {[haupt, ...neben].flatMap((f) => (f ? [<button key={f} onClick={() => zeige({ art: 'text', id: f })}>{faehigkeitName(f)}{f === haupt && ' (wichtigste)'}</button>] : []))}
       </span>
@@ -166,19 +175,34 @@ function TaetigkeitDialog({ steuerung, zustand, t, zu }: Props & { t: Eintrag<'t
   );
 }
 
-function PersonDialog({ steuerung, zustand, p, zu }: Props & { p: Person; zu: () => void }) {
+export function PersonDialog({ steuerung, zustand, p, rahmen }: Props & { p: Person; rahmen: Rahmen }) {
   const zeige = useInfo();
   const { inhalte } = steuerung;
   const { bedarf } = inhalte.regeln;
+  const s = zustand.siedlung;
   const x = schicht(inhalte, p.schicht);
-  const gegessen = (m: Person['gegessen']) => Object.entries(m).filter(([, n]) => n >= 0.05).map(([id, n]) => `${zahl(n, 1)} ${item(inhalte, id).name}`).join(', ') || 'nichts';
+  const gegessen = (m: Person['gegessen']) => {
+    const teile = Object.entries(m).filter(([, n]) => n >= 0.05);
+    return teile.length > 0 ? <Waren mengen={Object.fromEntries(teile)} inhalte={inhalte} /> : <span className="leise">nichts</span>;
+  };
+  const jetzt = inhalte.taetigkeiten.find((t) => t.id === p.taetigkeit);
+  const { energie, gesundheit } = inhalte.regeln;
+  /** Genaue Zahlen hinter jedem Wert */
+  const zeilen: Record<string, (readonly [string, string])[]> = {
+    gesundheit: [['Erholung am Tag', `+${zahl(bedarf.heilungProTag)}`], ['Ohne Nahrung am Tag', `−${zahl(100 / bedarf.tageBisTod.nahrung)}`], ['Ohne Wasser am Tag', `−${zahl(100 / bedarf.tageBisTod.wasser)}`],
+      [`Langsamer unter ${gesundheit.schwachUnter}`, `${zahl(gesundheit.tempoSchwach * 100)} % Tempo`], ['Bettlägerig unter', zahl(gesundheit.bettlaegerigUnter)]],
+    nahrung_wert: [['Sinkt am Tag in Ruhe', `−${zahl((100 / bedarf.tageBisLeer.nahrung) * p.verbrauch, 1)}`], ['Bei schwerer Arbeit', `× ${zahl(bedarf.belastung.schwer, 2)}`], ['Isst ab einem Wert von', zahl(bedarf.essenAb)]],
+    wasser_wert: [['Sinkt am Tag in Ruhe', `−${zahl((100 / bedarf.tageBisLeer.wasser) * p.verbrauch * jahreszeitregeln(zustand.minute, inhalte).wasserbedarf, 1)}`], ['Bei schwerer Arbeit', `× ${zahl(bedarf.belastung.schwer, 2)}`], ['Trinkt ab einem Wert von', zahl(bedarf.essenAb)]],
+    energie: [['Leichte Arbeit je Stunde', `−${energie.proArbeitsstunde.leicht}`], ['Mittlere Arbeit je Stunde', `−${energie.proArbeitsstunde.mittel}`], ['Schwere Arbeit je Stunde', `−${energie.proArbeitsstunde.schwer}`],
+      ['Schlaf je Stunde', `+${zahl(energie.schlafProStunde * (s.personen.indexOf(p) < betten(s, inhalte) ? 1 : energie.faktorOhneBett), 1)}`], [`Langsamer unter ${energie.muedeUnter}`, `${zahl(energie.tempoMuede * 100)} % Tempo`]],
+  };
   return (
-    <Dialog titel={p.name} schliessen={zu} abbrechen="Schließen">
-      <p>{p.anfuehrer ? 'Anführer, ' : ''}{p.alter} Jahre, {taetigkeitName(p.taetigkeit, inhalte)}</p>
+    <Dialog titel={p.name} {...rahmen}>
+      <p>{p.anfuehrer ? 'Anführer, ' : ''}{p.alter} Jahre, {jetzt ? <button className="textknopf imtext" onClick={() => zeige({ art: 'taetigkeit', id: jetzt.id })}>{jetzt.name}</button> : taetigkeitName(p.taetigkeit, inhalte)}</p>
       {p.ausfallBis !== null && <p className="fehler">Fällt noch {Math.ceil((p.ausfallBis - zustand.minute) / 1440)} Tage aus.</p>}
       <div className="wertknoepfe">
         {werte(p).map((w) => (
-          <button key={w.id} onClick={() => zeige({ art: 'text', id: w.id, stand: `${zahl(w.n)} von 100` })}>
+          <button key={w.id} onClick={() => zeige({ art: 'text', id: w.id, stand: `${zahl(w.n, 1)} von 100`, zeilen: zeilen[w.id] })}>
             <span className="zeile"><small>{w.name}</small><strong>{zahl(w.n)}</strong></span><Balken wert={w.n / 100} warn={w.n < w.grenze} name={w.name} />
           </button>
         ))}
@@ -194,8 +218,14 @@ function PersonDialog({ steuerung, zustand, p, zu }: Props & { p: Person; zu: ()
       <Klappe titel="Fähigkeiten">
         <span className="waren">{besteFaehigkeiten(p, 14).map(([f, n]) => <button key={f} onClick={() => zeige({ art: 'text', id: f, stand: `Stufe ${n}` })}>{faehigkeitName(f)} {n}</button>)}</span>
       </Klappe>
+      <Klappe titel="Arbeitstempo">
+        <ul className="lager">
+          {inhalte.taetigkeiten.map((t) => <li key={t.id}><button onClick={() => zeige({ art: 'tempo', id: p.id, taetigkeit: t.id })}><span>{t.name}</span><strong>{zahl(arbeitstempo(p, t, inhalte) * 100)} %</strong></button></li>)}
+        </ul>
+      </Klappe>
       <Klappe titel={p.regel ? 'Essen und Trinken (eigene Regeln)' : 'Essen und Trinken'}>
-        <p>Heute: {gegessen(p.gegessen)}<br />Gestern: {gegessen(p.gestern)}</p>
+        <h3>Heute</h3>{gegessen(p.gegessen)}
+        <h3>Gestern</h3>{gegessen(p.gestern)}
         <small>Braucht am Tag etwa {zahl(bedarf.nahrungProTag * p.verbrauch, 1)} Nahrung und {zahl(bedarf.wasserProTag * p.verbrauch, 1)} l Wasser, bei schwerer Arbeit mehr.</small>
         <Essensregeln steuerung={steuerung} zustand={zustand} p={p} />
       </Klappe>
@@ -203,7 +233,8 @@ function PersonDialog({ steuerung, zustand, p, zu }: Props & { p: Person; zu: ()
   );
 }
 
-function Pinnwand({ zettel, zeigePerson, gehe }: { zettel: Zettel[]; zeigePerson: (id: string) => void; gehe: (b: Bereich) => void }) {
+function Pinnwand({ zettel, gehe }: { zettel: Zettel[]; gehe: (b: Bereich) => void }) {
+  const zeige = useInfo();
   const [offen, setOffen] = useState<Zettel | null>(null);
   const gruppe = (art: 'aufgabe' | 'wunsch', titel: string, leer: string) => {
     const liste = zettel.filter((x) => x.eintrag.art === art);
@@ -228,7 +259,7 @@ function Pinnwand({ zettel, zeigePerson, gehe }: { zettel: Zettel[]; zeigePerson
         <Dialog titel={offen.person ? `Wunsch von ${offen.person.name}` : offen.eintrag.titel} schliessen={() => setOffen(null)} abbrechen="Schließen">
           {offen.person && <p>„{offen.eintrag.titel}“</p>}
           <p>{offen.eintrag.text}</p>
-          {offen.person && <button className="haupt" onClick={() => { setOffen(null); zeigePerson(offen.person!.id); }}>{offen.person.name} ansehen</button>}
+          {offen.person && <button className="haupt" onClick={() => { setOffen(null); zeige({ art: 'person', id: offen.person!.id }); }}>{offen.person.name} ansehen</button>}
           {!(offen.person && offen.eintrag.bereich === 'leute') && <button className={offen.person ? '' : 'haupt'} onClick={() => { setOffen(null); gehe(offen.eintrag.bereich); }}>{ZIEL[offen.eintrag.bereich]}</button>}
         </Dialog>
       )}

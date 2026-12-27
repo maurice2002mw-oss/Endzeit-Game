@@ -7,7 +7,7 @@ const KENNUNG = 'endzeit-spielstand';
 const ganz = z.number().int().nonnegative();
 const zahl = z.number();
 const mengen = z.record(z.string(), zahl.nonnegative());
-const tageswerte = { erzeugt: mengen, verbraucht: mengen, verdorben: mengen, gegessen: mengen.default({}) };
+const tageswerte = { erzeugt: mengen, verbraucht: mengen, verdorben: mengen, gegessen: mengen.default({}), buch: z.record(z.string(), z.record(z.string(), z.number())).default({}) };
 const essensregel = z.object({
   essen: z.array(z.string()), trinken: z.array(z.string()), grenzen: mengen, rationNahrung: zahl, rationWasser: zahl,
 });

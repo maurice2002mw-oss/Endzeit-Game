@@ -1,4 +1,5 @@
 import type { Eintrag, Inhalte } from '../content/schema';
+import { buche, buchKopie, quelle } from './buch';
 import { datum, MINUTEN_PRO_STUNDE, MINUTEN_PRO_TAG } from './kalender';
 import type { Meldung } from './spiel';
 import {
@@ -17,12 +18,21 @@ export function anforderung(t: Taetigkeit, inhalte: Inhalte): { haupt: string | 
   return t.haupt === null && t.gebaeude !== null ? gebaeude(inhalte, t.gebaeude) : t;
 }
 
-export function arbeitstempo(p: Person, t: Taetigkeit, inhalte: Inhalte): number {
+/** Woraus sich das Arbeitstempo zusammensetzt. Zuschläge werden addiert, Abzüge danach malgenommen. */
+export function tempoTeile(p: Person, t: Taetigkeit, inhalte: Inhalte) {
   const { bonus, energie, gesundheit } = inhalte.regeln;
   const { haupt, neben } = anforderung(t, inhalte);
-  const stufe = (f: string) => p.faehigkeiten[f] ?? 0;
-  const b = (haupt ? stufe(haupt) * bonus.haupt : 0) + neben.reduce((n, f) => n + stufe(f) * bonus.neben, 0);
-  return (1 + b) * (p.energie < energie.muedeUnter ? energie.tempoMuede : 1) * (p.gesundheit < gesundheit.schwachUnter ? gesundheit.tempoSchwach : 1);
+  return {
+    zuschlaege: [...(haupt ? [{ id: haupt, je: bonus.haupt }] : []), ...neben.map((id) => ({ id, je: bonus.neben }))]
+      .map(({ id, je }) => ({ id, stufe: p.faehigkeiten[id] ?? 0, plus: (p.faehigkeiten[id] ?? 0) * je })),
+    muede: p.energie < energie.muedeUnter ? energie.tempoMuede : 1,
+    schwach: p.gesundheit < gesundheit.schwachUnter ? gesundheit.tempoSchwach : 1,
+  };
+}
+
+export function arbeitstempo(p: Person, t: Taetigkeit, inhalte: Inhalte): number {
+  const { zuschlaege, muede, schwach } = tempoTeile(p, t, inhalte);
+  return zuschlaege.reduce((n, z) => n + z.plus, 1) * muede * schwach;
 }
 
 export type Hindernis =
@@ -100,16 +110,18 @@ export function freiePlaetze(t: Taetigkeit, s: Siedlung, inhalte: Inhalte, minut
 // ---------- Ein Rechenschritt ----------
 
 const zaehle = (m: Mengen, id: string, n: number) => (m[id] = (m[id] ?? 0) + n);
-function lagere(s: Siedlung, id: string, n: number): void {
+function lagere(s: Siedlung, id: string, n: number, woher: string): void {
+  buche(s.heute.buch, id, woher, n);
   zaehle(s.lager, id, n);
   zaehle(s.heute.erzeugt, id, n);
 }
-function entnimm(s: Siedlung, id: string, n: number): void {
+function entnimm(s: Siedlung, id: string, n: number, wohin: string): void {
+  buche(s.heute.buch, id, wohin, -n);
   s.lager[id] = Math.max(0, menge(s, id) - n);
   zaehle(s.heute.verbraucht, id, n);
 }
 
-const tagKopie = (t: Tageswerte): Tageswerte => ({ erzeugt: { ...t.erzeugt }, verbraucht: { ...t.verbraucht }, verdorben: { ...t.verdorben }, gegessen: { ...t.gegessen } });
+const tagKopie = (t: Tageswerte): Tageswerte => ({ erzeugt: { ...t.erzeugt }, verbraucht: { ...t.verbraucht }, verdorben: { ...t.verdorben }, gegessen: { ...t.gegessen }, buch: buchKopie(t.buch) });
 
 /** Eigene Kopie von allem, was ein Schritt ändert. Der alte Zustand bleibt unberührt. */
 const kopie = (s: Siedlung): Siedlung => ({
@@ -187,7 +199,7 @@ function arbeite(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number,
     else if (t.art === 'sammeln') {
       const [id, proStunde] = Object.entries(t.ertrag_h)[0]!;
       const n = leute.reduce((summe, p) => summe + tempo(p, t), 0) * proStunde * stunden;
-      lagereSoWeitPlatz(s, inhalte, id, n, sammelplatz(s, inhalte));
+      lagereSoWeitPlatz(s, inhalte, id, n, quelle('sammeln', t.id), sammelplatz(s, inhalte));
     } else {
       const plaetze = gebaeude(inhalte, t.gebaeude!).arbeitsplaetze;
       for (const b of s.bauplaetze) {
@@ -200,9 +212,9 @@ function arbeite(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number,
   }
 }
 
-function lagereSoWeitPlatz(s: Siedlung, inhalte: Inhalte, id: string, n: number, platz = platzFrei(s, inhalte)): void {
+function lagereSoWeitPlatz(s: Siedlung, inhalte: Inhalte, id: string, n: number, woher: string, platz = platzFrei(s, inhalte)): void {
   const kg = gewicht({ [id]: 1 }, inhalte);
-  lagere(s, id, kg > 0 ? Math.min(n, Math.max(0, platz) / kg) : n);
+  lagere(s, id, kg > 0 ? Math.min(n, Math.max(0, platz) / kg) : n, woher);
 }
 
 function bauen(s: Siedlung, inhalte: Inhalte, tempo: number[], stunden: number, melde: Melde): void {
@@ -228,7 +240,7 @@ function stationsarbeit(b: Bauwerk, s: Siedlung, inhalte: Inhalte, minute: numbe
   if (b.anbau) feldarbeit(b, s, inhalte, minute, kraft / tagesstunden(inhalte, plaetze), melde);
   else if (wasserProTag > 0) {
     const n = (kraft / tagesstunden(inhalte, plaetze)) * wasserProTag;
-    lagereSoWeitPlatz(s, inhalte, 'schmutzwasser', Math.min(n, Math.max(0, tank(s, inhalte) - menge(s, 'schmutzwasser'))));
+    lagereSoWeitPlatz(s, inhalte, 'schmutzwasser', Math.min(n, Math.max(0, tank(s, inhalte) - menge(s, 'schmutzwasser'))), quelle('brunnen', '', s.bauplaetze.indexOf(b)));
   } else stelleHer(b, s, inhalte, kraft * inhalte.regeln.bau.stufen[b.stufe - 1]!.leistung, melde);
 }
 
@@ -241,7 +253,7 @@ function feldarbeit(b: Bauwerk, s: Siedlung, inhalte: Inhalte, minute: number, t
   let plus = Math.min(1 - a.fortschritt, (tage * j.wachstum) / art.tage);
   if (wasserGesamt > 0) {
     plus = Math.min(plus, nutzwasser(s) / wasserGesamt);
-    entnimm(s, 'schmutzwasser', plus * wasserGesamt);
+    entnimm(s, 'schmutzwasser', plus * wasserGesamt, quelle('feld', a.sorte, s.bauplaetze.indexOf(b)));
   }
   a.fortschritt += plus;
   ernte(b, s, inhalte, minute, melde);
@@ -254,19 +266,20 @@ function ernte(b: Bauwerk, s: Siedlung, inhalte: Inhalte, minute: number, melde:
   const n = ernteMenge(b, inhalte, minute);
   // Ohne Platz im Lager bleibt die reife Ernte auf dem Feld stehen.
   if (gewicht({ nahrung: n }, inhalte) > platzFrei(s, inhalte)) return;
-  lagere(s, 'nahrung', n);
+  lagere(s, 'nahrung', n, quelle('ernte', a.sorte, s.bauplaetze.indexOf(b)));
   a.fortschritt = 0;
   melde('ernte', a.sorte, { menge: n });
 }
 
 function stelleHer(b: Bauwerk, s: Siedlung, inhalte: Inhalte, kraft: number, melde: Melde): void {
+  const platz = s.bauplaetze.indexOf(b);
   for (let rest = kraft; rest > WINZIG; ) {
     if (!b.werk) {
       const a = naechsterAuftrag(b, s, inhalte);
       if (!a) return;
       const r = rezept(inhalte, a.rezept);
-      for (const [id, n] of Object.entries(r.zutaten)) entnimm(s, id, n);
-      if (r.wasser_l > 0) entnimm(s, 'schmutzwasser', r.wasser_l);
+      for (const [id, n] of Object.entries(r.zutaten)) entnimm(s, id, n, quelle('rezept', r.id, platz));
+      if (r.wasser_l > 0) entnimm(s, 'schmutzwasser', r.wasser_l, quelle('rezept', r.id, platz));
       b.werk = { rezept: r.id, auftrag: a.nr, rest: r.arbeitsstunden };
     }
     const getan = Math.min(rest, b.werk.rest);
@@ -276,7 +289,7 @@ function stelleHer(b: Bauwerk, s: Siedlung, inhalte: Inhalte, kraft: number, mel
     const r = rezept(inhalte, b.werk.rezept);
     const a = s.auftraege.find((x) => x.nr === b.werk!.auftrag);
     b.werk = null;
-    lagere(s, r.ergebnis, r.menge);
+    lagere(s, r.ergebnis, r.menge, quelle('rezept', r.id, platz));
     if (!a) continue;
     a.erledigt += r.menge;
     if (a.art === 'menge' && a.erledigt >= a.menge) {
@@ -291,8 +304,8 @@ function filtere(s: Siedlung, inhalte: Inhalte, stunden: number): void {
   const filter = s.bauplaetze.reduce((n, b) => n + (b ? gebaeudewert(inhalte, b.art, b.stufe, 'filter_tag') * (b.bau ? inhalte.regeln.bau.tempoImAusbau : 1) : 0), 0);
   const n = Math.min((filter * stunden) / 24, menge(s, 'schmutzwasser'), s.trinkwasserZiel - menge(s, 'wasser'));
   if (n <= 0) return;
-  entnimm(s, 'schmutzwasser', n);
-  lagere(s, 'wasser', n);
+  entnimm(s, 'schmutzwasser', n, quelle('filter'));
+  lagere(s, 'wasser', n, quelle('filter'));
 }
 
 function versorge(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number, melde: Melde): void {
@@ -359,7 +372,7 @@ function nimm(s: Siedlung, inhalte: Inhalte, p: Person, art: 'nahrung' | 'wasser
     const grenze = (regel.grenzen[id] ?? Infinity) - (p.gegessen[id] ?? 0);
     const n = Math.min(menge(s, id), (100 - p[art]) / jePunkt / fuellt, grenze, darf / fuellt);
     if (!(n > 0)) continue;
-    entnimm(s, id, n);
+    entnimm(s, id, n, quelle('person', p.id));
     darf -= n * fuellt;
     zaehle(s.heute.gegessen, id, n);
     zaehle(p.gegessen, id, n);
@@ -389,6 +402,7 @@ export function tagesabschluss(alt: Siedlung, inhalte: Inhalte, minute: number):
     if (n <= 0) continue;
     s.lager[id] = menge(s, id) - n;
     zaehle(s.heute.verdorben, id, n);
+    buche(s.heute.buch, id, quelle('verdorben'), -n);
   }
   const vorrat = { nahrung: versorgung(s, inhalte, 'nahrung', minute).vorrat, wasser: versorgung(s, inhalte, 'wasser', minute).vorrat };
   s.berichte = [...s.berichte, { ...s.heute, tag: minute / MINUTEN_PRO_TAG, leute: s.personen.length, vorrat }].slice(-inhalte.regeln.maxBerichte);

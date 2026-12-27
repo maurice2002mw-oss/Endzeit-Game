@@ -1,7 +1,7 @@
 import { lagerstand } from '../engine/arbeit';
-import { menge } from '../engine/siedlung';
+import { aenderung24h, menge } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
-import { Balken, Klappe } from './Bausteine';
+import { Aenderung, Balken, Klappe } from './Bausteine';
 import { InfoKnopf, useInfo } from './Infos';
 import type { Steuerung } from './steuerung';
 import { vorrat, zahl } from './texte';
@@ -27,7 +27,7 @@ export function Lager({ steuerung, zustand }: { steuerung: Steuerung; zustand: Z
         return (
           <Klappe key={g} titel={`${KATEGORIEN[g] ?? g.charAt(0).toUpperCase() + g.slice(1)} (${waren.length})`} offen={g === 'versorgung'}>
             <ul className="lager">
-              {waren.map((i) => <li key={i.id}><button onClick={() => zeige({ art: 'item', id: i.id })}><span>{i.name}</span><strong>{vorrat(menge(s, i.id))}</strong></button></li>)}
+              {waren.map((i) => <li key={i.id}><button onClick={() => zeige({ art: 'item', id: i.id })}><span>{i.name}</span><span className="wert"><Aenderung n={aenderung24h(s, zustand.minute, i.id)} /><strong>{vorrat(menge(s, i.id))}</strong></span></button></li>)}
             </ul>
           </Klappe>
         );

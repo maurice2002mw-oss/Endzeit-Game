@@ -5,7 +5,7 @@ import { baueZuerst, gibAuftrag, loescheAuftrag, ziehAuftragVor } from '../engin
 import { gebaeude, menge, rezept, sorte, type Auftrag, type Bauwerk } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { Balken, Reiter, Stufenregler, Wahl } from './Bausteine';
-import { BauwerkDialog, istProblem } from './Basis';
+import { istProblem } from './Basis';
 import { Dialog } from './Dialog';
 import { InfoKnopf, RezeptInfo, useInfo } from './Infos';
 import type { Steuerung } from './steuerung';
@@ -16,24 +16,36 @@ const ARTEN = [['vorrat', 'Vorrat halten'], ['menge', 'Einmal'], ['dauer', 'Daue
 
 export function Produktion({ steuerung, zustand }: Props) {
   const [reiter, setReiter] = useState<'produktion' | 'welt' | 'projekte'>('produktion');
-  const [neu, setNeu] = useState<string | null>(null);
-  const [platz, setPlatz] = useState<number | null>(null);
   const s = zustand.siedlung;
   const projekte = s.bauplaetze.flatMap((b, i) => (b?.bau ? [{ b, i, nr: b.bau.nr }] : [])).sort((x, y) => x.nr - y.nr);
-  const haus = platz !== null ? s.bauplaetze[platz] : null;
   return (
     <>
       <Reiter name="Produktion" wert={reiter} waehle={setReiter} werte={[['produktion', 'Produktion'], ['welt', 'Welt'], ['projekte', `Projekte${projekte.length > 0 ? ` (${projekte.length})` : ''}`]]} />
-      {reiter === 'produktion' && <Laufend steuerung={steuerung} zustand={zustand} neu={setNeu} oeffne={setPlatz} />}
+      {reiter === 'produktion' && <Laufend steuerung={steuerung} zustand={zustand} />}
       {reiter === 'welt' && <p className="leer">Hier siehst du später alles, was draußen läuft: Erkundungen, Durchsuchungen, Kämpfe und Transporte. Das kommt mit der Karte.</p>}
-      {reiter === 'projekte' && <Projekte steuerung={steuerung} zustand={zustand} liste={projekte} oeffne={setPlatz} />}
-      {neu && <AuftragDialog steuerung={steuerung} zustand={zustand} station={neu} zu={() => setNeu(null)} />}
-      {haus && <BauwerkDialog steuerung={steuerung} zustand={zustand} platz={platz!} b={haus} zu={() => setPlatz(null)} />}
+      {reiter === 'projekte' && <Projekte steuerung={steuerung} zustand={zustand} liste={projekte} />}
     </>
   );
 }
 
-function Laufend({ steuerung, zustand, neu, oeffne }: Props & { neu: (station: string) => void; oeffne: (platz: number) => void }) {
+/** Aufträge einer Station. Steht im Bereich „Produktion“ und im Fenster des Gebäudes. */
+export function Auftraege({ steuerung, zustand, station }: Props & { station: string }) {
+  const [neu, setNeu] = useState(false);
+  const { inhalte } = steuerung;
+  const s = zustand.siedlung;
+  const auftraege = s.auftraege.filter((a) => rezept(inhalte, a.rezept).station === station);
+  return (
+    <>
+      {auftraege.length === 0 && s.bauplaetze.some((b) => b?.art === station && b.stufe > 0) && <p className="fehler">Kein Auftrag. Hier wird nichts hergestellt.</p>}
+      {auftraege.map((a, i) => <Zeile key={a.nr} steuerung={steuerung} zustand={zustand} a={a} erster={i === 0} />)}
+      <button className="breit" onClick={() => setNeu(true)}>Neuer Auftrag</button>
+      {neu && <AuftragDialog steuerung={steuerung} zustand={zustand} station={station} zu={() => setNeu(false)} />}
+    </>
+  );
+}
+
+function Laufend({ steuerung, zustand }: Props) {
+  const zeige = useInfo();
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
   return inhalte.taetigkeiten.map((t) => {
@@ -42,7 +54,6 @@ function Laufend({ steuerung, zustand, neu, oeffne }: Props & { neu: (station: s
     const haeuser = s.bauplaetze.flatMap((b, i) => (b?.art === station && b.stufe > 0 ? [{ b, i }] : []));
     const leute = s.personen.filter((p) => p.taetigkeit === t.id).map((p) => p.name);
     const mitAuftrag = inhalte.rezepte.some((r) => r.station === station);
-    const auftraege = s.auftraege.filter((a) => rezept(inhalte, a.rezept).station === station);
     return (
       <section key={t.id}>
         <h2>{gebaeude(inhalte, station).name}</h2>
@@ -50,22 +61,21 @@ function Laufend({ steuerung, zustand, neu, oeffne }: Props & { neu: (station: s
         {haeuser.map(({ b, i }) => {
           const h = gebaeudeHindernis(b, s, inhalte, zustand.minute);
           return (
-            <button key={i} className="karte" onClick={() => oeffne(i)}>
+            <button key={i} className="karte" onClick={() => zeige({ art: 'platz', platz: i })}>
               <span className="zeile"><strong>{b.anbau ? sorte(inhalte, b.anbau.sorte).name : `Stufe ${b.stufe}`}</strong><small>{leute.length > 0 ? leute.join(', ') : 'gerade niemand'}</small></span>
               {b.anbau && <Balken wert={b.anbau.fortschritt} name="Wachstum" />}
               {h && h.art !== 'kein_auftrag' && <small className={istProblem(h) ? 'fehler' : ''}>{hindernisText(h, inhalte)}</small>}
             </button>
           );
         })}
-        {mitAuftrag && haeuser.length > 0 && auftraege.length === 0 && <p className="fehler">Kein Auftrag. Hier wird nichts hergestellt.</p>}
-        {auftraege.map((a, i) => <Zeile key={a.nr} steuerung={steuerung} zustand={zustand} a={a} erster={i === 0} />)}
-        {mitAuftrag && <button onClick={() => neu(station)}>Neuer Auftrag</button>}
+        {mitAuftrag && <Auftraege steuerung={steuerung} zustand={zustand} station={station} />}
       </section>
     );
   });
 }
 
-function Projekte({ steuerung, zustand, liste, oeffne }: Props & { liste: { b: Bauwerk; i: number }[]; oeffne: (platz: number) => void }) {
+function Projekte({ steuerung, zustand, liste }: Props & { liste: { b: Bauwerk; i: number }[] }) {
+  const zeige = useInfo();
   const { inhalte } = steuerung;
   const leute = zustand.siedlung.personen.filter((p) => inhalte.taetigkeiten.some((t) => t.art === 'bauen' && t.id === p.taetigkeit)).map((p) => p.name);
   return (
@@ -76,7 +86,7 @@ function Projekte({ steuerung, zustand, liste, oeffne }: Props & { liste: { b: B
           const stunden = inhalte.regeln.bau.stufen[b.stufe]!.arbeitsstunden;
           return (
             <li key={i}>
-              <button className="karte" onClick={() => oeffne(i)}>
+              <button className="karte" onClick={() => zeige({ art: 'platz', platz: i })}>
                 <span className="zeile"><strong>{gebaeude(inhalte, b.art).name}</strong><small>{b.stufe === 0 ? 'Neubau' : `Ausbau auf Stufe ${b.stufe + 1}`}</small></span>
                 <Balken wert={b.bau!.erledigt / stunden} name="Baufortschritt" />
                 <small>Noch {zahl(Math.max(1, Math.ceil(stunden - b.bau!.erledigt)))} Arbeitsstunden. {n > 0 ? 'Wartet.' : leute.length > 0 ? `Am Bau: ${leute.join(', ')}.` : 'Gerade baut niemand.'}</small>

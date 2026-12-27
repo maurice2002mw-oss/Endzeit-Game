@@ -62,7 +62,9 @@ export type Auftrag = {
 };
 
 /** `verbraucht` enthält auch Zutaten, `gegessen` nur, was Leute gegessen oder getrunken haben. */
-export type Tageswerte = { erzeugt: Mengen; verbraucht: Mengen; verdorben: Mengen; gegessen: Mengen };
+export type Tageswerte = { erzeugt: Mengen; verbraucht: Mengen; verdorben: Mengen; gegessen: Mengen; buch: Buch };
+/** Ware → Quelle → Änderung, siehe buch.ts */
+export type Buch = Record<string, Mengen>;
 export type Bericht = Tageswerte & { tag: number; leute: number; vorrat: { nahrung: number; wasser: number } };
 
 export type Siedlung = {
@@ -87,7 +89,7 @@ export type Siedlung = {
   verloren: boolean;
 };
 
-export const LEERER_TAG: Tageswerte = { erzeugt: {}, verbraucht: {}, verdorben: {}, gegessen: {} };
+export const LEERER_TAG: Tageswerte = { erzeugt: {}, verbraucht: {}, verdorben: {}, gegessen: {}, buch: {} };
 
 export function neueSiedlung(inhalte: Inhalte): Siedlung {
   const { start, regeln } = inhalte;
@@ -189,7 +191,7 @@ export type Versorgung = {
 };
 
 /** Heute plus der noch nicht vergangene Teil von gestern, also ungefähr die letzten 24 Stunden. */
-function letzte24h(s: Siedlung, minute: number, was: keyof Tageswerte, id: string): number {
+function letzte24h(s: Siedlung, minute: number, was: 'erzeugt' | 'verbraucht' | 'verdorben' | 'gegessen', id: string): number {
   const rest = 1 - (minute % MINUTEN_PRO_TAG) / MINUTEN_PRO_TAG;
   return (s.heute[was][id] ?? 0) + (s.berichte.at(-1)?.[was][id] ?? 0) * rest;
 }
@@ -206,7 +208,9 @@ export function versorgung(s: Siedlung, inhalte: Inhalte, art: 'nahrung' | 'wass
     .map((id): Posten => {
       const fuellt = fuellwert(inhalte, id, art);
       const plus = aenderung24h(s, minute, id);
-      weg += (letzte24h(s, minute, 'gegessen', id) + letzte24h(s, minute, 'verdorben', id)) * fuellt;
+      const rest = 1 - (minute % MINUTEN_PRO_TAG) / MINUTEN_PRO_TAG;
+      const weggeworfen = -(s.heute.buch[id]?.['weggeworfen::'] ?? 0) - (s.berichte.at(-1)?.buch[id]?.['weggeworfen::'] ?? 0) * rest;
+      weg += (letzte24h(s, minute, 'gegessen', id) + letzte24h(s, minute, 'verdorben', id) + weggeworfen) * fuellt;
       return { id, menge: menge(s, id), fuellt: menge(s, id) * fuellt, mengeAenderung: plus, fuelltAenderung: plus * fuellt };
     });
   const vorrat = posten.reduce((n, p) => n + p.fuellt, 0);

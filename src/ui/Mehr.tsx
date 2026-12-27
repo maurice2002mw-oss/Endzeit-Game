@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Zustand } from '../engine/spiel';
+import type { Meldung, Zustand } from '../engine/spiel';
 import { ausText } from '../save/format';
 import type { Platz } from '../save/speicher';
 import { Dialog } from './Dialog';
+import { useInfo, type Thema } from './Infos';
 import { Lager } from './Lager';
 import { Tagesbericht } from './Tagesbericht';
 import type { PlatzInfo, Steuerung } from './steuerung';
@@ -85,7 +86,7 @@ export function Mehr({ steuerung, zustand }: { steuerung: Steuerung; zustand: Zu
           {zustand.meldungen.slice(-30).reverse().map((m, i) => (
             <li key={zustand.meldungen.length - i}>
               <small>{datumText(m.minute, inhalte)}, {uhrzeit(m.minute, inhalte)}</small>
-              {meldungText(m, inhalte)}
+              <Meldungstext m={m} steuerung={steuerung} zustand={zustand} />
             </li>
           ))}
         </ul>
@@ -98,4 +99,24 @@ export function Mehr({ steuerung, zustand }: { steuerung: Steuerung; zustand: Zu
       )}
     </>
   );
+}
+
+/** Führt von einer Meldung direkt zu dem, worum es geht. */
+function Meldungstext({ m, steuerung, zustand }: { m: Meldung; steuerung: Steuerung; zustand: Zustand }) {
+  const zeige = useInfo();
+  const text = meldungText(m, steuerung.inhalte);
+  const ziel = ((): Thema | null => {
+    switch (m.art) {
+      case 'ernte': return { art: 'item', id: 'nahrung' };
+      case 'mangel': return { art: 'item', id: m.id };
+      case 'auftrag_fertig': return { art: 'rezept', id: m.id };
+      case 'ausfall': case 'rueckkehr': return zustand.siedlung.personen.some((p) => p.id === m.id) ? { art: 'person', id: m.id } : null;
+      case 'bau_fertig': {
+        const platz = zustand.siedlung.bauplaetze.findIndex((b) => b?.art === m.id);
+        return platz >= 0 ? { art: 'platz', platz } : null;
+      }
+      default: return null;
+    }
+  })();
+  return ziel ? <button className="textknopf" onClick={() => zeige(ziel)}>{text}</button> : text;
 }

@@ -104,7 +104,7 @@ dialog {
   width: min(100% - 24px, 420px); padding: 0; margin: auto auto calc(env(safe-area-inset-bottom) + 72px);
   color: var(--text); background: var(--grund); border: 1px solid var(--rand); border-top: 3px solid var(--akzent); border-radius: 4px;
 }
-dialog::backdrop { background: rgb(0 0 0 / .6); }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
 .dialog { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
 .dialog p { margin: 0 0 4px; }
 
@@ -224,3 +224,19 @@ select { width: 100%; min-height: 44px; padding: 0 8px; font: 600 1.05rem var(--
 .zettel .wunsch { background: #cfd9c4; border-top-color: #5f7d9c; }
 .zettel small { display: block; margin-top: 6px; color: #5a5240; }
 @media (max-width: 350px) { .schichtplan { grid-template-columns: auto 1fr 84px; column-gap: 5px; } .reiter button { font-size: 1rem; } }
+
+/* Bilanz und verbundene Fenster */
+.fensterfuss { position: sticky; bottom: 0; display: flex; gap: 6px; margin: 0 -16px -16px; padding: 8px 16px 16px; background: var(--grund); }
+.mitte { align-self: center; }
+.fensterfuss button { flex: 1; }
+.bilanzkopf h3 { margin: .5rem 0 0; }
+.bilanz li { display: block; min-height: 0; }
+.bilanz li > button i { display: inline-block; width: 14px; font-style: normal; color: var(--akzent); text-align: center; transition: transform .15s; }
+.bilanz [aria-expanded='true'] i { transform: rotate(90deg); }
+.wert { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.unterzeilen { margin: 0 0 8px; padding-left: 12px; border-left: 2px solid var(--akzent); font-size: .92rem; }
+.unterzeilen > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
+.verweis { text-decoration: underline dotted var(--akzent); text-underline-offset: 4px; }
+.tabelle tbody tr[role], .tabelle tbody tr:has(button) { cursor: pointer; }
+.imtext { min-height: 0; font: inherit; }
+.meldungen .textknopf { font: inherit; min-height: 32px; }
