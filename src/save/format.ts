@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MELDUNGSARTEN, type GeladenerZustand } from '../engine/spiel';
 
-export const VERSION = 3;
+export const VERSION = 4;
 const KENNUNG = 'endzeit-spielstand';
 
 const ganz = z.number().int().nonnegative();
@@ -29,6 +29,7 @@ const siedlungSchema = z.object({
   auftraege: z.array(z.object({
     nr: ganz, rezept: z.string(), art: z.enum(['menge', 'vorrat', 'dauer']), menge: zahl, erledigt: zahl,
   })),
+  angenommen: z.array(z.object({ zettel: z.string(), person: z.string().nullable(), seit: ganz })),
   naechsteNr: ganz,
   regel: essensregel,
   automatik: z.boolean(),
@@ -81,6 +82,10 @@ const umwandlungen: Record<number, (alt: Roh) => Roh> = {
     const personen = (s.personen as Roh[]).map((p) => ({ ...p, schicht: '', regel: null, gegessen: {}, gestern: {} }));
     const regel = { essen, trinken: [], grenzen: {}, rationNahrung: 1, rationWasser: 1 };
     return { ...alt, zustand: { ...zustand, siedlung: { ...rest, personen, regel, automatik: true, hoechstens: {} } } };
+  },
+  3: (alt) => {
+    const zustand = alt.zustand as Roh;
+    return zustand.siedlung ? { ...alt, zustand: { ...zustand, siedlung: { ...(zustand.siedlung as Roh), angenommen: [] } } } : alt;
   },
 };
 

@@ -1,6 +1,6 @@
-id;name;alter;anfuehrer;verbrauch;faehigkeiten
-robin;Robin;34;ja;1;umgang=5|erkundung=5|nahkampf=3|bau=2|kraft=3
-mira;Mira;41;nein;0.9;kochen=8|landwirtschaft=4|geschick=4|medizin=3
-jonas;Jonas;29;nein;1.15;bau=7|kraft=7|handwerk=3|ausdauer=5
-edda;Edda;52;nein;0.95;landwirtschaft=8|ausdauer=5|kochen=3|kraft=3
-tarek;Tarek;37;nein;1;handwerk=7|technik=7|geschick=5|fernkampf=2
+id;name;alter;anfuehrer;verbrauch;faehigkeiten;frueher;geschichte;aussehen
+robin;Robin;34;ja;1;umgang=5|erkundung=5|nahkampf=3|bau=2|kraft=3;Linienbusse gefahren;Ich kannte jede Straße der Stadt und die halbe Nachbarschaft beim Namen. Als nichts mehr fuhr, habe ich die Leute aus meinem letzten Bus hierher geführt. Seitdem fragen sie mich, wie es weitergeht.;haar=1|haut=2|kleid=1|frisur=1
+mira;Mira;41;nein;0.9;kochen=8|landwirtschaft=4|geschick=4|medizin=3;Küche einer Kantine geleitet;Meine Kantine hatte jeden Tag dreihundert Gäste und nie genug Töpfe. Heute sind wir zu fünft, aber hungrig wie damals. Gib mir Feuer, einen Kessel und ein paar Rüben, dann wird das ein guter Abend.;haar=3|haut=1|kleid=2|frisur=3
+jonas;Jonas;29;nein;1.15;bau=7|kraft=7|handwerk=3|ausdauer=5;Dächer gedeckt;Ich habe Dächer gedeckt, seit ich eine Leiter tragen konnte. Reden ist nicht so meins. Zeig mir, wo die Wand hin soll, und bring mir danach etwas zu essen, am besten zweimal.;haar=2|haut=1|kleid=3|frisur=1|bart=1
+edda;Edda;52;nein;0.95;landwirtschaft=8|ausdauer=5|kochen=3|kraft=3;Eigenen Hof geführt;Vierzig Jahre Hof, drei Dürren und ein Hagel, der alles mitnahm. Der Boden verzeiht viel, wenn man Geduld hat. Die Jungen lachen über mein Wetterbuch, bis es dann doch regnet.;haar=4|haut=1|kleid=4|frisur=2
+tarek;Tarek;37;nein;1;handwerk=7|technik=7|geschick=5|fernkampf=2;Geräte repariert;In meiner Werkstatt lief jedes Radio wieder, manche spielten danach sogar besser. Ich hebe jede Schraube auf. Irgendwann baue ich uns daraus etwas, das Licht macht.;haar=1|haut=3|kleid=5|frisur=4|bart=1

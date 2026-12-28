@@ -3,6 +3,7 @@ import { fuellwert, item, type Essensregel, type Person } from '../engine/siedlu
 import type { Zustand } from '../engine/spiel';
 import { Auswahl, Wahl } from './Bausteine';
 import { InfoKnopf, useInfo } from './Infos';
+import { Pixel, warenbild } from './Pixel';
 import type { Steuerung } from './steuerung';
 import { zahl } from './texte';
 
@@ -25,7 +26,7 @@ export function Essensregeln({ steuerung, zustand, p }: { steuerung: Steuerung; 
     const feld = art === 'nahrung' ? 'essen' : 'trinken';
     return r[feld].map((id, n) => (
       <div className="platz" key={id}>
-        <button className="textknopf" onClick={() => zeige({ art: 'item', id })}>{n + 1}. {item(inhalte, id).name}<small>füllt {zahl(fuellwert(inhalte, id, art), 1)}</small></button>
+        <button className="textknopf" onClick={() => zeige({ art: 'item', id })}><span className="mitbild"><Pixel bild={warenbild(item(inhalte, id))} />{n + 1}. {item(inhalte, id).name}</span><small>füllt {zahl(fuellwert(inhalte, id, art), 1)}</small></button>
         <Auswahl name={`Höchstmenge ${item(inhalte, id).name}`} wert={String(r.grenzen[id] ?? '')} waehle={(w) => grenze(id, w === '' ? null : Number(w))}
           werte={[['', 'beliebig'], ...GRENZEN.map((g) => [String(g), g === 0 ? 'nie' : `max. ${g}`] as const)]} />
         <button disabled={n === 0} aria-label={`${item(inhalte, id).name} früher`} onClick={() => aendere({ [feld]: nachVorn(r[feld], id) })}>↑</button>

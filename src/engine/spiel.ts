@@ -1,5 +1,6 @@
 import type { Eintrag, Inhalte } from '../content/schema';
 import { siedlungsschritt, tagesabschluss } from './arbeit';
+import { erledigte } from './pinnwand';
 import { MINUTEN_PRO_STUNDE, MINUTEN_PRO_TAG } from './kalender';
 import { neueSiedlung, PAUSEN, type Essensregel, type Siedlung } from './siedlung';
 import { einreihen, type Geplant } from './warteschlange';
@@ -7,9 +8,9 @@ import { ganzzahl } from './zufall';
 
 export const MELDUNGSARTEN = [
   'spielstart', 'tageswechsel', 'testereignis', 'entscheidung',
-  'bau_fertig', 'ernte', 'auftrag_fertig', 'mangel', 'gestorben', 'ausfall', 'rueckkehr', 'verloren',
+  'bau_fertig', 'ernte', 'auftrag_fertig', 'mangel', 'gestorben', 'ausfall', 'rueckkehr', 'verloren', 'zettel_erledigt',
 ] as const;
-const AUFGABE_FERTIG = new Set<string>(['bau_fertig', 'ernte', 'auftrag_fertig']);
+const AUFGABE_FERTIG = new Set<string>(['bau_fertig', 'ernte', 'auftrag_fertig', 'zettel_erledigt']);
 /** Hält die Zeit an, sobald jemand zusieht oder vorspult. */
 const WARNUNG = new Set<string>(['mangel', 'gestorben', 'ausfall']);
 
@@ -129,6 +130,7 @@ function gleicheSiedlungAb(s: Siedlung, inhalte: Inhalte): Siedlung {
       : null)),
     prioritaeten: Object.fromEntries(taetigkeiten.map((t) => [t.id, s.prioritaeten[t.id] ?? t.prioritaet])),
     auftraege: s.auftraege.filter((a) => kennt(rezepte, a.rezept)),
+    angenommen: s.angenommen.filter((a) => kennt(inhalte.pinnwand, a.zettel)),
     regel: gleicheRegelAb(s.regel, inhalte),
   };
 }
@@ -136,7 +138,16 @@ function gleicheSiedlungAb(s: Siedlung, inhalte: Inhalte): Siedlung {
 function fuehreAus(z: Zustand, g: Geplant, inhalte: Inhalte): Zustand {
   if (g.art === 'schritt') {
     const neue: Omit<Meldung, 'minute'>[] = [];
-    const siedlung = siedlungsschritt(z.siedlung, inhalte, z.minute, (art, id, werte = {}) => neue.push({ art, id, werte }));
+    let siedlung = siedlungsschritt(z.siedlung, inhalte, z.minute, (art, id, werte = {}) => neue.push({ art, id, werte }));
+    const fertig = erledigte({ siedlung, minute: z.minute }, inhalte);
+    if (fertig.length > 0) {
+      siedlung = { ...siedlung, angenommen: siedlung.angenommen.filter((a) => !fertig.includes(a)) };
+      for (const a of fertig) {
+        const wer = a.person === null ? null : siedlung.personen.find((p) => p.id === a.person);
+        // Stirbt jemand, verfällt sein Wunsch ohne Erfolgsmeldung.
+        if (wer !== undefined) neue.push({ art: 'zettel_erledigt', id: a.zettel, werte: wer ? { name: wer.name } : {} });
+      }
+    }
     const danach = neue.reduce((y, m) => melde(y, inhalte, m), { ...z, siedlung });
     return plane(danach, z.minute + inhalte.regeln.schrittMinuten, 'schritt', '');
   }

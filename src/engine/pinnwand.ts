@@ -2,10 +2,10 @@ import type { Bedingung } from '../content/bausteine';
 import type { Eintrag, Inhalte } from '../content/schema';
 import { arbeitstempo, lagerstand } from './arbeit';
 import { MINUTEN_PRO_TAG } from './kalender';
-import { betten, inSpanne, jahreszeitregeln, rezept, schicht, versorgung, type Person } from './siedlung';
-import type { Zustand } from './spiel';
+import { betten, inSpanne, jahreszeitregeln, rezept, schicht, versorgung, type Angenommen, type Person, type Siedlung } from './siedlung';
+type Lage = { siedlung: Siedlung; minute: number };
 
-export type Zettel = { eintrag: Eintrag<'pinnwand'>; person: Person | null };
+export type Zettel = { eintrag: Eintrag<'pinnwand'>; person: Person | null; angenommen: Angenommen | null };
 
 /** Ab so viel mehr Tempo woanders wünscht sich jemand eine andere Aufgabe. */
 const DEUTLICH_BESSER = 0.25;
@@ -13,17 +13,27 @@ const TAGE_VOR_RUHE = 14;
 
 /**
  * Aufgaben und Wünsche ergeben sich immer aus der aktuellen Lage und verschwinden, sobald sie erledigt sind.
- * Gespeichert wird dafür nichts.
+ * Gespeichert wird nur, was der Spieler angenommen hat.
  */
-export function pinnwand(z: Zustand, inhalte: Inhalte): Zettel[] {
+export function pinnwand(z: Lage, inhalte: Inhalte): Zettel[] {
   return inhalte.pinnwand.flatMap((eintrag): Zettel[] => {
     const [art, ...angaben] = eintrag.bedingung.split(':') as [Bedingung, ...string[]];
-    if (eintrag.art === 'aufgabe') return gilt(art, angaben, z, inhalte) ? [{ eintrag, person: null }] : [];
-    return z.siedlung.personen.filter((p) => p.ausfallBis === null && wuenscht(art, angaben, p, z, inhalte)).map((person) => ({ eintrag, person }));
+    if (eintrag.art === 'aufgabe') return gilt(art, angaben, z, inhalte) ? [mitStand(z, eintrag, null)] : [];
+    return z.siedlung.personen.filter((p) => p.ausfallBis === null && wuenscht(art, angaben, p, z, inhalte)).map((person) => mitStand(z, eintrag, person));
   });
 }
 
-function gilt(art: Bedingung, [a = '']: string[], z: Zustand, inhalte: Inhalte): boolean {
+const mitStand = (z: Lage, eintrag: Zettel['eintrag'], person: Person | null): Zettel =>
+  ({ eintrag, person, angenommen: z.siedlung.angenommen.find((a) => a.zettel === eintrag.id && a.person === (person?.id ?? null)) ?? null });
+
+/** Angenommene Zettel, deren Ursache behoben ist. */
+export function erledigte(z: Lage, inhalte: Inhalte): Angenommen[] {
+  if (z.siedlung.angenommen.length === 0) return [];
+  const offen = new Set(pinnwand(z, inhalte).map((x) => x.angenommen));
+  return z.siedlung.angenommen.filter((a) => !offen.has(a));
+}
+
+function gilt(art: Bedingung, [a = '']: string[], z: Lage, inhalte: Inhalte): boolean {
   const s = z.siedlung;
   switch (art) {
     case 'gebaeude_fehlt': return !s.bauplaetze.some((b) => b?.art === a);
@@ -44,7 +54,7 @@ function gilt(art: Bedingung, [a = '']: string[], z: Zustand, inhalte: Inhalte):
   }
 }
 
-function wuenscht(art: Bedingung, [a = '', b = '0']: string[], p: Person, z: Zustand, inhalte: Inhalte): boolean {
+function wuenscht(art: Bedingung, [a = '', b = '0']: string[], p: Person, z: Lage, inhalte: Inhalte): boolean {
   switch (art) {
     case 'wert_unter': return p[a as 'nahrung' | 'wasser' | 'gesundheit' | 'energie'] < Number(b);
     case 'ohne_bett': return z.siedlung.personen.indexOf(p) >= betten(z.siedlung, inhalte);

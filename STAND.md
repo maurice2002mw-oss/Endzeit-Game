@@ -52,6 +52,17 @@
 - Fehlende Vorprodukte automatisch mitbestellen: Etappe 8
 - Balancing: Ein Feld ernährt 5 Leute sehr reichlich. Nach dem Spieltest prüfen.
 
+## Überarbeitung der Menüs (nach Paket A) – fertig, noch nicht online
+- Fensterkopf mit Pfeil (zurück) und X (alles schließen)
+- Änderungen gelten „pro Tag“: Die Logik rechnet einen Tag mit den echten Regeln voraus (`src/engine/prognose.ts`). Ernten zählen anteilig, die nächste Ernte steht dabei.
+- Steckbriefe mit Porträt und Geschichte (Daten in `startleute.csv`), alle Fähigkeiten in der Einwohnerliste
+- Arbeitsfenster: was gerade läuft, wer wann wo arbeitet, Ertrag pro Tag
+- Pixelsymbole (`src/ui/Pixel.tsx`) und Farbfamilien für Abschnitte
+- Zettel der Pinnwand werden angenommen. Spielstand-Version 4, ältere werden umgewandelt.
+- Bereich „Produktion“ heißt jetzt „Betrieb“, sein erster Reiter „Herstellung“. Er zeigt nur, was gerade läuft. Aufträge aller Stationen liegen hinter einem Knopf.
+- Selbst entschieden: Angenommene Zettel bringen bis zur Moral (Paket B) noch keine Belohnung. Nicht angenommene verschwinden still.
+- Offen: Reiter für planbare Ereignisse, Plan zusammen mit Paket B
+
 ## Etappe 1: Gerüst und Zeit – Funktionen vom Auftraggeber auf dem Handy bestätigt, neue Optik ist online
 
 **Fertig**

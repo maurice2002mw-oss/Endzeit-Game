@@ -92,7 +92,7 @@ export function Mehr({ steuerung, zustand }: { steuerung: Steuerung; zustand: Zu
         </ul>
       </section>
       {frage && (
-        <Dialog titel={frage.titel} schliessen={() => setFrage(null)}>
+        <Dialog titel={frage.titel} schliessen={() => setFrage(null)} abbrechen="Abbrechen">
           <p>{frage.text}</p>
           <button className="haupt" onClick={() => { setFrage(null); frage.tun(); }}>{frage.ja}</button>
         </Dialog>
@@ -109,6 +109,7 @@ function Meldungstext({ m, steuerung, zustand }: { m: Meldung; steuerung: Steuer
     switch (m.art) {
       case 'ernte': return { art: 'item', id: 'nahrung' };
       case 'mangel': return { art: 'item', id: m.id };
+      case 'zettel_erledigt': return null;
       case 'auftrag_fertig': return { art: 'rezept', id: m.id };
       case 'ausfall': case 'rueckkehr': return zustand.siedlung.personen.some((p) => p.id === m.id) ? { art: 'person', id: m.id } : null;
       case 'bau_fertig': {

@@ -1,5 +1,5 @@
 import type { Inhalte } from '../content/schema';
-import { MINUTEN_PRO_TAG } from './kalender';
+import { prognose } from './prognose';
 import { rezept, type Buch, type Mengen, type Siedlung } from './siedlung';
 
 /**
@@ -23,19 +23,18 @@ export function buche(buch: Buch, id: string, woher: string, n: number): void {
 }
 export const buchKopie = (b: Buch): Buch => Object.fromEntries(Object.entries(b).map(([id, konto]) => [id, { ...konto }]));
 
-/** tag: etwa die letzten 24 Stunden, gestern: der letzte ganze Tag, woche: Durchschnitt je Tag */
-export type Zeitraum = 'tag' | 'gestern' | 'woche';
+/** jetzt: pro Tag unter den aktuellen Umständen, gestern: der letzte ganze Tag, woche: Durchschnitt je Tag */
+export type Zeitraum = 'jetzt' | 'gestern' | 'woche';
 const WOCHE = 7;
 
-function anteile(s: Siedlung, minute: number, zeitraum: Zeitraum): { buch: Buch; faktor: number }[] {
+function anteile(s: Siedlung, inhalte: Inhalte, minute: number, zeitraum: Zeitraum): { buch: Buch; faktor: number }[] {
   const gestern = s.berichte.at(-1);
   if (zeitraum === 'gestern') return gestern ? [{ buch: gestern.buch, faktor: 1 }] : [];
   if (zeitraum === 'woche') {
     const tage = s.berichte.slice(-WOCHE);
     return tage.map((b) => ({ buch: b.buch, faktor: 1 / tage.length }));
   }
-  const rest = 1 - (minute % MINUTEN_PRO_TAG) / MINUTEN_PRO_TAG;
-  return [{ buch: s.heute.buch, faktor: 1 }, ...(gestern ? [{ buch: gestern.buch, faktor: rest }] : [])];
+  return [{ buch: prognose(s, inhalte, minute).buch, faktor: 1 }];
 }
 
 export type Bewegung = { quelle: Quelle; n: number };
@@ -47,7 +46,7 @@ export type Gruppe = { schluessel: string; art: Quellart; station: string | null
  */
 export function bewegungen(s: Siedlung, inhalte: Inhalte, minute: number, waren: Mengen, zeitraum: Zeitraum): Gruppe[] {
   const summen = new Map<string, number>();
-  for (const { buch, faktor } of anteile(s, minute, zeitraum)) {
+  for (const { buch, faktor } of anteile(s, inhalte, minute, zeitraum)) {
     for (const [id, wert] of Object.entries(waren)) {
       for (const [woher, n] of Object.entries(buch[id] ?? {})) summen.set(woher, (summen.get(woher) ?? 0) + n * wert * faktor);
     }
@@ -69,9 +68,9 @@ export function bewegungen(s: Siedlung, inhalte: Inhalte, minute: number, waren:
 }
 
 /** Was ein Bauplatz hergestellt und verbraucht hat. */
-export function platzbilanz(s: Siedlung, minute: number, platz: number, zeitraum: Zeitraum): Mengen {
+export function platzbilanz(s: Siedlung, inhalte: Inhalte, minute: number, platz: number, zeitraum: Zeitraum): Mengen {
   const summe: Mengen = {};
-  for (const { buch, faktor } of anteile(s, minute, zeitraum)) {
+  for (const { buch, faktor } of anteile(s, inhalte, minute, zeitraum)) {
     for (const [id, konto] of Object.entries(buch)) {
       for (const [woher, n] of Object.entries(konto)) if (liesQuelle(woher).platz === platz) summe[id] = (summe[id] ?? 0) + n * faktor;
     }

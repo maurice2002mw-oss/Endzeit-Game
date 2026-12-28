@@ -1,5 +1,6 @@
 import type { Inhalte } from '../content/schema';
 import { buche, buchKopie, quelle } from './buch';
+import { pinnwand } from './pinnwand';
 import type { Zustand } from './spiel';
 import {
   gebaeude, hauptstufe, item, menge, neuesBauwerk, platzFrei, rezept, sorte, type Auftrag, type Bauwerk, type Essensregel, type Mengen, type Person, type Siedlung,
@@ -199,6 +200,14 @@ export const nachVorn = <T>(liste: T[], e: T): T[] => {
   [neu[i - 1], neu[i]] = [neu[i]!, neu[i - 1]!];
   return neu;
 };
+
+export function nimmAn(z: Zustand, inhalte: Inhalte, zettel: string, wer: string | null): Zustand {
+  const x = pinnwand(z, inhalte).find((e) => e.eintrag.id === zettel && (e.person?.id ?? null) === wer);
+  if (!x) throw new Error('Diesen Zettel gibt es nicht mehr.');
+  return x.angenommen ? z : mit(z, { angenommen: [...z.siedlung.angenommen, { zettel, person: wer, seit: z.minute }] });
+}
+export const legeAb = (z: Zustand, zettel: string, wer: string | null): Zustand =>
+  mit(z, { angenommen: z.siedlung.angenommen.filter((a) => a.zettel !== zettel || a.person !== wer) });
 
 /** Diese Baustelle kommt als nächste dran. */
 export function baueZuerst(z: Zustand, platz: number): Zustand {

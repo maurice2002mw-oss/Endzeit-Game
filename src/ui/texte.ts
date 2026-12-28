@@ -33,6 +33,10 @@ export function meldungText(m: Meldung, inhalte: Inhalte): string {
     case 'mangel': return m.id === 'wasser'
       ? `Das Trinkwasser reicht nur noch für ${tageText(Number(m.werte.tage))}.`
       : `Das Essen reicht nur noch für ${tageText(Number(m.werte.tage))}.`;
+    case 'zettel_erledigt': {
+      const titel = inhalte.pinnwand.find((x) => x.id === m.id)?.titel ?? 'Zettel';
+      return m.werte.name ? `Wunsch von ${m.werte.name} erfüllt: ${titel}` : `Aufgabe erledigt: ${titel}`;
+    }
     case 'gestorben': return `${m.werte.name} ist ${m.werte.ursache === 'durst' ? 'verdurstet' : 'verhungert'}.`;
     case 'ausfall': return `${m.werte.name} ist zusammengebrochen und fällt ${m.werte.tage} Tage aus.`;
     case 'rueckkehr': return `${m.werte.name} ist wieder auf den Beinen.`;
@@ -95,7 +99,7 @@ export function hindernisText(h: Hindernis, inhalte: Inhalte): string {
     case 'erfuellt': return 'Genug vorhanden.';
     case 'winter': return 'Im Winter ruhen die Felder.';
     case 'wasser': return 'Es fehlt Schmutzwasser aus dem Brunnen.';
-    case 'kein_auftrag': return 'Kein Auftrag. Gib einen im Bereich „Produktion“.';
+    case 'kein_auftrag': return 'Kein Auftrag. Gib einen im Bereich „Betrieb“.';
     case 'material': return `Es fehlt: ${item(inhalte, h.fehlt).name}.`;
   }
 }

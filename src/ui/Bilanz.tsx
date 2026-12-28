@@ -4,25 +4,24 @@ import { gebaeude, type Mengen } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { Aenderung, Wahl } from './Bausteine';
 import { useInfo, type Thema } from './Infos';
+import { Pixel, taetigkeitsbild, type Bildname } from './Pixel';
 import type { Steuerung } from './steuerung';
 import { rezeptName } from './texte';
 
 type Props = { steuerung: Steuerung; zustand: Zustand };
-const ZEITRAEUME = [['tag', '24 Std.'], ['gestern', 'Gestern'], ['woche', 'Ø 7 Tage']] as const;
+const ZEITRAEUME = [['jetzt', 'Pro Tag'], ['gestern', 'Gestern'], ['woche', 'Ø 7 Tage']] as const;
 
 export function Zeitraumwahl({ wert, waehle }: { wert: Zeitraum; waehle: (z: Zeitraum) => void }) {
   return <Wahl name="Zeitraum" wert={wert} werte={ZEITRAEUME} waehle={waehle} />;
 }
 
 /** Woher etwas kam und wohin es ging. Gruppen klappen auf, jede Zeile führt weiter. */
-export function Bilanz({ steuerung, zustand, waren, fehlend, einheit = '' }: Props & { waren: Mengen; /** Tatsächliche Änderung in 24 Stunden, um Lücken alter Spielstände zu nennen */ fehlend?: number; einheit?: string }) {
-  const [zeitraum, setZeitraum] = useState<Zeitraum>('tag');
+export function Bilanz({ steuerung, zustand, waren, einheit = '' }: Props & { waren: Mengen; einheit?: string }) {
+  const [zeitraum, setZeitraum] = useState<Zeitraum>('jetzt');
   const [auf, setAuf] = useState<string | null>(null);
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
   const gruppen = bewegungen(s, inhalte, zustand.minute, waren, zeitraum);
-  const summe = gruppen.reduce((n, g) => n + g.n, 0);
-  const luecke = zeitraum === 'tag' && fehlend !== undefined ? fehlend - summe : 0;
   const seite = (titel: string, liste: Gruppe[]) => liste.length > 0 && (
     <>
       <div className="zeile bilanzkopf"><h3>{titel}</h3><strong><Aenderung n={liste.reduce((n, g) => n + g.n, 0)} stellen={1} einheit={einheit} /></strong></div>
@@ -30,7 +29,7 @@ export function Bilanz({ steuerung, zustand, waren, fehlend, einheit = '' }: Pro
         {liste.map((g) => (
           <li key={g.schluessel}>
             <button aria-expanded={auf === g.schluessel} onClick={() => setAuf(auf === g.schluessel ? null : g.schluessel)}>
-              <span>{gruppenname(g, inhalte)}</span><span className="wert"><Aenderung n={g.n} stellen={1} einheit={einheit} /><i>›</i></span>
+              <span className="mitbild"><Pixel bild={gruppenbild(g)} />{gruppenname(g, inhalte)}</span><span className="wert"><Aenderung n={g.n} stellen={1} einheit={einheit} /><i>›</i></span>
             </button>
             {auf === g.schluessel && <div className="unterzeilen">{g.teile.map((t, i) => <Zeile key={i} steuerung={steuerung} zustand={zustand} t={t} einheit={einheit} />)}</div>}
           </li>
@@ -41,12 +40,26 @@ export function Bilanz({ steuerung, zustand, waren, fehlend, einheit = '' }: Pro
   return (
     <>
       <Zeitraumwahl wert={zeitraum} waehle={setZeitraum} />
-      {gruppen.length === 0 && Math.abs(luecke) < 0.5 && <p className="leise">In dieser Zeit hat sich nichts geändert.</p>}
+      {gruppen.length === 0 && <p className="leise">{zeitraum === 'jetzt' ? 'Zurzeit ändert sich hier nichts.' : 'In dieser Zeit wurde nichts aufgezeichnet.'}</p>}
       {seite('Dazu', gruppen.filter((g) => g.n > 0))}
       {seite('Weg', gruppen.filter((g) => g.n < 0))}
-      {Math.abs(luecke) >= 0.5 && <small>Dazu <Aenderung n={luecke} stellen={1} einheit={einheit} /> aus der Zeit, als die Herkunft noch nicht mitgeschrieben wurde.</small>}
+      {zeitraum === 'jetzt' && gruppen.length > 0 && <small>Vorschau: So läuft ein Tag, wenn du nichts änderst. Ernten sind auf die Wachstumstage verteilt.</small>}
     </>
   );
+}
+
+function gruppenbild(g: Gruppe): Bildname {
+  switch (g.art) {
+    case 'rezept': return g.station ? taetigkeitsbild(g.station) : 'handwerk';
+    case 'ernte': case 'feld': return 'landwirtschaft';
+    case 'brunnen': return 'eimer';
+    case 'filter': return 'wasser';
+    case 'sammeln': return 'ausdauer';
+    case 'person': return 'person';
+    case 'verdorben': return 'uhr';
+    case 'weggeworfen': return 'kiste';
+    case 'bau': case 'abriss': return 'bau';
+  }
 }
 
 function gruppenname(g: Gruppe, inhalte: Steuerung['inhalte']): string {

@@ -1,11 +1,13 @@
 import { createContext, useContext, useState } from 'react';
 import { baukosten, wirfWeg } from '../engine/befehle';
 import { rezeptMenge, type Zeitraum } from '../engine/buch';
-import { aenderung24h, fuellwert, gebaeude, gebaeudewert, item, menge, rezept, type Mengen } from '../engine/siedlung';
+import { fuellwert, gebaeude, gebaeudewert, item, menge, rezept, type Mengen } from '../engine/siedlung';
+import { proTag } from '../engine/prognose';
 import type { Zustand } from '../engine/spiel';
 import { Aenderung, Klappe, Stufenregler } from './Bausteine';
 import { Bilanz } from './Bilanz';
 import { Dialog, type Rahmen } from './Dialog';
+import { Pixel, warenbild } from './Pixel';
 import type { Steuerung } from './steuerung';
 import { rezeptName, vorrat, zahl } from './texte';
 
@@ -39,10 +41,21 @@ export function Waren({ mengen, inhalte, lager }: { mengen: Mengen; inhalte: Ste
         const da = lager?.[id] ?? 0;
         return (
           <button key={id} className={lager && da < n ? 'fehlt' : ''} onClick={() => zeige({ art: 'item', id })}>
-            {zahl(n, 1)} {item(inhalte, id).name}{lager && <small> (da: {vorrat(da)})</small>}
+            <Pixel bild={warenbild(item(inhalte, id))} />{zahl(n, 1)} {item(inhalte, id).name}{lager && <small> (da: {vorrat(da)})</small>}
           </button>
         );
       })}
+    </span>
+  );
+}
+
+/** Was pro Tag dazukommt und weggeht, als kleine Schilder. */
+export function Tagesmengen({ mengen, inhalte }: { mengen: Mengen; inhalte: Steuerung['inhalte'] }) {
+  const teile = Object.entries(mengen).filter(([, n]) => Math.abs(n) >= 0.05).sort((x, y) => y[1] - x[1]);
+  if (teile.length === 0) return null;
+  return (
+    <span className="tagesmengen">
+      {teile.map(([id, n]) => <span key={id}><Pixel bild={warenbild(item(inhalte, id))} /><Aenderung n={n} stellen={Math.abs(n) < 10 ? 1 : 0} /><small>{item(inhalte, id).name}</small></span>)}
     </span>
   );
 }
@@ -71,13 +84,13 @@ export function RezeptInfo({ steuerung, zustand, id, ausfuehrlich = false }: Pro
         <>
           <h3>Hergestellt</h3>
           <div className="kennzahlen">
-            <div><small>24 Std.</small><strong>{menge24('tag')}</strong></div>
+            <div><small>Pro Tag</small><strong>{menge24('jetzt')}</strong></div>
             <div><small>Gestern</small><strong>{menge24('gestern')}</strong></div>
             <div><small>Ø 7 Tage</small><strong>{menge24('woche')}</strong></div>
           </div>
           <h3>Wo?</h3>
           {haeuser.length === 0 && <p className="leise">{gebaeude(inhalte, r.station).name} fehlt noch.</p>}
-          <span className="waren">{haeuser.map(({ b, i }) => <button key={i} onClick={() => zeige({ art: 'platz', platz: i })}>{gebaeude(inhalte, b.art).name}, Bauplatz {i + 1}</button>)}</span>
+          <span className="waren">{haeuser.map(({ b, i }) => <button key={i} onClick={() => zeige({ art: 'platz', platz: i })}><Pixel bild="haus" />{gebaeude(inhalte, b.art).name}, Bauplatz {i + 1}</button>)}</span>
         </>
       )}
     </>
@@ -113,16 +126,16 @@ export function ItemInfo({ steuerung, zustand, id, rahmen }: Props & { id: strin
     ...(bauten.length > 0 ? [`Bauen: ${bauten.map((b) => gebaeude(inhalte, b).name).join(', ')}`] : []),
   ];
   const rezepte = (liste: typeof machbar) => (
-    <span className="waren">{liste.map((r) => <button key={r.id} onClick={() => zeige({ art: 'rezept', id: r.id })}>{rezeptName(r.id, inhalte)}</button>)}</span>
+    <span className="waren">{liste.map((r) => <button key={r.id} onClick={() => zeige({ art: 'rezept', id: r.id })}><Pixel bild={warenbild(item(inhalte, r.ergebnis))} />{rezeptName(r.id, inhalte)}</button>)}</span>
   );
   return (
-    <Dialog titel={i.name} {...rahmen}>
+    <Dialog titel={i.name} bild={<Pixel bild={warenbild(i)} />} farbe={i.kategorie === 'versorgung' ? 'orange' : 'braun'} {...rahmen}>
       <div className="kennzahlen">
         <div><small>Auf Lager</small><strong>{zahl(da)}</strong></div>
-        <div><small>24 Std.</small><strong><Aenderung n={aenderung24h(s, zustand.minute, id)} /></strong></div>
+        <div><small>Pro Tag</small><strong><Aenderung n={proTag(s, inhalte, zustand.minute, id)} stellen={1} /></strong></div>
         <div><small>Gewicht</small><strong>{zahl(da * i.gewicht_kg, 1)} kg</strong></div>
       </div>
-      <Klappe titel="Woher und wohin?" offen><Bilanz steuerung={steuerung} zustand={zustand} waren={{ [id]: 1 }} fehlend={aenderung24h(s, zustand.minute, id)} /></Klappe>
+      <Klappe titel="Woher und wohin?" bild="bilanz" farbe="gruen" offen><Bilanz steuerung={steuerung} zustand={zustand} waren={{ [id]: 1 }} /></Klappe>
       {fuellt && <p>Ein Stück füllt <strong>{fuellt}</strong>.</p>}
       {verderb !== undefined && <p>Jeden Tag verderben {zahl(verderb * 100, 1)} %.</p>}
       {(quellen.length > 0 || herkunft.length > 0) && <h3>So bekommst du es</h3>}
@@ -133,7 +146,7 @@ export function ItemInfo({ steuerung, zustand, id, rahmen }: Props & { id: strin
       {nutzen.length > 0 && rezepte(nutzen)}
       {!fuellt && wozu.length === 0 && nutzen.length === 0 && <p className="leise">Hat im Moment noch keinen Nutzen. Das ändert sich in späteren Etappen.</p>}
       {da > 0 && (
-        <Klappe titel="Wegwerfen, um Platz zu schaffen">
+        <Klappe titel="Wegwerfen" bild="kiste" farbe="grau">
           <Stufenregler name="Menge" wert={weg} schritt={10} min={0} setze={(x) => setN(Math.min(x, da))} />
           <button className="breit" disabled={weg <= 0} onClick={() => { rahmen.schliessen(); steuerung.befehl((z) => wirfWeg(z, id, weg)); }}>Endgültig wegwerfen</button>
         </Klappe>

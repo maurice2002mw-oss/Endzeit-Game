@@ -67,7 +67,11 @@ export type Tageswerte = { erzeugt: Mengen; verbraucht: Mengen; verdorben: Menge
 export type Buch = Record<string, Mengen>;
 export type Bericht = Tageswerte & { tag: number; leute: number; vorrat: { nahrung: number; wasser: number } };
 
+/** Angenommener Zettel der Pinnwand */
+export type Angenommen = { zettel: string; person: string | null; seit: number };
+
 export type Siedlung = {
+  angenommen: Angenommen[];
   lager: Mengen;
   laschen: number;
   personen: Person[];
@@ -98,12 +102,13 @@ export function neueSiedlung(inhalte: Inhalte): Siedlung {
   return {
     lager: { ...start.vorrat },
     laschen: start.laschen,
-    personen: inhalte.startleute.map(({ herkunft: _, ...p }) => ({
+    personen: inhalte.startleute.map(({ herkunft: _h, frueher: _f, geschichte: _g, aussehen: _a, ...p }) => ({
       ...p, gesundheit: 100, nahrung: 100, wasser: 100, energie: 100, fest: null, schicht: inhalte.schichten[0]!.id, regel: null, gegessen: {}, gestern: {}, taetigkeit: 'frei', ausfallBis: null,
     })),
     bauplaetze,
     prioritaeten: Object.fromEntries(inhalte.taetigkeiten.map((t) => [t.id, t.prioritaet])),
     auftraege: [],
+    angenommen: [],
     naechsteNr: 1,
     regel: { essen: [...regeln.essen], trinken: [...regeln.trinken], grenzen: {}, rationNahrung: 1, rationWasser: 1 },
     automatik: true,
@@ -178,44 +183,21 @@ export const jahreszeitNr = (minute: number, { zeit }: Inhalte) =>
   Math.floor(minute / MINUTEN_PRO_TAG / zeit.tageProJahreszeit) % zeit.jahreszeiten.length;
 export const jahreszeitregeln = (minute: number, inhalte: Inhalte) => inhalte.regeln.jahreszeiten[jahreszeitNr(minute, inhalte)]!;
 
-export type Posten = { id: string; menge: number; fuellt: number; mengeAenderung: number; fuelltAenderung: number };
 export type Versorgung = {
-  posten: Posten[];
-  /** Füllwerte der letzten 24 Stunden. Kochen zählt als Gewinn, weil Gerichte mehr füllen als ihre Zutaten. */
-  gewinn: number;
-  verbrauch: number;
+  posten: { id: string; menge: number; fuellt: number }[];
   /** Summe der Füllwerte im Lager */
   vorrat: number;
   bedarfProTag: number;
   tage: number;
 };
 
-/** Heute plus der noch nicht vergangene Teil von gestern, also ungefähr die letzten 24 Stunden. */
-function letzte24h(s: Siedlung, minute: number, was: 'erzeugt' | 'verbraucht' | 'verdorben' | 'gegessen', id: string): number {
-  const rest = 1 - (minute % MINUTEN_PRO_TAG) / MINUTEN_PRO_TAG;
-  return (s.heute[was][id] ?? 0) + (s.berichte.at(-1)?.[was][id] ?? 0) * rest;
-}
-
-/** Wie sich der Bestand in ungefähr den letzten 24 Stunden geändert hat. */
-export const aenderung24h = (s: Siedlung, minute: number, id: string) =>
-  letzte24h(s, minute, 'erzeugt', id) - letzte24h(s, minute, 'verbraucht', id) - letzte24h(s, minute, 'verdorben', id);
-
-/** Vorrat an Essen oder Trinken und wie lange er bei leichter Belastung reicht. Zuwachs ist nicht eingerechnet. */
+/** Vorrat an Essen oder Trinken und wie lange er ohne Nachschub bei leichter Belastung reicht. */
 export function versorgung(s: Siedlung, inhalte: Inhalte, art: 'nahrung' | 'wasser', minute: number): Versorgung {
   const { regeln } = inhalte;
-  let weg = 0;
   const posten = (art === 'nahrung' ? s.regel.essen : s.regel.trinken)
-    .map((id): Posten => {
-      const fuellt = fuellwert(inhalte, id, art);
-      const plus = aenderung24h(s, minute, id);
-      const rest = 1 - (minute % MINUTEN_PRO_TAG) / MINUTEN_PRO_TAG;
-      const weggeworfen = -(s.heute.buch[id]?.['weggeworfen::'] ?? 0) - (s.berichte.at(-1)?.buch[id]?.['weggeworfen::'] ?? 0) * rest;
-      weg += (letzte24h(s, minute, 'gegessen', id) + letzte24h(s, minute, 'verdorben', id) + weggeworfen) * fuellt;
-      return { id, menge: menge(s, id), fuellt: menge(s, id) * fuellt, mengeAenderung: plus, fuelltAenderung: plus * fuellt };
-    });
+    .map((id) => ({ id, menge: menge(s, id), fuellt: menge(s, id) * fuellwert(inhalte, id, art) }));
   const vorrat = posten.reduce((n, p) => n + p.fuellt, 0);
   const jeTag = art === 'nahrung' ? regeln.bedarf.nahrungProTag : regeln.bedarf.wasserProTag * jahreszeitregeln(minute, inhalte).wasserbedarf;
   const bedarfProTag = s.personen.reduce((n, p) => n + (p.ausfallBis === null ? p.verbrauch * jeTag : 0), 0);
-  const gewinn = Math.max(0, posten.reduce((n, p) => n + p.fuelltAenderung, 0) + weg);
-  return { posten, gewinn, verbrauch: weg, vorrat, bedarfProTag, tage: bedarfProTag > 0 ? vorrat / bedarfProTag : Infinity };
+  return { posten, vorrat, bedarfProTag, tage: bedarfProTag > 0 ? vorrat / bedarfProTag : Infinity };
 }

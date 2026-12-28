@@ -10,7 +10,8 @@ import { Zeitraumwahl } from './Bilanz';
 import { Dialog, type Rahmen } from './Dialog';
 import { useInfo, Waren } from './Infos';
 import { Lager } from './Lager';
-import { Auftraege } from './Produktion';
+import { Auftraege } from './Betrieb';
+import { Pixel, taetigkeitsbild, warenbild } from './Pixel';
 import type { Steuerung } from './steuerung';
 import { bauhindernisText, hindernisText, mengenText, tageText, zahl } from './texte';
 
@@ -107,14 +108,15 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
 
   if (abriss) {
     return (
-      <Dialog titel={`${g.name} abreißen?`} schliessen={() => setAbriss(false)}>
+      <Dialog titel={`${g.name} abreißen?`} schliessen={() => setAbriss(false)} ganzZu={zu} abbrechen="Abbrechen">
         <p>Du bekommst zurück: {zurueck || 'nichts'}.</p>
         <button className="haupt" onClick={() => { zu(); steuerung.befehl((z, i) => befehl.reisseAb(z, i, platz)); }}>Abreißen</button>
       </Dialog>
     );
   }
   return (
-    <Dialog titel={b.stufe > 0 ? `${g.name}, Stufe ${b.stufe}` : `${g.name} (Baustelle)`} {...rahmen}>
+    <Dialog titel={b.stufe > 0 ? `${g.name}, Stufe ${b.stufe}` : `${g.name} (Baustelle)`} bild={<Pixel bild={taetigkeit ? taetigkeitsbild(taetigkeit.id) : 'haus'} />} farbe="braun" {...rahmen}>
+      <div className="hausbild"><Bauwerkbild art={b.art} stufe={b.stufe} imBau={b.bau !== null} wachstum={b.anbau ? b.anbau.fortschritt : null} /></div>
       {b.stufe > 0 && <p>{nutzen(b.art, b.stufe, inhalte)}</p>}
       {h && <p className={istProblem(h) ? 'fehler' : 'leise'}>{hindernisText(h, inhalte)}</p>}
 
@@ -123,14 +125,14 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
         <>
           <h3>Gerade hier</h3>
           <span className="waren">
-            {leute.map((p) => <button key={p.id} onClick={() => zeige({ art: 'person', id: p.id })}>{p.name}</button>)}
+            {leute.map((p) => <button key={p.id} onClick={() => zeige({ art: 'person', id: p.id })}><Pixel bild="person" />{p.name}</button>)}
             {leute.length === 0 && <span className="leise mitte">niemand</span>}
-            <button onClick={() => zeige({ art: 'taetigkeit', id: taetigkeit.id })}>Arbeit regeln</button>
+            <button onClick={() => zeige({ art: 'taetigkeit', id: taetigkeit.id })}><Pixel bild="regler" />Arbeit regeln</button>
           </span>
         </>
       )}
-      {hatRezepte && b.stufe > 0 && <Klappe titel="Aufträge" offen><Auftraege steuerung={steuerung} zustand={zustand} station={b.art} /></Klappe>}
-      {taetigkeit && b.stufe > 0 && <Klappe titel="Leistung"><Leistung steuerung={steuerung} zustand={zustand} platz={platz} /></Klappe>}
+      {hatRezepte && b.stufe > 0 && <Klappe titel="Aufträge" bild="zettel" farbe="orange" offen><Auftraege steuerung={steuerung} zustand={zustand} station={b.art} /></Klappe>}
+      {taetigkeit && b.stufe > 0 && <Klappe titel="Leistung" bild="bilanz" farbe="gruen" offen><Leistung steuerung={steuerung} zustand={zustand} platz={platz} /></Klappe>}
 
       {b.bau && (
         <div className="karte">
@@ -161,7 +163,7 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
           <small>Im Lager: {zahl(menge(s, 'wasser'))} l Trinkwasser, {zahl(menge(s, 'schmutzwasser'))} l Schmutzwasser. Trinkwasser geht vor, der Rest ist für Felder und Produktion.</small>
         </>
       )}
-      {gebaeudewert(inhalte, b.art, b.stufe, 'lager_kg') > 0 && <Klappe titel="Lager ansehen"><Lager steuerung={steuerung} zustand={zustand} /></Klappe>}
+      {gebaeudewert(inhalte, b.art, b.stufe, 'lager_kg') > 0 && <Klappe titel="Lager ansehen" bild="kiste" farbe="braun"><Lager steuerung={steuerung} zustand={zustand} /></Klappe>}
       {gebaeudewert(inhalte, b.art, b.stufe, 'betten') > 0 && <p>Betten in der Siedlung: {betten(s, inhalte)} für {s.personen.length} Leute.</p>}
 
       {!b.bau && ziel <= bau.maxStufe && (
@@ -182,14 +184,14 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
 /** Was dieses eine Gebäude geliefert und verbraucht hat. */
 function Leistung({ steuerung, zustand, platz }: Props & { platz: number }) {
   const zeige = useInfo();
-  const [zeitraum, setZeitraum] = useState<Zeitraum>('tag');
-  const liste = Object.entries(platzbilanz(zustand.siedlung, zustand.minute, platz, zeitraum)).filter(([, n]) => Math.abs(n) >= 0.05).sort((x, y) => y[1] - x[1]);
+  const [zeitraum, setZeitraum] = useState<Zeitraum>('jetzt');
+  const liste = Object.entries(platzbilanz(zustand.siedlung, steuerung.inhalte, zustand.minute, platz, zeitraum)).filter(([, n]) => Math.abs(n) >= 0.05).sort((x, y) => y[1] - x[1]);
   return (
     <>
       <Zeitraumwahl wert={zeitraum} waehle={setZeitraum} />
       {liste.length === 0 && <p className="leise">In dieser Zeit wurde hier nichts bewegt.</p>}
       <ul className="lager">
-        {liste.map(([id, n]) => <li key={id}><button onClick={() => zeige({ art: 'item', id })}><span className="verweis">{item(steuerung.inhalte, id).name}</span><strong><Aenderung n={n} stellen={1} /></strong></button></li>)}
+        {liste.map(([id, n]) => <li key={id}><button onClick={() => zeige({ art: 'item', id })}><span className="mitbild"><Pixel bild={warenbild(item(steuerung.inhalte, id))} /><span className="verweis">{item(steuerung.inhalte, id).name}</span></span><strong><Aenderung n={n} stellen={1} /></strong></button></li>)}
       </ul>
     </>
   );

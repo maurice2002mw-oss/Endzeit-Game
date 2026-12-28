@@ -3,7 +3,8 @@ import { auftragHindernis, freiePlaetze, gebaeudeHindernis } from '../src/engine
 import * as befehl from '../src/engine/befehle';
 import { MINUTEN_PRO_TAG } from '../src/engine/kalender';
 import { bewegungen, platzbilanz, rezeptMenge } from '../src/engine/buch';
-import { betten, fuellwert, gewicht, kapazitaet, versorgung, type Mengen, type Siedlung } from '../src/engine/siedlung';
+import { betten, gewicht, kapazitaet, versorgung, type Mengen, type Siedlung } from '../src/engine/siedlung';
+import { arbeitsbilanz, prognose, proTag, tagesbilanz } from '../src/engine/prognose';
 import { pinnwand } from '../src/engine/pinnwand';
 import { gleicheAb, neuesSpiel, rueckeVor, type Zustand } from '../src/engine/spiel';
 import { inhalte } from './hilfe';
@@ -199,17 +200,6 @@ it('Mengen bleiben immer gültig und das Lager nie übervoll', () => {
   expect(gleicheAb(z, inhalte)).toEqual(z);
 });
 
-it('Gewinn und Verbrauch ergeben zusammen die Änderung des Bestands', () => {
-  let z = tage(gutGeplant(neu()), 5);
-  z = laufe(z, 6 * MINUTEN_PRO_TAG, () => 1440);
-  const davor = versorgung(z.siedlung, inhalte, 'nahrung', z.minute).vorrat;
-  // Kurz vor Mitternacht: "letzte 24 Stunden" ist dann fast genau der heutige Tag.
-  const danach = laufe(z, 7 * MINUTEN_PRO_TAG - 1, () => 1440);
-  const v = versorgung(danach.siedlung, inhalte, 'nahrung', danach.minute);
-  expect(v.verbrauch).toBeGreaterThan(30);
-  expect(v.gewinn).toBeGreaterThan(0);
-  expect(Math.abs(v.gewinn - v.verbrauch - (v.vorrat - davor))).toBeLessThan(1);
-});
 
 describe('Schichten, Regeln und Pinnwand', () => {
   const um = (z: Zustand, stunde: number) => rueckeVor(z, inhalte, stunde * 60).zustand.siedlung.personen;
@@ -285,14 +275,48 @@ describe('Kassenbuch', () => {
     expect(koche.teile[0]!.quelle).toEqual({ art: 'rezept', id: 'eintopf', platz: 3 });
     const gegessen = g.find((x) => x.art === 'person')!;
     expect(-gegessen.n).toBeCloseTo(z.siedlung.berichte.at(-1)!.gegessen.gericht!, 6);
-    expect(platzbilanz(z.siedlung, z.minute, 3, 'gestern').gericht).toBeCloseTo(koche.n, 6);
+    expect(platzbilanz(z.siedlung, inhalte, z.minute, 3, 'gestern').gericht).toBeCloseTo(koche.n, 6);
     expect(rezeptMenge(z.siedlung, inhalte, z.minute, 'eintopf', 'gestern')).toBeCloseTo(koche.n, 6);
   });
-  it('Gewinn und Verbrauch der Nahrung passen zu den Einzelposten', () => {
-    const z = laufe(tage(gutGeplant(neu()), 12), 13 * MINUTEN_PRO_TAG - 1, () => 1440);
-    const v = versorgung(z.siedlung, inhalte, 'nahrung', z.minute);
-    const werte = Object.fromEntries(v.posten.map((p) => [p.id, fuellwert(inhalte, p.id, 'nahrung')]));
-    const summe = bewegungen(z.siedlung, inhalte, z.minute, werte, 'tag').reduce((n, g) => n + g.n, 0);
-    expect(summe).toBeCloseTo(v.gewinn - v.verbrauch, 4);
+});
+
+describe('Vorschau pro Tag', () => {
+  const z = tage(gutGeplant(neu()), 12);
+  it('trifft genau ein, wenn der Spieler nichts ändert', () => {
+    const morgen = tage(z, 1).siedlung;
+    for (const id of ['gericht', 'verarbeitete_nahrung', 'wasser', 'schmutzwasser', 'holz', 'stein']) {
+      expect(proTag(z.siedlung, inhalte, z.minute, id), id).toBeCloseTo((morgen.lager[id] ?? 0) - (z.siedlung.lager[id] ?? 0), 6);
+    }
   });
+  it('ändert den Zustand nicht und verteilt die Ernte auf die Wachstumstage', () => {
+    const vorher = structuredClone(z.siedlung);
+    const { buch } = prognose({ ...z.siedlung }, inhalte, z.minute);
+    expect(z.siedlung).toEqual(vorher);
+    const ernte = Object.entries(buch.nahrung!).filter(([q]) => q.startsWith('ernte:'));
+    expect(ernte).toHaveLength(1);
+    expect(ernte[0]![1]).toBeGreaterThan(20);
+    expect(ernte[0]![1]).toBeLessThan(200);
+  });
+  it('Gewinn und Verbrauch passen zu den einzelnen Waren', () => {
+    const { waren, gewinn, verbrauch } = tagesbilanz(z.siedlung, inhalte, 'nahrung', z.minute);
+    const summe = Object.entries(waren).reduce((n, [id, w]) => n + w * proTag(z.siedlung, inhalte, z.minute, id), 0);
+    expect(gewinn - verbrauch).toBeCloseTo(summe, 6);
+    expect(verbrauch).toBeGreaterThan(40);
+  });
+  it('kennt den Arbeitsplan und den Ertrag je Tätigkeit', () => {
+    const { plan } = prognose(z.siedlung, inhalte, z.minute);
+    expect(plan.mira![9]).toBe('kueche');
+    expect(plan.mira![2]).toBe('schlaf');
+    const kueche = inhalte.taetigkeiten.find((t) => t.id === 'kueche')!;
+    expect(arbeitsbilanz(z.siedlung, inhalte, z.minute, kueche).gericht).toBeGreaterThan(0);
+  });
+});
+
+it('Zettel gelten erst als erledigt, wenn sie angenommen wurden', () => {
+  let z = befehl.nimmAn(neu(), inhalte, 'kueche_fehlt', null);
+  expect(() => befehl.nimmAn(z, inhalte, 'winter', null)).toThrow();
+  expect(befehl.legeAb(z, 'kueche_fehlt', null).siedlung.angenommen).toEqual([]);
+  z = tage(gutGeplant(z), 1);
+  expect(z.siedlung.angenommen).toEqual([]);
+  expect(z.meldungen.filter((m) => m.art === 'zettel_erledigt').map((m) => m.id)).toEqual(['kueche_fehlt']);
 });

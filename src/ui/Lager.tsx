@@ -1,8 +1,10 @@
 import { lagerstand } from '../engine/arbeit';
-import { aenderung24h, menge } from '../engine/siedlung';
+import { menge } from '../engine/siedlung';
+import { proTag } from '../engine/prognose';
 import type { Zustand } from '../engine/spiel';
 import { Aenderung, Balken, Klappe } from './Bausteine';
 import { InfoKnopf, useInfo } from './Infos';
+import { kategoriebild, Pixel, warenbild } from './Pixel';
 import type { Steuerung } from './steuerung';
 import { vorrat, zahl } from './texte';
 
@@ -25,14 +27,18 @@ export function Lager({ steuerung, zustand }: { steuerung: Steuerung; zustand: Z
       {[...new Set(da.map((i) => i.kategorie))].map((g) => {
         const waren = da.filter((i) => i.kategorie === g);
         return (
-          <Klappe key={g} titel={`${KATEGORIEN[g] ?? g.charAt(0).toUpperCase() + g.slice(1)} (${waren.length})`} offen={g === 'versorgung'}>
-            <ul className="lager">
-              {waren.map((i) => <li key={i.id}><button onClick={() => zeige({ art: 'item', id: i.id })}><span>{i.name}</span><span className="wert"><Aenderung n={aenderung24h(s, zustand.minute, i.id)} /><strong>{vorrat(menge(s, i.id))}</strong></span></button></li>)}
-            </ul>
+          <Klappe key={g} titel={`${KATEGORIEN[g] ?? g.charAt(0).toUpperCase() + g.slice(1)} (${waren.length})`} bild={kategoriebild(g)} farbe={g === 'versorgung' ? 'orange' : 'braun'} offen={g === 'versorgung'}>
+            <div className="kacheln">
+              {waren.map((i) => (
+                <button key={i.id} className="kachel" onClick={() => zeige({ art: 'item', id: i.id })}>
+                  <Pixel bild={warenbild(i)} /><span>{i.name}<strong>{vorrat(menge(s, i.id))} <Aenderung n={proTag(s, inhalte, zustand.minute, i.id)} /></strong></span>
+                </button>
+              ))}
+            </div>
           </Klappe>
         );
       })}
-      <ul className="lager"><li><button onClick={() => zeige({ art: 'text', id: 'laschen', stand: `${zahl(s.laschen)} Laschen` })}><span>Laschen in der Kasse</span><strong>{zahl(s.laschen)}</strong></button></li></ul>
+      <ul className="lager"><li><button onClick={() => zeige({ art: 'text', id: 'laschen', stand: `${zahl(s.laschen)} Laschen` })}><span className="mitbild"><Pixel bild="lasche" />Laschen in der Kasse</span><strong>{zahl(s.laschen)}</strong></button></li></ul>
     </>
   );
 }

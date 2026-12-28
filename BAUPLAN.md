@@ -30,6 +30,9 @@ Lesen: 08, 09
 
 **Fertig, wenn:** Anführer und ein Trupp können gleichzeitig unterwegs sein, Ereignisse unterbrechen richtig.
 
+### Optik-Runde: Basis und Karte
+Nach Etappe 3, Vorgaben in `docs/03` unter „Darstellung“.
+
 ### Etappe 4: Grundrisse und Orte
 Lesen: 04, 07
 - Grundrisse der 5 Ortstypen, Looten Raum für Raum

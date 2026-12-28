@@ -6,7 +6,7 @@ import { Fenster } from './Fenster';
 import { Kopfzeile } from './Kopfzeile';
 import { Leute } from './Leute';
 import { Mehr } from './Mehr';
-import { Produktion } from './Produktion';
+import { Betrieb } from './Betrieb';
 import { alsStil, Szene } from './Szene';
 import type { Steuerung } from './steuerung';
 import { stimmung } from './stimmung';
@@ -16,7 +16,7 @@ const BEREICHE = [
   { id: 'basis', name: 'Basis', leer: '' },
   { id: 'karte', name: 'Karte', leer: 'Hier erkundest du später die Umgebung.' },
   { id: 'leute', name: 'Leute', leer: '' },
-  { id: 'produktion', name: 'Produktion', leer: '' },
+  { id: 'betrieb', name: 'Betrieb', leer: '' },
   { id: 'mehr', name: 'Mehr', leer: '' },
 ] as const;
 
@@ -69,7 +69,7 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
           <div className="tafel">
             <h1>{bereich.name}</h1>
             {bereich.id === 'leute' && <Leute steuerung={steuerung} zustand={zustand} gehe={setBereich} />}
-            {bereich.id === 'produktion' && <Produktion steuerung={steuerung} zustand={zustand} />}
+            {bereich.id === 'betrieb' && <Betrieb steuerung={steuerung} zustand={zustand} />}
             {bereich.id === 'mehr' && <Mehr steuerung={steuerung} zustand={zustand} />}
             {bereich.leer && <p className="leer">{bereich.leer}</p>}
           </div>

@@ -88,12 +88,14 @@ export const tabellen = {
   schichten: z.strictObject({ id: text, name: text, arbeit: uhrzeiten, schlaf: uhrzeiten }),
   /** `bedingung` ist einer der festen Bausteine aus engine/pinnwand.ts, mit `:` und Angaben. */
   pinnwand: z.strictObject({
-    id: text, art: z.enum(['aufgabe', 'wunsch']), bedingung: text, titel: text, text, bereich: z.enum(['basis', 'leute', 'produktion', 'mehr']),
+    id: text, art: z.enum(['aufgabe', 'wunsch']), bedingung: text, titel: text, text, bereich: z.enum(['basis', 'leute', 'betrieb', 'mehr']),
   }),
   infos: z.strictObject({ id: text, name: text, text }),
   startleute: z.strictObject({
     id: text, name: text, alter: ganz, anfuehrer: z.enum(['ja', 'nein']).transform((s) => s === 'ja'),
     verbrauch: nichtNegativ, faehigkeiten: mengen,
+    /** Steckbrief, `aussehen` siehe ui/Pixel.tsx */
+    frueher: text, geschichte: text, aussehen: mengen,
   }),
   forschung: z.strictObject({
     id: text, name: text, zweig: text, gebiet: ganz, punkte: ganz, voraussetzungen: liste, wirkung: text,

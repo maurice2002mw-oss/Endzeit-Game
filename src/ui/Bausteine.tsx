@@ -1,10 +1,14 @@
 import { useState, type ReactNode } from 'react';
+import { Pixel, type Bildname } from './Pixel';
 import { aenderung } from './texte';
 
-export function Balken({ wert, warn = false, name }: { wert: number; warn?: boolean; name?: string }) {
+/** Farbfamilien der Abschnitte, siehe stil.css */
+export type Farbe = 'rot' | 'orange' | 'gelb' | 'gruen' | 'blau' | 'lila' | 'braun' | 'grau';
+
+export function Balken({ wert, warn = false, name, farbe }: { wert: number; warn?: boolean; name?: string; farbe?: Farbe }) {
   const prozent = Math.round(Math.min(1, Math.max(0, wert)) * 100);
   return (
-    <span className={warn ? 'balken warn' : 'balken'} role="meter" aria-label={name} aria-valuenow={prozent} aria-valuemin={0} aria-valuemax={100}>
+    <span className={`balken${warn ? ' warn' : ''}${farbe ? ` farbe-${farbe}` : ''}`} role="meter" aria-label={name} aria-valuenow={prozent} aria-valuemin={0} aria-valuemax={100}>
       <i style={{ width: `${prozent}%` }} />
     </span>
   );
@@ -53,11 +57,11 @@ export function Reiter<T extends string>({ name, wert, werte, waehle }: { name: 
 }
 
 /** Abschnitt, der sich auf- und zuklappen lässt. */
-export function Klappe({ titel, offen = false, children }: { titel: string; offen?: boolean; children: ReactNode }) {
+export function Klappe({ titel, bild, farbe, offen = false, children }: { titel: string; bild?: Bildname; farbe?: Farbe; offen?: boolean; children: ReactNode }) {
   const [auf, setAuf] = useState(offen);
   return (
-    <div className="klappe">
-      <button className="klappe-kopf" aria-expanded={auf} onClick={() => setAuf(!auf)}><span>{titel}</span><i>›</i></button>
+    <div className={farbe ? `klappe farbe-${farbe}` : 'klappe'}>
+      <button className="klappe-kopf" aria-expanded={auf} onClick={() => setAuf(!auf)}>{bild && <Pixel bild={bild} />}<span>{titel}</span><i>›</i></button>
       {auf && <div className="klappe-inhalt">{children}</div>}
     </div>
   );
@@ -66,4 +70,14 @@ export function Klappe({ titel, offen = false, children }: { titel: string; offe
 export function Aenderung({ n, einheit = '', stellen = 0 }: { n: number; einheit?: string; stellen?: number }) {
   const text = aenderung(n, stellen);
   return <span className={text.startsWith('+') ? 'plus' : text.startsWith('−') ? 'minus' : 'null'}>{text}{einheit}</span>;
+}
+
+/** Fester Abschnitt mit Bild und Farbe. */
+export function Abschnitt({ titel, bild, farbe, rechts, children }: { titel: string; bild: Bildname; farbe: Farbe; rechts?: ReactNode; children: ReactNode }) {
+  return (
+    <section className={`abschnitt farbe-${farbe}`}>
+      <div className="abschnitt-kopf"><Pixel bild={bild} /><h3>{titel}</h3>{rechts}</div>
+      {children}
+    </section>
+  );
 }

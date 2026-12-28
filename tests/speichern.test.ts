@@ -46,11 +46,15 @@ describe('Spielstand', () => {
     expect(neu.regel.trinken).toEqual(regel.trinken);
     expect(neu.lager).toEqual(s.lager);
   });
+  it('lädt einen Stand aus Version 3 ohne angenommene Zettel', () => {
+    const { angenommen: _, ...s } = zustand.siedlung;
+    expect(entpacke({ ...stand, version: 3, zustand: { ...zustand, siedlung: s } }).zustand).toEqual({ ...zustand, siedlung: { ...s, angenommen: [] } });
+  });
   it('wandelt alte Versionen schrittweise um', () => {
     const { zustand: z, ...rest } = stand;
     const alt = { ...rest, version: 0, alterName: z };
     expect(() => entpacke(alt)).toThrow('zu alt');
-    const schritte = { 0: ({ alterName, ...r }: Record<string, unknown>) => ({ ...r, zustand: alterName }), 1: (r: Record<string, unknown>) => r, 2: (r: Record<string, unknown>) => r };
+    const schritte = { 0: ({ alterName, ...r }: Record<string, unknown>) => ({ ...r, zustand: alterName }), 1: (r: Record<string, unknown>) => r, 2: (r: Record<string, unknown>) => r, 3: (r: Record<string, unknown>) => r };
     expect(entpacke(alt, schritte)).toEqual(stand);
   });
 });

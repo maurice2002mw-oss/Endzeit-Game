@@ -8,7 +8,7 @@ hoechstens;Höchstzahl;So viele Leute arbeiten hier höchstens gleichzeitig. Nü
 schicht;Schichten;Jede Schicht hat 8 Arbeitsstunden. Mit verschiedenen Schichten ist zum Beispiel die Küche länger besetzt. Nachts geht Arbeit im Freien langsamer.
 feste_aufgabe;Feste Aufgabe;Diese Person macht in ihrer Schicht immer diese Arbeit. Gibt es dort nichts zu tun, hilft sie woanders, solange die automatische Verteilung an ist.
 essensregeln;Essensregeln;Gegessen wird von oben nach unten. Die Höchstmenge gilt je Person und Tag. Eine Ration unter 100 % spart Vorräte, macht auf Dauer aber hungrig und kostet Gesundheit.
-pinnwand;Pinnwand;Aufgaben und Wünsche entstehen aus der aktuellen Lage. Ist die Ursache behoben, verschwindet der Zettel von selbst.
+pinnwand;Pinnwand;Aufgaben und Wünsche entstehen aus der aktuellen Lage. Nimm an, worum du dich kümmern willst. Ist die Ursache behoben, gilt ein angenommener Zettel als erledigt und du bekommst eine Meldung. Nicht angenommene verschwinden still.
 lager;Lager;Alles hat ein Gewicht. Ist das Lager voll, bleibt die Ernte auf dem Feld und die Produktion steht. Beim Sammeln bleibt ein Teil frei, damit Wasser und Ernte Platz finden.
 laschen;Laschen;Dosenlaschen sind die Währung aller Fraktionen. Handeln kannst du damit später.
 tempo;Arbeitstempo;100 % ist das Tempo ohne Übung. Die wichtigste Fähigkeit bringt 4 % je Stufe, jede weitere passende 2 %. Müde und schwache Leute sind langsamer.

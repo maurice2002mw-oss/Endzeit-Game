@@ -189,6 +189,31 @@ function verteile(s: Siedlung, inhalte: Inhalte, minute: number): void {
   }
 }
 
+/** Verteilt die Leute einer Station auf ihre Gebäude. Prüft jedes erst, wenn das vorige gearbeitet hat. */
+function* teams(t: Taetigkeit, leute: Person[], s: Siedlung, inhalte: Inhalte, minute: number) {
+  const plaetze = gebaeude(inhalte, t.gebaeude!).arbeitsplaetze;
+  let ab = 0;
+  for (const [platz, b] of s.bauplaetze.entries()) {
+    if (!b || b.art !== t.gebaeude || !istFertig(b) || gebaeudeHindernis(b, s, inhalte, minute)) continue;
+    yield { b, platz, team: leute.slice(ab, ab + plaetze) };
+    ab += plaetze;
+  }
+}
+
+/** Wer gerade in welchem Gebäude arbeitet: Bauplatz → Leute. */
+export function belegung(t: Taetigkeit, s: Siedlung, inhalte: Inhalte, minute: number): Map<number, Person[]> {
+  const leute = s.personen.filter((p) => p.taetigkeit === t.id);
+  const orte = new Map<number, Person[]>();
+  if (!t.gebaeude || leute.length === 0) return orte;
+  for (const { platz, team } of teams(t, leute, s, inhalte, minute)) if (team.length > 0) orte.set(platz, team);
+  // Wer sein Stück gerade beendet hat, steht bis zum nächsten Schritt noch an der ersten Station.
+  const versorgt = new Set([...orte.values()].flat());
+  const uebrig = leute.filter((p) => !versorgt.has(p));
+  const erste = s.bauplaetze.findIndex((b) => b?.art === t.gebaeude && istFertig(b));
+  if (uebrig.length > 0 && erste >= 0) orte.set(erste, [...(orte.get(erste) ?? []), ...uebrig]);
+  return orte;
+}
+
 function arbeite(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number, melde: Melde): void {
   const dunkel = datum(minute, inhalte.zeit).nacht ? inhalte.regeln.tempoNachtsDraussen : 1;
   const tempo = (p: Person, t: Taetigkeit) => arbeitstempo(p, t, inhalte) * (t.draussen ? dunkel : 1);
@@ -202,9 +227,7 @@ function arbeite(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number,
       lagereSoWeitPlatz(s, inhalte, id, n, quelle('sammeln', t.id), sammelplatz(s, inhalte));
     } else {
       const plaetze = gebaeude(inhalte, t.gebaeude!).arbeitsplaetze;
-      for (const b of s.bauplaetze) {
-        if (!b || b.art !== t.gebaeude || !istFertig(b) || gebaeudeHindernis(b, s, inhalte, minute)) continue;
-        const team = leute.splice(0, plaetze);
+      for (const { b, team } of teams(t, leute, s, inhalte, minute)) {
         const kraft = team.reduce((n, p) => n + tempo(p, t), 0) * stunden * (b.bau ? inhalte.regeln.bau.tempoImAusbau : 1);
         if (kraft > 0) stationsarbeit(b, s, inhalte, minute, kraft, plaetze, melde);
       }
