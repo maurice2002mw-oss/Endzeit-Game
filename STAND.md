@@ -82,6 +82,7 @@
 - Items ohne Quelle sind nur ein Hinweis, bis Anbau und Fundorte umgesetzt sind
 
 ## Entscheidungen des Auftraggebers
+- Pixelgrafik gilt für das ganze Spiel, nicht nur für die Basis. Noch nicht umgestellt: Hintergrund, Gebäudebilder, Navigation, Rahmen und Knöpfe, Schrift, App-Symbol.
 - Das Projekt wird öffentlich, Veröffentlichung über GitHub Pages.
 - Die Zeit steht, wenn die App geschlossen oder verlassen wird.
 - Die Optik passt sich Tages- und Jahreszeit an, das Tempo ist ein ausfahrendes Menü.
