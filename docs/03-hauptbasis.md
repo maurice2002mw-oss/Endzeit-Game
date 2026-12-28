@@ -17,7 +17,32 @@ Ansicht von oben auf alle Gebäude, **feste Bauplätze**, kein Inneres. Beim Bet
 - Feste Bauplätze, verteilt über das **ganze Gelände**, dazwischen Wege, Deko und andere „unproduktive“ Bauten. Diese lassen sich kaufen und verbessern.
 - Man sieht einer Station an, ob sie in Betrieb ist, z. B. an Rauch oder Licht. Sichtbare Arbeiter sind dafür nicht nötig.
 - Freie Einwohner laufen einfach herum. Transporte und Erkundungen sind später auf der Karte zu sehen.
-- Umgesetzt bis auf Deko zum Kaufen und Verbessern (nach Paket B). Der Lageplan steht je Gebiet in `gebiet.json` unter `gelaende`.
+- Umgesetzt bis auf Bereiche und Verschönern (nach Paket B). Der Lageplan steht je Gebiet in `gebiet.json` unter `gelaende`.
+
+### Bereiche (bestätigt, Zuordnung [V])
+Nicht jedes Gebäude darf auf jeden Bauplatz. Jeder Platz gehört zu einem Bereich, beim Antippen erscheint nur, was dort passt.
+
+| Bereich | Gebäude |
+|---|---|
+| Wohnen | Unterkunft, Küche, Krankenstation, Schule, Gemeinschaftshaus |
+| Versorgung | Felder, Stall, Brunnen, Lager, Strom |
+| Handwerk | Werkstatt, Sägewerk, Schmelze und Ähnliches |
+| Tor und Straße | Handelsstation, Fahrzeughalle, Wachturm, Kaserne |
+| Freie Plätze | alles |
+
+- Hauptgebäude und Brunnen haben einen festen Platz.
+- Die Bereiche stehen je Gebiet im Lageplan. In alten Spielständen bleibt alles stehen, wo es ist.
+
+### Verschönern (bestätigt, Zahlen [V])
+Die Basis lässt sich Stück für Stück auf Vordermann bringen. Man tippt an, was man verbessern will. Es kostet Material und Arbeitszeit, das Ergebnis bleibt sichtbar.
+
+- **Ruinen:** aufräumen, sichern, wieder aufbauen. Es gibt zwei Arten:
+  - **Zierruinen:** Der Spieler wählt am Ende, was daraus wird, z. B. Kapelle, Museum oder Blumenhaus. Nutzen nur Moral.
+  - **Ruinen mit Bestimmung:** Sie ergeben ein festes Gebäude, z. B. eine Krankenstation, oder ein **einzigartiges**, das man sonst nicht bauen kann. Sie brauchen keinen Bauplatz und kommen vor allem in eingenommenen Basen vor. Was daraus wird, steht im Inhalt des Gebiets.
+- **Straße:** Wrack wegräumen, Risse flicken, pflastern, Laternen
+- **Wege:** Trampelpfad, Kies, Pflaster
+- **Feuerstelle, Zaun, kleine Deko:** Bänke, Überdachung, Beete, Bäume, Lichterketten, Statue
+- **Nutzen:** etwas Moral mit Obergrenze, Feste werden etwas besser. Zum Überleben ist nichts davon nötig.
 
 ## 3.2 Gebäude
 26 Gebäude mit Bauplatz, siehe `gebaeude.csv` (in `src/content/`). Mit den Speziallagern (3.3) werden es in Etappe 8 insgesamt 29. Von Unterkünften und Feldern braucht man mehrere. Nicht alles passt in die Basis, der Rest gehört in eingenommene Orte. Das ist Absicht.
