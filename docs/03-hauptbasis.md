@@ -17,7 +17,7 @@ Ansicht von oben auf alle Gebäude, **feste Bauplätze**, kein Inneres. Beim Bet
 - Feste Bauplätze, verteilt über das **ganze Gelände**, dazwischen Wege, Deko und andere „unproduktive“ Bauten. Diese lassen sich kaufen und verbessern.
 - Man sieht einer Station an, ob sie in Betrieb ist, z. B. an Rauch oder Licht. Sichtbare Arbeiter sind dafür nicht nötig.
 - Freie Einwohner laufen einfach herum. Transporte und Erkundungen sind später auf der Karte zu sehen.
-- Umsetzung in einer eigenen Optik-Runde nach Etappe 3, zusammen mit der Karte.
+- Umgesetzt bis auf Deko zum Kaufen und Verbessern (nach Paket B). Der Lageplan steht je Gebiet in `gebiet.json` unter `gelaende`.
 
 ## 3.2 Gebäude
 26 Gebäude mit Bauplatz, siehe `gebaeude.csv` (in `src/content/`). Mit den Speziallagern (3.3) werden es in Etappe 8 insgesamt 29. Von Unterkünften und Feldern braucht man mehrere. Nicht alles passt in die Basis, der Rest gehört in eingenommene Orte. Das ist Absicht.

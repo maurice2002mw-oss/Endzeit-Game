@@ -4,6 +4,7 @@ import { bericht, inhalte } from '../content';
 import { App } from './App';
 import { Steuerung } from './steuerung';
 import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/jersey-10/latin-400.css';
 import './stil.css';
 
 const wurzel = createRoot(document.getElementById('app')!);

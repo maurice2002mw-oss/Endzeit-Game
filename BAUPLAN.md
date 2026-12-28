@@ -30,8 +30,8 @@ Lesen: 08, 09
 
 **Fertig, wenn:** Anführer und ein Trupp können gleichzeitig unterwegs sein, Ereignisse unterbrechen richtig.
 
-### Optik-Runde: Basis und Karte
-Nach Etappe 3, Vorgaben in `docs/03` unter „Darstellung“.
+### Pixeloptik
+Vorgezogen und umgesetzt: Basis von oben, Bedienung, Hintergrund, Schrift. Die Karte entsteht in Etappe 3 gleich im selben Stil. Deko zum Kaufen und Verbessern folgt nach Paket B. Jede Etappe zeichnet ihre neuen Gebäude in `src/ui/bauten.ts`.
 
 ### Etappe 4: Grundrisse und Orte
 Lesen: 04, 07

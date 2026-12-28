@@ -52,7 +52,16 @@
 - Fehlende Vorprodukte automatisch mitbestellen: Etappe 8
 - Balancing: Ein Feld ernährt 5 Leute sehr reichlich. Nach dem Spieltest prüfen.
 
-## Überarbeitung der Menüs (nach Paket A) – fertig, noch nicht online
+## Pixeloptik – fertig, noch nicht online
+- Basis senkrecht von oben (`Basis.tsx`, `karte.ts`, `bauten.ts`): Gelände mit Zaun, Wegen, Feuerstelle, Straße und Ruinen, Tageslicht, Jahreszeiten, Lichter bei Nacht
+- Betrieb sichtbar: Rauch, Funken, Wasser, Leute auf Feld und Baustelle. Freie Leute laufen über die Wege (`figuren.ts`, `wege.ts`) und lassen sich antippen.
+- Lageplan je Gebiet in `gebiet.json`, geprüft für alle 24 Bauplätze. Ohne eigenen Plan gilt der des ersten Gebiets.
+- Hintergrundlandschaft (`Szene.tsx`), Symbole, Rahmen, Knöpfe und App-Symbol in Pixeln
+- Neue Abhängigkeit `@fontsource/jersey-10`: freie Pixelschrift für Überschriften, Knöpfe und große Zahlen, offline dabei. Kleine Texte bleiben zur Lesbarkeit in normaler Schrift.
+- Bewegungen sind reine Zierde und stehen mit der Uhr. Gezeichnet wird etwa 12-mal je Sekunde, das spart Akku.
+- Offen: Deko zum Kaufen und Verbessern (nach Paket B), eigene Bilder für spätere Gebäude (bis dahin allgemeines Haus)
+
+## Überarbeitung der Menüs (nach Paket A) – fertig und online
 - Fensterkopf mit Pfeil (zurück) und X (alles schließen)
 - Änderungen gelten „pro Tag“: Die Logik rechnet einen Tag mit den echten Regeln voraus (`src/engine/prognose.ts`). Ernten zählen anteilig, die nächste Ernte steht dabei.
 - Steckbriefe mit Porträt und Geschichte (Daten in `startleute.csv`), alle Fähigkeiten in der Einwohnerliste
@@ -70,7 +79,7 @@
 - Uhr, Kalender, Geschwindigkeiten, Vorspulen (bis Ereignis oder Tage), Warteschlange, wiederholbarer Zufall
 - 3 Speicherplätze, ein automatischer Platz, Sichern und Laden als Datei, Versionsnummer mit Umwandlungsschritten
 - Kopfzeile, fünf Bereiche, installierbar, offline spielbar
-- Neue Optik: Ruinenlandschaft als Hintergrund, Licht und Farben folgen Tages- und Jahreszeit (`src/ui/stimmung.ts`, `Szene.tsx`)
+- Licht und Farben folgen Tages- und Jahreszeit (`src/ui/stimmung.ts`)
 - Tempoauswahl fährt beim Antippen zur Seite aus
 
 **„Fertig, wenn“**
@@ -82,7 +91,7 @@
 - Items ohne Quelle sind nur ein Hinweis, bis Anbau und Fundorte umgesetzt sind
 
 ## Entscheidungen des Auftraggebers
-- Pixelgrafik gilt für das ganze Spiel, nicht nur für die Basis. Noch nicht umgestellt: Hintergrund, Gebäudebilder, Navigation, Rahmen und Knöpfe, Schrift, App-Symbol.
+- Pixelgrafik gilt für das ganze Spiel, nicht nur für die Basis.
 - Das Projekt wird öffentlich, Veröffentlichung über GitHub Pages.
 - Die Zeit steht, wenn die App geschlossen oder verlassen wird.
 - Die Optik passt sich Tages- und Jahreszeit an, das Tempo ist ein ausfahrendes Menü.

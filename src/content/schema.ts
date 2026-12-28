@@ -195,7 +195,13 @@ export const startSchema = z.strictObject({
 });
 export type Startzustand = z.output<typeof startSchema>;
 
-export const gebietSchema = z.strictObject({ nr: z.number().int().positive(), name: z.string().min(1) });
+const mass = z.number().int().nonnegative();
+const punkt = z.tuple([mass, mass]);
+/** Lageplan der Basis in Bildpunkten, 160 breit. `plaetze` sind die Mitten der Bauplätze, `hauptwege` senkrechte Wege. */
+export const gelaendeSchema = z.strictObject({ hauptwege: z.array(mass).min(1), feuerstelle: punkt, plaetze: z.array(punkt).min(1) });
+export type Gelaende = z.output<typeof gelaendeSchema>;
+/** Ohne eigenes `gelaende` gilt der Lageplan des ersten Gebiets. */
+export const gebietSchema = z.strictObject({ nr: z.number().int().positive(), name: z.string().min(1), gelaende: gelaendeSchema.optional() });
 export type Gebiet = z.output<typeof gebietSchema> & { ordner: string };
 
 export type Inhalte = { [T in Tabelle]: Eintrag<T>[] } & { zeit: Zeitregeln; regeln: Regeln; start: Startzustand; gebiete: Gebiet[] };

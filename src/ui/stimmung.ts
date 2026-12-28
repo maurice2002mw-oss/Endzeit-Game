@@ -33,6 +33,8 @@ const UEBERGANG_TAGE = 4;
 
 export type Stimmung = {
   farben: Record<Farbe, string>;
+  /** Dieselben Farben ohne Nacht und Dämmerung, ändern sich höchstens einmal am Tag */
+  tag: Record<Farbe, string>;
   /** 0 = tiefe Nacht, 1 = heller Tag */
   helligkeit: number;
   schnee: number;
@@ -46,7 +48,7 @@ const begrenze = (n: number) => Math.min(1, Math.max(0, n));
 const weich = (n: number) => { const x = begrenze(n); return x * x * (3 - 2 * x); };
 const zwischen = (a: number, b: number, anteil: number) => a + (b - a) * anteil;
 
-function mische(a: string, b: string, anteil: number): string {
+export function mische(a: string, b: string, anteil: number): string {
   const kanal = (i: number) =>
     Math.round(zwischen(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), anteil)).toString(16).padStart(2, '0');
   return `#${kanal(1)}${kanal(3)}${kanal(5)}`;
@@ -64,6 +66,8 @@ export function stimmung(minute: number, regeln: Zeitregeln): Stimmung {
 
   const helligkeit = Math.min(weich((stunde - (auf - 1)) / 3), weich((unter + 1 - stunde) / 3));
   const daemmerung = 4 * helligkeit * (1 - helligkeit);
+  const tagesstufe = Math.floor(wechsel * UEBERGANG_TAGE) / UEBERGANG_TAGE;
+  const tagfarben = Object.fromEntries(FARBEN.map((f) => [f, mische(jetzt[f], danach[f], tagesstufe)])) as Record<Farbe, string>;
   const farben = Object.fromEntries(FARBEN.map((f) => {
     const tag = mische(jetzt[f], danach[f], wechsel);
     if (f === 'akzent') return [f, tag];
@@ -74,6 +78,7 @@ export function stimmung(minute: number, regeln: Zeitregeln): Stimmung {
   const istTag = stunde >= auf && stunde < unter;
   return {
     farben,
+    tag: tagfarben,
     helligkeit,
     schnee: zwischen(jetzt.schnee, danach.schnee, wechsel),
     belaubt: zwischen(jetzt.belaubt, danach.belaubt, wechsel),

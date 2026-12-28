@@ -50,9 +50,9 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
   return (
     <div className="rahmen" style={alsStil(licht)}>
       <Fenster steuerung={steuerung} zustand={zustand}>
-      <Szene stimmung={licht} bewegt={ansicht.laeuft} lagerplatz={bereichId !== 'basis'} />
+      {bereichId !== 'basis' && <Szene stimmung={licht} bewegt={ansicht.laeuft} />}
       <Kopfzeile steuerung={steuerung} ansicht={ansicht} zustand={zustand} />
-      <main key={bereich.id} className={`inhalt ${bereich.id}`}>
+      <main key={bereich.id} className={`inhalt bereich-${bereich.id}`}>
         {neueVersion && (
           <div className="hinweis">
             <span>Eine neue Version ist da.</span>
@@ -65,7 +65,7 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
             <button aria-label="Hinweis schließen" onClick={() => steuerung.schliesseHinweis()}>✕</button>
           </div>
         )}
-        {bereich.id === 'basis' ? <Basis steuerung={steuerung} zustand={zustand} /> : (
+        {bereich.id === 'basis' ? <Basis steuerung={steuerung} zustand={zustand} stimmung={licht} bewegt={ansicht.laeuft} /> : (
           <div className="tafel">
             <h1>{bereich.name}</h1>
             {bereich.id === 'leute' && <Leute steuerung={steuerung} zustand={zustand} gehe={setBereich} />}

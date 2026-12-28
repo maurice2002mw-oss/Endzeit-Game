@@ -1,41 +1,90 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { baustelle, ernteMenge, gebaeudeHindernis, type Hindernis } from '../engine/arbeit';
 import * as befehl from '../engine/befehle';
 import { platzbilanz, type Zeitraum } from '../engine/buch';
 import { betten, gebaeude, gebaeudewert, item, menge, type Bauwerk } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { Aenderung, Balken, Klappe, Stufenregler } from './Bausteine';
+import { PLATZ } from './bauten';
 import { Bauwerkbild } from './Bauwerkbild';
 import { Zeitraumwahl } from './Bilanz';
 import { Dialog, type Rahmen } from './Dialog';
+import { Spaziergang } from './figuren';
 import { useInfo, Waren } from './Infos';
+import { GELAENDE_BREITE, gelaendeHoehe, maleGelaende, maleLeben, type Figur, type Lage, type Platzbild } from './karte';
 import { Lager } from './Lager';
+import { KORN, Leinwand } from './Leinwand';
 import { Auftraege } from './Betrieb';
 import { Pixel, taetigkeitsbild, warenbild } from './Pixel';
+import { quellen } from './Quelle';
 import type { Steuerung } from './steuerung';
+import type { Stimmung } from './stimmung';
 import { bauhindernisText, hindernisText, mengenText, tageText, zahl } from './texte';
+import { wegenetz } from './wege';
+import type { Stift } from './zeichnen';
 
 type Props = { steuerung: Steuerung; zustand: Zustand };
 
 /** Nur was der Spieler ändern sollte, bekommt ein Ausrufezeichen. */
 export const istProblem = (h: Hindernis | null) => h !== null && h.art !== 'erfuellt' && h.art !== 'winter';
 
-export function Basis({ steuerung, zustand }: Props) {
+export function Basis({ steuerung, zustand, stimmung, bewegt }: Props & { stimmung: Stimmung; bewegt: boolean }) {
   const [offen, setOffen] = useState<number | null>(null);
+  const [mass, setMass] = useState({ b: 0, h: 0 });
   const zeige = useInfo();
+  const spaziergang = useRef<Spaziergang>(null);
+  spaziergang.current ??= new Spaziergang();
+  const grund = useRef<{ schluessel: string; blatt: HTMLCanvasElement } | null>(null);
+  const figuren = useRef<Figur[]>([]);
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
+  const g = (inhalte.gebiete.find((x) => x.nr === zustand.gebiet)?.gelaende ?? inhalte.gebiete[0]!.gelaende)!;
+  const anzahl = s.bauplaetze.length;
+  const netz = useMemo(() => wegenetz(g, anzahl), [g, anzahl]);
+  const hoehe = gelaendeHoehe(g, anzahl);
+
+  const lage = (b: number, h: number): Lage => ({ b, h, hoehe, ox: Math.floor((b - GELAENDE_BREITE) / 2), oy: Math.max(6, Math.floor((h - hoehe) / 2)) });
+  const stellen = inhalte.taetigkeiten.filter((t) => t.gebaeude || t.art === 'bauen').flatMap((t) => quellen(t, steuerung, zustand));
+  const plaetze = s.bauplaetze.map((b, i): Platzbild | null => b && {
+    art: b.art, stufe: b.stufe, imBau: b.bau !== null, wachstum: b.anbau ? Math.round(b.anbau.fortschritt * 12) / 12 : null,
+    laeuft: stellen.some((q) => q.platz === i && q.leute.length > 0),
+  });
+  // Bauen, Feldarbeit und Wasser holen geschehen draußen und sind deshalb zu sehen.
+  const orte = new Map(stellen.flatMap((q) => (q.platz !== null && (q.t.art === 'bauen' || q.t.draussen || s.bauplaetze[q.platz]?.art === 'brunnen') ? q.leute.map((p) => [p.id, q.platz!] as const) : [])));
+
+  const zeichne = (c: Stift, b: number, h: number, zeit: number, vergangen: number) => {
+    const l = lage(b, h);
+    const schluessel = JSON.stringify([b, h, stimmung.tag, stimmung.schnee.toFixed(1), stimmung.belaubt.toFixed(1), plaetze.map((p) => p && [p.art, p.stufe, p.imBau, p.wachstum])]);
+    if (grund.current?.schluessel !== schluessel) {
+      const blatt = document.createElement('canvas');
+      blatt.width = b;
+      blatt.height = h;
+      maleGelaende(blatt.getContext('2d')!, g, netz, plaetze, stimmung, l);
+      grund.current = { schluessel, blatt };
+      if (mass.b !== b || mass.h !== h) setMass({ b, h });
+    }
+    figuren.current = spaziergang.current!.figuren(s, inhalte, g, netz, orte, zeit, vergangen);
+    c.drawImage(grund.current.blatt, 0, 0);
+    maleLeben(c, g, plaetze, figuren.current, stimmung, l, zeit);
+  };
+  const { ox, oy } = lage(mass.b, mass.h);
+  const tippe = (x: number, y: number) => {
+    const nah = figuren.current.map((f) => ({ id: f.id, weit: Math.hypot(f.x + ox - x, f.y + oy - y) })).sort((a, b) => a.weit - b.weit)[0];
+    if (nah && nah.weit < 12) zeige({ art: 'person', id: nah.id });
+  };
   return (
     <>
-      <div className="bauplaetze">
-        {s.bauplaetze.map((b, i) => {
-          if (!b) return <button key={i} className="bauplatz leerer-platz" aria-label={`Freier Bauplatz ${i + 1}`} onClick={() => setOffen(i)}><span>+</span></button>;
-          const name = gebaeude(inhalte, b.art).name.split(' und ')[0]!.replace(/(?<=.)gebäude/, '\u00ADgebäude'); // Trennstelle für schmale Handys
+      <div className="gelaende" style={{ minHeight: (hoehe + 12) * KORN }}>
+        <Leinwand klasse="gelaendebild" male={zeichne} bewegt={bewegt} tippe={tippe} />
+        {mass.b > 0 && s.bauplaetze.map((b, i) => {
+          const [px, py] = g.plaetze[i]!;
+          const ort = { left: (ox + px - PLATZ / 2) * KORN, top: (oy + py - PLATZ / 2) * KORN, width: PLATZ * KORN };
+          if (!b) return <button key={i} style={ort} className="bauplatz leerer-platz" aria-label={`Freier Bauplatz ${i + 1}`} onClick={() => setOffen(i)}><span>+</span></button>;
+          const name = gebaeude(inhalte, b.art).name.split(' und ')[0]!;
           const h = b.stufe > 0 && arbeitet(b, inhalte) ? gebaeudeHindernis(b, s, inhalte, zustand.minute) : null;
           const anteil = b.bau ? b.bau.erledigt / inhalte.regeln.bau.stufen[b.stufe]!.arbeitsstunden : b.anbau?.fortschritt;
           return (
-            <button key={i} className="bauplatz" onClick={() => zeige({ art: 'platz', platz: i })}>
-              <Bauwerkbild art={b.art} stufe={b.stufe} imBau={b.bau !== null} wachstum={b.anbau ? b.anbau.fortschritt : null} />
+            <button key={i} style={ort} className="bauplatz" onClick={() => zeige({ art: 'platz', platz: i })}>
               {istProblem(h) && <b className="problem" aria-label="Problem">!</b>}
               <span className="schild">{name}{b.stufe > 1 && ` ${b.stufe}`}{anteil !== undefined && <Balken wert={anteil} name="Fortschritt" />}</span>
             </button>

@@ -19,6 +19,11 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
   if (new Set(nummern).size !== nummern.length) fehler.push('Zwei Gebiete haben dieselbe Nummer');
 
   // Eintrag im Gebietsordner muss zu dessen Nummer passen
+  const meiste = Math.max(...inhalte.regeln.bau.stufen.map((x) => x.bauplaetze));
+  for (const g of inhalte.gebiete) {
+    if (g.gelaende && g.gelaende.plaetze.length < meiste) fehler.push(`${g.ordner}: Lageplan hat nur ${g.gelaende.plaetze.length} von ${meiste} Bauplätzen`);
+  }
+  if (!inhalte.gebiete[0]?.gelaende) fehler.push('Das erste Gebiet braucht einen Lageplan (gelaende)');
   const nrVon = new Map(inhalte.gebiete.map((g) => [g.ordner, g.nr]));
   for (const name of ['items', 'forschung', 'gegner'] as const) {
     for (const e of inhalte[name]) {

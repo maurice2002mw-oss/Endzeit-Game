@@ -132,9 +132,9 @@ const FRISUREN: Record<number, [number, number, string][]> = {
   3: [[0, 6, 'hhhh'], [5, 3, 'h'], [5, 12, 'h'], [6, 3, 'h'], [6, 12, 'h']],
   4: [[1, 5, 'KKKKKK'], [2, 4, 'KkkkkkkK'], [3, 3, 'KkkkkkkkkK'], [4, 3, 'KKKKKKKKKK']],
 };
-const HAAR = ['#8a8a84', '#2b211b', '#8a5a2e', '#a5452a', '#b9b6ad', '#d8b45c'];
-const HAUT = [['#e9bd97', '#cf9b72'], ['#e9bd97', '#cf9b72'], ['#b97f53', '#99633b'], ['#d3a072', '#b5804f'], ['#7d5033', '#643d25']];
-const KLEID = [['#6b7059', '#4f5442'], ['#4f6f8f', '#3a546e'], ['#b3563e', '#8c3f2c'], ['#c08a3e', '#96692b'], ['#5f8a4a', '#466a36'], ['#7a6a9a', '#5b4e77']];
+export const HAAR = ['#8a8a84', '#2b211b', '#8a5a2e', '#a5452a', '#b9b6ad', '#d8b45c'];
+export const HAUT = [['#e9bd97', '#cf9b72'], ['#e9bd97', '#cf9b72'], ['#b97f53', '#99633b'], ['#d3a072', '#b5804f'], ['#7d5033', '#643d25']];
+export const KLEID = [['#6b7059', '#4f5442'], ['#4f6f8f', '#3a546e'], ['#b3563e', '#8c3f2c'], ['#c08a3e', '#96692b'], ['#5f8a4a', '#466a36'], ['#7a6a9a', '#5b4e77']];
 
 export function Portraet({ aussehen, gross = false }: { aussehen: Record<string, number>; gross?: boolean }) {
   const reihen = GESICHT.split('/').map((r) => [...r]);
