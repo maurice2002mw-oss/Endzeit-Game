@@ -1,7 +1,9 @@
+/* In Jersey 10 sehen 2 und 5 fast gleich aus, deshalb kommen die Ziffern aus VT323. */
+@font-face { font-family: Pixelziffern; src: url('@fontsource/vt323/files/vt323-latin-400-normal.woff2') format('woff2'); unicode-range: U+30-39; size-adjust: 118%; }
 :root {
   color-scheme: dark;
   --grund: #1b1d1a; --flaeche: #2b2e28; --rand: #52574b; --text: #ece8db; --leise: #b9b7a6; --tafel: rgb(20 22 19 / .86);
-  --schrift: 'Barlow Condensed', system-ui, sans-serif; --pixelschrift: 'Jersey 10', 'Barlow Condensed', system-ui, sans-serif; --akzent: #c98f4a;
+  --schrift: 'Barlow Condensed', system-ui, sans-serif; --pixelschrift: Pixelziffern, 'Jersey 10', 'Barlow Condensed', system-ui, sans-serif; --akzent: #c98f4a;
   font: 16px/1.4 system-ui, sans-serif;
   background: var(--grund); color: var(--text);
 }
@@ -324,7 +326,7 @@ dialog { border-top-color: var(--f, var(--akzent)); }
 button.einsatz { border-top: 1px solid var(--rand); }
 
 .hausbild { display: flex; justify-content: center; padding: 6px; background: #6b7345; }
-.hausbild .bauwerk { width: 144px; height: 132px; }
+.hausbild .bauwerk { width: 144px; height: 150px; }
 .rezept { display: flex; align-items: center; gap: 10px; }
 .rezept > .pixel { width: 28px; height: 28px; }
 .waren button { display: inline-flex; align-items: center; gap: 6px; }
@@ -361,7 +363,10 @@ h2, .fensterkopf h2 { font-size: 1.6rem; line-height: 1; }
 h3 { font-size: 1.35rem; line-height: 1; }
 .datum strong { font-size: 2.2rem; line-height: .8; }
 .datum span, .wahl button, .tempo > button, .tempo-auswahl button { font-size: 1.3rem; }
-.versorgung strong { font-size: 1.45rem; line-height: .8; }
+.versorgung strong { font-size: 1.3rem; line-height: .85; letter-spacing: 0; }
+/* Nahrung wird schnell vierstellig, Strom braucht am wenigsten Platz. */
+.versorgung > button:nth-child(1) { flex-grow: 1.25; }
+.versorgung > button:nth-child(3) { flex-grow: .8; }
 button.haupt { font-size: 1.4rem; font-weight: 400; }
 .kennzahlen strong, .gross, .regler output { font-size: 1.7rem; font-weight: 400; line-height: 1; }
 .reiter button { font-size: 1rem; }
@@ -391,8 +396,10 @@ dialog { border: 0; border-top: 4px solid var(--f, var(--akzent)); box-shadow: 0
 .portraet { border: 0; box-shadow: 0 -2px #8d7c4e, 0 2px #8d7c4e, -2px 0 #8d7c4e, 2px 0 #8d7c4e; margin: 2px; }
 .balken { height: 8px; background: rgb(0 0 0 / .45); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
 .balken i { box-shadow: inset 0 2px rgb(255 255 255 / .3), inset 0 -2px rgb(0 0 0 / .25); }
-.bauwahl .bauwerk { width: 72px; height: 66px; }
+.bauwahl .bauwerk { width: 72px; height: 75px; }
 .bauwahl { grid-template-columns: 72px 1fr; }
 @media (max-width: 350px) { .reiter button { font-size: 1.15rem; } .datum strong { font-size: 1.9rem; } .datum span { font-size: 1.1rem; } }
 .reiter button { font-size: 1.3rem; }
 @media (max-width: 350px) { .reiter button { font-size: 1.15rem; } .fensterkopf h2 { font-size: 1.35rem; } }
+.datum strong, .versorgung strong, .kennzahlen strong, .gross { font-weight: 700; }
+@media (max-width: 350px) { .versorgung { gap: 6px; } .versorgung > button { column-gap: 3px; padding: 4px; } .versorgung > button .pixel { width: 18px; height: 18px; } .versorgung strong { font-size: 1.2rem; } }

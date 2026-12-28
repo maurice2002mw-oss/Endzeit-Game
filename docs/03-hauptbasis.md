@@ -13,7 +13,7 @@ Ansicht von oben auf alle Gebäude, **feste Bauplätze**, kein Inneres. Beim Bet
 
 ### Darstellung (Vorgabe des Auftraggebers)
 - **Pixelgrafik gilt für das ganze Spiel**: Basis, Karte, Grundrisse, Hintergrund, Gebäude, Personen, Symbole, Knöpfe und Rahmen.
-- Blick **senkrecht von oben**, detailliert, keine aufwendigen Animationen.
+- Blick **leicht schräg von oben**: Dach und Vorderseite sind sichtbar, detailliert, keine aufwendigen Animationen.
 - Feste Bauplätze, verteilt über das **ganze Gelände**, dazwischen Wege, Deko und andere „unproduktive“ Bauten. Diese lassen sich kaufen und verbessern.
 - Man sieht einer Station an, ob sie in Betrieb ist, z. B. an Rauch oder Licht. Sichtbare Arbeiter sind dafür nicht nötig.
 - Freie Einwohner laufen einfach herum. Transporte und Erkundungen sind später auf der Karte zu sehen.

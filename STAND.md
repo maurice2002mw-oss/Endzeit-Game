@@ -53,11 +53,12 @@
 - Balancing: Ein Feld ernährt 5 Leute sehr reichlich. Nach dem Spieltest prüfen.
 
 ## Pixeloptik – fertig, noch nicht online
-- Basis senkrecht von oben (`Basis.tsx`, `karte.ts`, `bauten.ts`): Gelände mit Zaun, Wegen, Feuerstelle, Straße und Ruinen, Tageslicht, Jahreszeiten, Lichter bei Nacht
+- Basis leicht schräg von oben, auf Wunsch statt senkrecht (`Basis.tsx`, `karte.ts`, `bauten.ts`): Gelände mit Zaun, Wegen, Feuerstelle, Straße und Ruinen, Tageslicht, Jahreszeiten, Lichter bei Nacht
 - Betrieb sichtbar: Rauch, Funken, Wasser, Leute auf Feld und Baustelle. Freie Leute laufen über die Wege (`figuren.ts`, `wege.ts`) und lassen sich antippen.
 - Lageplan je Gebiet in `gebiet.json`, geprüft für alle 24 Bauplätze. Ohne eigenen Plan gilt der des ersten Gebiets.
 - Hintergrundlandschaft (`Szene.tsx`), Symbole, Rahmen, Knöpfe und App-Symbol in Pixeln
 - Neue Abhängigkeit `@fontsource/jersey-10`: freie Pixelschrift für Überschriften, Knöpfe und große Zahlen, offline dabei. Kleine Texte bleiben zur Lesbarkeit in normaler Schrift.
+- Neue Abhängigkeit `@fontsource/vt323` (freie Lizenz): nur für die Ziffern, weil 2 und 5 in Jersey 10 kaum zu unterscheiden sind.
 - Bewegungen sind reine Zierde und stehen mit der Uhr. Gezeichnet wird etwa 12-mal je Sekunde, das spart Akku.
 - Offen: Deko zum Kaufen und Verbessern (nach Paket B), eigene Bilder für spätere Gebäude (bis dahin allgemeines Haus)
 

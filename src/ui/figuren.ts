@@ -23,15 +23,15 @@ export class Spaziergang {
       const sammelt = inhalte.taetigkeiten.some((t) => t.id === p.taetigkeit && t.art === 'sammeln');
       if (p.taetigkeit === 'frei') {
         const lauf = this.laufe(p, nr, netz, vergangen);
-        bild.push({ ...aussehen(p, inhalte), x: lauf.x, y: lauf.y, schritt: lauf.pause > 0 ? 0 : lauf.schritt, arbeitet: false });
+        bild.push({ ...aussehen(p, inhalte), x: lauf.x, y: lauf.y, schritt: lauf.pause > 0 ? 0 : lauf.schritt, arbeitet: false, weg: lauf.pause <= 0 && lauf.weg.length > 0 && lauf.weg[0]!.y < lauf.y - 0.5 });
       } else if (platz !== undefined && !drinnen.has(p.taetigkeit)) {
         const [x, y] = g.plaetze[platz]!;
         const hin = Math.sin(zeit * 0.25 + nr * 2);
-        bild.push({ ...aussehen(p, inhalte), x: x + hin * 15, y: y - 14 + (nr % 5) * 5, schritt: 0, arbeitet: true });
+        bild.push({ ...aussehen(p, inhalte), x: x + hin * 15, y: y - 10 + (nr % 5) * 5, schritt: 0, arbeitet: true, weg: false });
       } else if (sammelt) {
         // Am Zaun, wo Holz und Steine herkommen
-        const y = g.feuerstelle[1] - 20 + nr * 9;
-        bild.push({ ...aussehen(p, inhalte), x: nr % 2 ? -7 : 164, y, schritt: 0, arbeitet: true });
+        const y = g.feuerstelle[1] - 20 + nr * 13;
+        bild.push({ ...aussehen(p, inhalte), x: nr % 2 ? -7 : 164, y, schritt: 0, arbeitet: true, weg: false });
       }
     });
     return bild;

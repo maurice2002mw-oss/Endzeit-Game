@@ -38,6 +38,14 @@ export function scheibe(c: Stift, farbe: string, x: number, y: number, radius: n
   }
 }
 
+export function ellipse(c: Stift, farbe: string, x: number, y: number, rx: number, ry: number) {
+  c.fillStyle = farbe;
+  for (let dy = -Math.floor(ry); dy <= ry; dy++) {
+    const w = Math.floor(rx * Math.sqrt(1 - (dy / (ry + 0.3)) ** 2));
+    c.fillRect(Math.round(x) - w, Math.round(y) + dy, w * 2 + 1, 1);
+  }
+}
+
 export type Licht = { x: number; y: number; radius: number; farbe: string };
 
 /** Schnee, Laub, Pollen oder Staub. Reine Zierde, kein Wetter. */

@@ -69,7 +69,7 @@ export function Basis({ steuerung, zustand, stimmung, bewegt }: Props & { stimmu
   };
   const { ox, oy } = lage(mass.b, mass.h);
   const tippe = (x: number, y: number) => {
-    const nah = figuren.current.map((f) => ({ id: f.id, weit: Math.hypot(f.x + ox - x, f.y + oy - y) })).sort((a, b) => a.weit - b.weit)[0];
+    const nah = figuren.current.map((f) => ({ id: f.id, weit: Math.hypot(f.x + ox - x, f.y + oy - 3 - y) })).sort((a, b) => a.weit - b.weit)[0];
     if (nah && nah.weit < 12) zeige({ art: 'person', id: nah.id });
   };
   return (
