@@ -2,7 +2,7 @@ import type { Inhalte } from '../content/schema';
 import { taetigkeitName } from './texte';
 
 const FARBEN: Record<string, string> = {
-  brunnen: '#4f8fcb', kueche: '#dd8a3c', bauen: '#e3c04e', feld: '#79ab4a', werkstatt: '#9a86b8', holz: '#a8743f', stein: '#9a9a90', schlaf: '#33435f',
+  brunnen: '#4f8fcb', kueche: '#dd8a3c', bauen: '#e3c04e', feld: '#79ab4a', werkstatt: '#9a86b8', holz: '#a8743f', stein: '#9a9a90', schlaf: '#33435f', eigenarbeit: '#f0cf5a', feier: '#cf5a4a',
 };
 
 /** Fasst gleiche Stunden zusammen: `8–12, 13–17 Uhr` */
@@ -31,7 +31,7 @@ export function Tagesband({ plan, minute, inhalte, nur }: { plan: string[]; minu
 export function Legende({ plaene, inhalte }: { plaene: string[][]; inhalte: Inhalte }) {
   return (
     <p className="legende">
-      {[...new Set(plaene.flat())].filter((t) => FARBEN[t]).map((t) => <span key={t}><i style={{ background: FARBEN[t] }} />{t === 'schlaf' ? 'Schlaf' : taetigkeitName(t, inhalte)}</span>)}
+      {[...new Set(plaene.flat())].filter((t) => FARBEN[t]).map((t) => <span key={t}><i style={{ background: FARBEN[t] }} />{t === 'schlaf' ? 'Schlaf' : t === 'eigenarbeit' ? 'Eigenarbeit' : taetigkeitName(t, inhalte)}</span>)}
     </p>
   );
 }

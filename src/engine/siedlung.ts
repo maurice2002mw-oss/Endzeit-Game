@@ -38,8 +38,19 @@ export type Person = {
   taetigkeit: string;
   /** Nur Anführer: bis zu dieser Minute ausgefallen */
   ausfallBis: number | null;
+  /** 0 bis 100, ändert sich nur im Wochenbericht */
+  moral: number;
+  /** Was seit dem letzten Wochenbericht auf die Moral wirkt, siehe moral.ts */
+  woche: Mengen;
+  /** Wochenberichte in Folge mit sehr schlechter Moral */
+  tief: number;
+  /** Tage, an denen die Person noch schneller arbeitet */
+  schwung: number;
+  /** Macht gerade Überstunden für einen Auftrag dieser Dringlichkeit */
+  ueberstunden: string | null;
 };
-export const PAUSEN = ['schlaf', 'frei', 'bettlaegerig', 'ausgefallen'] as const;
+/** Zustände, die keine Tätigkeit aus der Liste sind. `eigenarbeit`: der Anführer an seinem Platz. */
+export const PAUSEN = ['schlaf', 'frei', 'bettlaegerig', 'ausgefallen', 'eigenarbeit'] as const;
 
 export type Bauwerk = {
   art: string;
@@ -59,7 +70,18 @@ export type Auftrag = {
   art: 'menge' | 'vorrat' | 'dauer';
   menge: number;
   erledigt: number;
+  dringlichkeit: string;
+  ablage: Ablage;
 };
+/** Wohin fertige Ware kommt. An das private Abteil kommen Einwohner nicht heran. */
+export type Ablage = 'lager' | 'privat';
+
+/** Was der Anführer an seinem eigenen Platz herstellt. `rest`: Stunden am begonnenen Stück, `ruht`: schläft sich aus. */
+export type Eigenarbeit = { platz: number; rezept: string; menge: number; erledigt: number; ablage: Ablage; rest: number | null; ruht: boolean };
+
+/** `tag` zählt ab Spielbeginn, 0 = erster Tag. `erledigt` in Arbeitsstunden. */
+export type Feier = { anlass: string; aufwand: string; vorbereitung: number; tag: number; erledigt: number };
+export type Wochenbericht = { tag: number; personen: { id: string; name: string; alt: number; neu: number; ziel: number; gruende: Mengen; gegangen: boolean }[] };
 
 /** `verbraucht` enthält auch Zutaten, `gegessen` nur, was Leute gegessen oder getrunken haben. */
 export type Tageswerte = { erzeugt: Mengen; verbraucht: Mengen; verdorben: Mengen; gegessen: Mengen; buch: Buch };
@@ -73,6 +95,17 @@ export type Angenommen = { zettel: string; person: string | null; seit: number }
 export type Siedlung = {
   angenommen: Angenommen[];
   lager: Mengen;
+  /** Privates Abteil im Lager */
+  privat: Mengen;
+  eigenarbeit: Eigenarbeit | null;
+  feier: Feier | null;
+  /** Verdiente, noch nicht gewählte Belohnung eines Fests */
+  belohnung: { faktor: number } | null;
+  /** An diesem Tag arbeitet niemand */
+  ruhetag: number | null;
+  /** Wann eine Aktion oder ein Fest zuletzt war, in Minuten */
+  zuletzt: Mengen;
+  wochen: Wochenbericht[];
   laschen: number;
   personen: Person[];
   bauplaetze: (Bauwerk | null)[];
@@ -95,15 +128,19 @@ export type Siedlung = {
 
 export const LEERER_TAG: Tageswerte = { erzeugt: {}, verbraucht: {}, verdorben: {}, gegessen: {}, buch: {} };
 
+const LEERE_VORHABEN = { privat: {}, eigenarbeit: null, feier: null, belohnung: null, ruhetag: null, zuletzt: {}, wochen: [] };
+
 export function neueSiedlung(inhalte: Inhalte): Siedlung {
   const { start, regeln } = inhalte;
   const bauplaetze: Siedlung['bauplaetze'] = Array.from({ length: regeln.bau.stufen[0]!.bauplaetze }, () => null);
   start.gebaeude.forEach((art, i) => (bauplaetze[i] = neuesBauwerk(inhalte, art, 1)));
   return {
     lager: { ...start.vorrat },
+    ...LEERE_VORHABEN,
     laschen: start.laschen,
     personen: inhalte.startleute.map(({ herkunft: _h, frueher: _f, geschichte: _g, aussehen: _a, ...p }) => ({
       ...p, gesundheit: 100, nahrung: 100, wasser: 100, energie: 100, fest: null, schicht: inhalte.schichten[0]!.id, regel: null, gegessen: {}, gestern: {}, taetigkeit: 'frei', ausfallBis: null,
+      moral: regeln.moral.start, woche: {}, tief: 0, schwung: 0, ueberstunden: null,
     })),
     bauplaetze,
     prioritaeten: Object.fromEntries(inhalte.taetigkeiten.map((t) => [t.id, t.prioritaet])),
@@ -161,7 +198,8 @@ export function gewicht(m: Mengen, inhalte: Inhalte): number {
   for (const i of inhalte.items) kg += (m[i.id] ?? 0) * i.gewicht_kg;
   return kg;
 }
-export const platzFrei = (s: Siedlung, inhalte: Inhalte) => kapazitaet(s, inhalte) - gewicht(s.lager, inhalte);
+export const platzFrei = (s: Siedlung, inhalte: Inhalte) => kapazitaet(s, inhalte) - lagergewicht(s, inhalte);
+export const lagergewicht = (s: Siedlung, inhalte: Inhalte) => gewicht(s.lager, inhalte) + gewicht(s.privat, inhalte);
 
 export function hauptstufe(s: Siedlung, inhalte: Inhalte): number {
   return s.bauplaetze.find((b) => b?.art === inhalte.regeln.bau.hauptgebaeude)?.stufe ?? 0;
@@ -173,6 +211,13 @@ export function fuellwert(inhalte: Inhalte, id: string, art: 'nahrung' | 'wasser
   return art === 'wasser' ? zahl(werte.fuellt_wasser) : zahl(werte.fuellt_nahrung) || zahl(werte.fuellt_mensch);
 }
 export const zusatzEnergie = (inhalte: Inhalte, id: string) => zahl(item(inhalte, id).werte.energie);
+
+/** Von unten nach oben immer dringender, unbekannte gelten als normal. */
+export const dringlichkeitsrang = (i: Inhalte, id: string) => Math.max(0, i.dringlichkeit.findIndex((d) => d.id === id));
+export const dringlichkeit = (i: Inhalte, id: string): Eintrag<'dringlichkeit'> => i.dringlichkeit[dringlichkeitsrang(i, id)]!;
+export const hatAnfuehrerplatz = (i: Inhalte, art: string) => gebaeude(i, art).werte.anfuehrerplatz === 1;
+/** Ruhetag oder Festtag */
+export const istFreierTag = (s: Siedlung, minute: number) => [s.ruhetag, s.feier?.tag].includes(Math.floor(minute / MINUTEN_PRO_TAG));
 
 export const schicht = (i: Inhalte, id: string): Eintrag<'schichten'> => i.schichten.find((e) => e.id === id) ?? i.schichten[0]!;
 /** Liegt die Uhrzeit in einer der Spannen? `21-1` geht über Mitternacht. */

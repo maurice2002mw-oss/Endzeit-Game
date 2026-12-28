@@ -1,18 +1,21 @@
 import type { Eintrag, Inhalte } from '../content/schema';
 import { siedlungsschritt, tagesabschluss } from './arbeit';
+import { feiere, istFeststunde } from './feste';
+import { istWochenende, merke, tagesmoral, wochenabschluss } from './moral';
 import { erledigte } from './pinnwand';
 import { MINUTEN_PRO_STUNDE, MINUTEN_PRO_TAG } from './kalender';
-import { neueSiedlung, PAUSEN, type Essensregel, type Siedlung } from './siedlung';
+import { dringlichkeit, dringlichkeitsrang, neueSiedlung, PAUSEN, type Essensregel, type Person, type Siedlung } from './siedlung';
 import { einreihen, type Geplant } from './warteschlange';
-import { ganzzahl } from './zufall';
+import { ganzzahl, naechsterZufall } from './zufall';
 
 export const MELDUNGSARTEN = [
   'spielstart', 'tageswechsel', 'testereignis', 'entscheidung',
   'bau_fertig', 'ernte', 'auftrag_fertig', 'mangel', 'gestorben', 'ausfall', 'rueckkehr', 'verloren', 'zettel_erledigt',
+  'unfall', 'fest', 'wochenbericht', 'verlaesst',
 ] as const;
-const AUFGABE_FERTIG = new Set<string>(['bau_fertig', 'ernte', 'auftrag_fertig', 'zettel_erledigt']);
+const AUFGABE_FERTIG = new Set<string>(['bau_fertig', 'ernte', 'auftrag_fertig', 'zettel_erledigt', 'fest']);
 /** Hält die Zeit an, sobald jemand zusieht oder vorspult. */
-const WARNUNG = new Set<string>(['mangel', 'gestorben', 'ausfall']);
+const WARNUNG = new Set<string>(['mangel', 'gestorben', 'ausfall', 'unfall', 'verlaesst']);
 
 /** Meldung der Spiellogik. Kompakt als Kennung mit Werten, der Text entsteht erst in der Anzeige. */
 export type Meldung = {
@@ -129,30 +132,67 @@ function gleicheSiedlungAb(s: Siedlung, inhalte: Inhalte): Siedlung {
         }
       : null)),
     prioritaeten: Object.fromEntries(taetigkeiten.map((t) => [t.id, s.prioritaeten[t.id] ?? t.prioritaet])),
-    auftraege: s.auftraege.filter((a) => kennt(rezepte, a.rezept)),
+    privat: Object.fromEntries(Object.entries(s.privat).filter(([id]) => kennt(inhalte.items, id))),
+    eigenarbeit: s.eigenarbeit && kennt(rezepte, s.eigenarbeit.rezept) ? s.eigenarbeit : null,
+    feier: s.feier && kennt(inhalte.anlaesse, s.feier.anlass) && kennt(inhalte.aufwand, s.feier.aufwand) ? s.feier : null,
+    auftraege: s.auftraege.filter((a) => kennt(rezepte, a.rezept)).map((a) => ({ ...a, dringlichkeit: inhalte.dringlichkeit[dringlichkeitsrang(inhalte, a.dringlichkeit)]!.id })),
     angenommen: s.angenommen.filter((a) => kennt(inhalte.pinnwand, a.zettel)),
     regel: gleicheRegelAb(s.regel, inhalte),
   };
+}
+
+/** Überstunden können schiefgehen. Gewürfelt wird nur, wenn jemand welche macht. */
+function unfaelle(s: Siedlung, inhalte: Inhalte, zufall: number, melde: (p: Person, schaden: number) => void): { siedlung: Siedlung; zufall: number } {
+  const { schrittMinuten, unfall } = inhalte.regeln;
+  const personen = s.personen.map((p) => {
+    const risiko = p.ueberstunden ? (dringlichkeit(inhalte, p.ueberstunden).unfall_h * schrittMinuten) / MINUTEN_PRO_STUNDE : 0;
+    if (risiko <= 0) return p;
+    const wurf = naechsterZufall(zufall);
+    zufall = wurf.zustand;
+    if (wurf.wert >= risiko) return p;
+    const schaden = ganzzahl(zufall, unfall.schadenMin, unfall.schadenMax);
+    zufall = schaden.zustand;
+    melde(p, schaden.wert);
+    // Ein Unfall allein ist nie tödlich.
+    return merke({ ...p, gesundheit: Math.max(Math.min(1, p.gesundheit), p.gesundheit - schaden.wert) }, 'unfall');
+  });
+  return { siedlung: { ...s, personen }, zufall };
 }
 
 function fuehreAus(z: Zustand, g: Geplant, inhalte: Inhalte): Zustand {
   if (g.art === 'schritt') {
     const neue: Omit<Meldung, 'minute'>[] = [];
     let siedlung = siedlungsschritt(z.siedlung, inhalte, z.minute, (art, id, werte = {}) => neue.push({ art, id, werte }));
+    const nachUnfall = unfaelle(siedlung, inhalte, z.zufall, (p, schaden) => neue.push({ art: 'unfall', id: p.id, werte: { name: p.name, schaden } }));
+    siedlung = nachUnfall.siedlung;
+    const tote = neue.filter((m) => m.art === 'gestorben').length;
+    if (tote > 0) siedlung = { ...siedlung, personen: siedlung.personen.map((p) => merke(p, 'tod', tote)) };
+    if (!siedlung.verloren && istFeststunde(siedlung, inhalte, z.minute)) {
+      const f = feiere(siedlung, inhalte, z.minute);
+      siedlung = f.siedlung;
+      neue.push({ art: 'fest', id: f.anlass, werte: { note: f.note, belohnung: f.belohnung } });
+    }
     const fertig = erledigte({ siedlung, minute: z.minute }, inhalte);
     if (fertig.length > 0) {
       siedlung = { ...siedlung, angenommen: siedlung.angenommen.filter((a) => !fertig.includes(a)) };
       for (const a of fertig) {
         const wer = a.person === null ? null : siedlung.personen.find((p) => p.id === a.person);
         // Stirbt jemand, verfällt sein Wunsch ohne Erfolgsmeldung.
-        if (wer !== undefined) neue.push({ art: 'zettel_erledigt', id: a.zettel, werte: wer ? { name: wer.name } : {} });
+        if (wer === undefined) continue;
+        siedlung = { ...siedlung, personen: siedlung.personen.map((p) => (wer === null ? merke(p, 'aufgabe') : p.id === wer!.id ? merke(p, 'wunsch') : p)) };
+        neue.push({ art: 'zettel_erledigt', id: a.zettel, werte: wer ? { name: wer.name } : {} });
       }
     }
-    const danach = neue.reduce((y, m) => melde(y, inhalte, m), { ...z, siedlung });
+    const danach = neue.reduce((y, m) => melde(y, inhalte, m), { ...z, siedlung, zufall: nachUnfall.zufall });
     return plane(danach, z.minute + inhalte.regeln.schrittMinuten, 'schritt', '');
   }
   if (g.art === 'tageswechsel') {
-    const abends = { ...z, siedlung: tagesabschluss(z.siedlung, inhalte, z.minute) };
+    let abends = { ...z, siedlung: z.siedlung.verloren ? z.siedlung : tagesmoral(tagesabschluss(z.siedlung, inhalte, z.minute), inhalte, z.minute) };
+    if (!z.siedlung.verloren && istWochenende(z.minute, inhalte)) {
+      const { siedlung, gegangen, schnitt } = wochenabschluss(abends.siedlung, inhalte, z.minute);
+      abends = melde({ ...abends, siedlung }, inhalte, { art: 'wochenbericht', id: '', werte: { schnitt: Math.round(schnitt) } });
+      for (const p of gegangen) abends = melde(abends, inhalte, { art: 'verlaesst', id: p.id, werte: { name: p.name } });
+    }
     return planeTageswechsel(melde(abends, inhalte, { art: 'tageswechsel', id: '', werte: { tag: g.minute / MINUTEN_PRO_TAG + 1 } }));
   }
   const e = inhalte.testereignisse.find((t) => t.id === g.id);

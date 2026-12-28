@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import type { Eintrag } from '../content/schema';
 import { auftragHindernis } from '../engine/arbeit';
-import { baueZuerst, gibAuftrag, loescheAuftrag, ziehAuftragVor } from '../engine/befehle';
+import { aendereAuftrag, baueZuerst, gibAuftrag, loescheAuftrag, ziehAuftragVor } from '../engine/befehle';
 import { prognose } from '../engine/prognose';
-import { gebaeude, item, menge, rezept, type Auftrag, type Bauwerk } from '../engine/siedlung';
+import { dringlichkeitsrang, gebaeude, item, menge, rezept, type Ablage, type Auftrag, type Bauwerk } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
-import { Abschnitt, Balken, Reiter, Stufenregler, Wahl } from './Bausteine';
+import { Abschnitt, Balken, Klappe, Reiter, Stufenregler, Wahl, type Farbe } from './Bausteine';
 import { Dialog } from './Dialog';
+import { ABLAGEN, eigenarbeitText, Rezeptwahl } from './Eigenarbeit';
 import { InfoKnopf, RezeptInfo, useInfo } from './Infos';
 import { Pixel, taetigkeitsbild, warenbild } from './Pixel';
 import { quellen, Quellenkarte } from './Quelle';
 import type { Steuerung } from './steuerung';
-import { hindernisText, mengenText, rezeptName, vorrat, zahl } from './texte';
+import { hindernisText, rezeptName, vorrat, zahl } from './texte';
 
 type Props = { steuerung: Steuerung; zustand: Zustand };
 const ARTEN = [['vorrat', 'Vorrat halten'], ['menge', 'Einmal'], ['dauer', 'Dauernd']] as const;
@@ -51,14 +52,14 @@ function Herstellung({ steuerung, zustand }: Props) {
   const [auftraege, setAuftraege] = useState(false);
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
-  const herstellend = inhalte.taetigkeiten.filter((t) => t.art !== 'bauen');
+  const herstellend = inhalte.taetigkeiten.filter((t) => t.art !== 'bauen' && t.art !== 'feier');
   const laufend = herstellend.flatMap((t) => quellen(t, steuerung, zustand)).filter((q) => q.leute.length > 0);
   const stationen = herstellend.flatMap((t) => (t.gebaeude && inhalte.rezepte.some((r) => r.station === t.gebaeude) ? [{ t, station: t.gebaeude }] : []));
   return (
     <>
       <button className="kachel breit" onClick={() => setAuftraege(true)}><Pixel bild="zettel" /><span>Aufträge<small>{s.auftraege.length === 0 ? 'noch keine' : `${s.auftraege.length} für ${stationen.map((x) => gebaeude(inhalte, x.station).name).join(' und ')}`}</small></span></button>
-      {laufend.length === 0 && <p className="leise">{naechste(steuerung, zustand)}</p>}
-      <div className="quellen">{laufend.map((q) => <Quellenkarte key={`${q.t.id}${q.platz ?? ''}`} steuerung={steuerung} zustand={zustand} quelle={q} />)}</div>
+      {laufend.length === 0 && !s.eigenarbeit && <p className="leise">{naechste(steuerung, zustand)}</p>}
+      <div className="quellen"><Anfuehrerkarte steuerung={steuerung} zustand={zustand} />{laufend.map((q) => <Quellenkarte key={`${q.t.id}${q.platz ?? ''}`} steuerung={steuerung} zustand={zustand} quelle={q} />)}</div>
       {auftraege && (
         <Dialog titel="Aufträge" bild={<Pixel bild="zettel" />} farbe="orange" schliessen={() => setAuftraege(false)}>
           {stationen.map(({ t, station }) => (
@@ -79,7 +80,7 @@ function naechste({ inhalte }: Steuerung, z: Zustand): string {
   const jetzt = Math.floor((z.minute % 1440) / 60);
   for (let n = 1; n <= 24; n++) {
     const h = (jetzt + n) % 24;
-    const was = inhalte.taetigkeiten.filter((t) => t.art !== 'bauen' && Object.values(plan).some((p) => p[h] === t.id)).map((t) => t.name);
+    const was = inhalte.taetigkeiten.filter((t) => t.art !== 'bauen' && t.art !== 'feier' && Object.values(plan).some((p) => p[h] === t.id)).map((t) => t.name);
     if (was.length > 0) return `Gerade läuft nichts. Um ${h} Uhr geht es weiter: ${was.join(', ')}.`;
   }
   return 'Gerade läuft nichts, und für heute ist nichts geplant.';
@@ -111,27 +112,68 @@ function Projekte({ steuerung, zustand, liste }: Props & { liste: { b: Bauwerk; 
   );
 }
 
+/** Farbe der Dringlichkeit, von unten nach oben */
+const RANGFARBEN: Farbe[] = ['grau', 'blau', 'gelb', 'rot'];
+
 function Zeile({ steuerung, zustand, a, erster }: Props & { a: Auftrag; erster: boolean }) {
-  const zeige = useInfo();
+  const [offen, setOffen] = useState(false);
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
   const r = rezept(inhalte, a.rezept);
   const werk = s.bauplaetze.find((b) => b?.werk?.auftrag === a.nr)?.werk;
   const h = auftragHindernis(a, s, inhalte);
   const name = rezeptName(a.rezept, inhalte);
-  const ziel = a.art === 'dauer' ? 'dauernd' : a.art === 'menge' ? `${a.erledigt} von ${a.menge} fertig` : `${vorrat(menge(s, r.ergebnis))} von ${a.menge} auf Lager`;
+  const vorhanden = a.ablage === 'privat' ? s.privat[r.ergebnis] ?? 0 : menge(s, r.ergebnis);
+  const ziel = a.art === 'dauer' ? 'dauernd' : a.art === 'menge' ? `${a.erledigt} von ${a.menge} fertig` : `${vorrat(vorhanden)} von ${a.menge} auf Lager`;
+  const rang = dringlichkeitsrang(inhalte, a.dringlichkeit);
   return (
-    <div className="platz">
-      <Pixel bild={warenbild(item(inhalte, r.ergebnis))} />
-      <button className="textknopf" onClick={() => zeige({ art: 'rezept', id: a.rezept })}>
-        <strong>{name}</strong>
-        <small>{ziel}</small>
-        {werk ? <Balken wert={1 - werk.rest / r.arbeitsstunden} name="Fortschritt" />
-          : <small className={h && h.art !== 'erfuellt' ? 'fehler' : ''}>{h ? hindernisText(h, inhalte) : 'Wartet auf eine freie Person.'}</small>}
+    <>
+      <button className="karte quelle auftrag" onClick={() => setOffen(true)}>
+        <Pixel bild={warenbild(item(inhalte, r.ergebnis))} />
+        <span className="quelle-text">
+          <span className="zeile"><strong>{name}</strong><span className={`marke farbe-${RANGFARBEN[Math.min(rang, 3)]}`}>{inhalte.dringlichkeit[rang]!.name}</span></span>
+          <small>{ziel}{a.ablage === 'privat' && <> · <Pixel bild="tresor" />privat</>}</small>
+          {werk ? <Balken wert={1 - werk.rest / r.arbeitsstunden} name="Fortschritt" />
+            : <small className={h && h.art !== 'erfuellt' ? 'fehler' : ''}>{h ? hindernisText(h, inhalte) : 'Wartet auf eine freie Person.'}</small>}
+        </span>
       </button>
-      {!erster && <button aria-label={`${name} vorziehen`} onClick={() => steuerung.befehl((z, i) => ziehAuftragVor(z, i, a.nr))}>↑</button>}
-      <button aria-label={`${name} löschen`} onClick={() => steuerung.befehl((z) => loescheAuftrag(z, a.nr))}>✕</button>
-    </div>
+      {offen && (
+        <Dialog titel={`Auftrag: ${name}`} bild={<Pixel bild={warenbild(item(inhalte, r.ergebnis))} />} farbe="orange" schliessen={() => setOffen(false)}>
+          <p>{ziel}</p>
+          <DringlichkeitWahl steuerung={steuerung} wert={a.dringlichkeit} waehle={(d) => steuerung.befehl((z, i) => aendereAuftrag(z, i, a.nr, { dringlichkeit: d }))} />
+          <AblageWahl wert={a.ablage} waehle={(x) => steuerung.befehl((z, i) => aendereAuftrag(z, i, a.nr, { ablage: x }))} />
+          <Klappe titel="Rezept" bild="buch" farbe="orange"><RezeptInfo steuerung={steuerung} zustand={zustand} id={a.rezept} /></Klappe>
+          <div className="reihe">
+            {!erster && <button onClick={() => { setOffen(false); steuerung.befehl((z, i) => ziehAuftragVor(z, i, a.nr)); }}>Vorziehen</button>}
+            <button onClick={() => { setOffen(false); steuerung.befehl((z) => loescheAuftrag(z, a.nr)); }}>Auftrag löschen</button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+function DringlichkeitWahl({ steuerung, wert, waehle }: { steuerung: Steuerung; wert: string; waehle: (d: string) => void }) {
+  const { dringlichkeit } = steuerung.inhalte;
+  const d = dringlichkeit[dringlichkeitsrang(steuerung.inhalte, wert)]!;
+  return (
+    <>
+      <div className="titelzeile"><h3>Wie dringend?</h3><InfoKnopf id="dringlichkeit" name="Dringlichkeit" /></div>
+      <div className="wahl raster" role="group" aria-label="Dringlichkeit">
+        {dringlichkeit.map((x, n) => <button key={x.id} className={`farbe-${RANGFARBEN[Math.min(n, 3)]}`} aria-pressed={x.id === d.id} onClick={() => waehle(x.id)}>{x.name}</button>)}
+      </div>
+      <small>{d.text}</small>
+    </>
+  );
+}
+
+function AblageWahl({ wert, waehle }: { wert: Ablage; waehle: (a: Ablage) => void }) {
+  return (
+    <>
+      <div className="titelzeile"><h3>Wohin damit?</h3><InfoKnopf id="privat" name="Privates Abteil" /></div>
+      <Wahl name="Ablage" wert={wert} werte={ABLAGEN} waehle={waehle} />
+      <small>{wert === 'privat' ? 'Nur für dich. Die Leute essen und verbrauchen davon nichts.' : 'Alle dürfen sich bedienen.'}</small>
+    </>
   );
 }
 
@@ -139,29 +181,42 @@ function AuftragDialog({ steuerung, zustand, station, zu }: Props & { station: s
   const [r, setR] = useState<Eintrag<'rezepte'> | null>(null);
   const [art, setArt] = useState<Auftrag['art']>('vorrat');
   const [anzahl, setAnzahl] = useState(0);
+  const [dringlichkeit, setDringlichkeit] = useState(steuerung.inhalte.dringlichkeit[0]!.id);
+  const [gewaehlt, setAblage] = useState<Ablage | null>(null);
+  // Einmalige Aufträge sind für dich, laufende versorgen die Siedlung.
+  const ablage = gewaehlt ?? (art === 'menge' ? 'privat' : 'lager');
   const { inhalte } = steuerung;
-  const s = zustand.siedlung;
-  const stufe = Math.max(1, ...s.bauplaetze.map((b) => (b?.art === station ? b.stufe : 0)));
-
-  if (r) {
-    return (
-      <Dialog titel={rezeptName(r.id, inhalte)} bild={<Pixel bild={warenbild(item(inhalte, r.ergebnis))} />} farbe="orange" schliessen={() => setR(null)} ganzZu={zu}>
-        <RezeptInfo steuerung={steuerung} zustand={zustand} id={r.id} />
-        <Wahl name="Art des Auftrags" wert={art} werte={ARTEN} waehle={setArt} />
-        {art !== 'dauer' && <Stufenregler name="Menge" wert={anzahl} schritt={Math.max(r.menge, 5)} min={r.menge} setze={setAnzahl} />}
-        <small>{art === 'vorrat' ? 'Es wird nachproduziert, sobald weniger auf Lager ist.' : art === 'menge' ? 'Danach endet der Auftrag.' : 'Läuft, solange Zutaten da sind.'}</small>
-        <button className="haupt" onClick={() => { zu(); steuerung.befehl((z, i) => gibAuftrag(z, i, r.id, art, anzahl)); }}>Auftrag geben</button>
-      </Dialog>
-    );
-  }
+  const stufe = Math.max(1, ...zustand.siedlung.bauplaetze.map((b) => (b?.art === station ? b.stufe : 0)));
+  if (!r) return <Rezeptwahl steuerung={steuerung} station={station} stufe={stufe} zu={zu} waehle={(x) => { setR(x); setAnzahl(Math.max(x.menge, 10)); }} />;
   return (
-    <Dialog titel="Was soll hergestellt werden?" bild={<Pixel bild="zettel" />} farbe="orange" schliessen={zu}>
-      {inhalte.rezepte.filter((x) => x.station === station && !x.forschung && x.groesse <= inhalte.regeln.bau.maxStufe).map((x) => (
-        <button key={x.id} className="sorte rezept" disabled={x.groesse > stufe} onClick={() => { setR(x); setAnzahl(Math.max(x.menge, 10)); }}>
-          <Pixel bild={warenbild(item(inhalte, x.ergebnis))} />
-          <span>{rezeptName(x.id, inhalte)}<small>{mengenText(x.zutaten, inhalte)} → {mengenText({ [x.ergebnis]: x.menge }, inhalte)}{x.groesse > stufe && `, braucht Stufe ${x.groesse}`}</small></span>
-        </button>
-      ))}
+    <Dialog titel={rezeptName(r.id, inhalte)} bild={<Pixel bild={warenbild(item(inhalte, r.ergebnis))} />} farbe="orange" schliessen={() => setR(null)} ganzZu={zu}>
+      <RezeptInfo steuerung={steuerung} zustand={zustand} id={r.id} />
+      <Wahl name="Art des Auftrags" wert={art} werte={ARTEN} waehle={setArt} />
+      {art !== 'dauer' && <Stufenregler name="Menge" wert={anzahl} schritt={Math.max(r.menge, 5)} min={r.menge} setze={setAnzahl} />}
+      <small>{art === 'vorrat' ? 'Es wird nachproduziert, sobald weniger auf Lager ist.' : art === 'menge' ? 'Danach endet der Auftrag.' : 'Läuft, solange Zutaten da sind.'}</small>
+      <DringlichkeitWahl steuerung={steuerung} wert={dringlichkeit} waehle={setDringlichkeit} />
+      <AblageWahl wert={ablage} waehle={setAblage} />
+      <button className="haupt" onClick={() => { zu(); steuerung.befehl((z, i) => gibAuftrag(z, i, r.id, art, anzahl, dringlichkeit, ablage)); }}>Auftrag geben</button>
     </Dialog>
+  );
+}
+
+/** Der Anführer an seinem eigenen Platz. */
+function Anfuehrerkarte({ steuerung, zustand }: Props) {
+  const zeige = useInfo();
+  const { inhalte } = steuerung;
+  const e = zustand.siedlung.eigenarbeit;
+  if (!e) return null;
+  const r = rezept(inhalte, e.rezept);
+  return (
+    <button className="karte quelle" onClick={() => zeige({ art: 'platz', platz: e.platz })}>
+      <Pixel bild="stern" />
+      <span className="quelle-text">
+        <span className="zeile"><strong>Anführerplatz</strong><small>Bauplatz {e.platz + 1}</small></span>
+        <small>{rezeptName(r.id, inhalte)}, {e.menge > 0 ? `${zahl(e.erledigt)} von ${zahl(e.menge)} fertig` : `${zahl(e.erledigt)} fertig`}</small>
+        <Balken wert={e.rest === null ? 0 : 1 - e.rest / r.arbeitsstunden} name="Fortschritt" />
+        <small>{eigenarbeitText(steuerung, zustand)}</small>
+      </span>
+    </button>
   );
 }

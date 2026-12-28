@@ -54,7 +54,7 @@ function gilt(art: Bedingung, [a = '']: string[], z: Lage, inhalte: Inhalte): bo
   }
 }
 
-function wuenscht(art: Bedingung, [a = '', b = '0']: string[], p: Person, z: Lage, inhalte: Inhalte): boolean {
+export function wuenscht(art: Bedingung, [a = '', b = '0']: string[], p: Person, z: Lage, inhalte: Inhalte): boolean {
   switch (art) {
     case 'wert_unter': return p[a as 'nahrung' | 'wasser' | 'gesundheit' | 'energie'] < Number(b);
     case 'ohne_bett': return z.siedlung.personen.indexOf(p) >= betten(z.siedlung, inhalte);
@@ -64,7 +64,7 @@ function wuenscht(art: Bedingung, [a = '', b = '0']: string[], p: Person, z: Lag
     case 'falsche_arbeit': {
       const jetzt = inhalte.taetigkeiten.find((t) => t.id === p.fest);
       return jetzt !== undefined
-        && Math.max(...inhalte.taetigkeiten.map((t) => arbeitstempo(p, t, inhalte))) > arbeitstempo(p, jetzt, inhalte) + DEUTLICH_BESSER;
+        && Math.max(...inhalte.taetigkeiten.filter((t) => t.art !== 'feier').map((t) => arbeitstempo(p, t, inhalte))) > arbeitstempo(p, jetzt, inhalte) + DEUTLICH_BESSER;
     }
     default: return false;
   }

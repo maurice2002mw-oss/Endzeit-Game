@@ -9,6 +9,7 @@ import { Abschnitt, Auswahl, Balken, Klappe, type Farbe } from './Bausteine';
 import { Dialog, type Rahmen } from './Dialog';
 import { Essensregeln } from './Essensregeln';
 import { InfoKnopf, useInfo, Waren } from './Infos';
+import { moralfarbe, stimmungsText } from './Moral';
 import { faehigkeitsbild, Pixel, Portraet, taetigkeitsbild, type Bildname } from './Pixel';
 import type { Steuerung } from './steuerung';
 import { Legende, Stundenskala, Tagesband } from './Tagesband';
@@ -25,6 +26,7 @@ export const werte = (p: Person): { id: string; name: string; n: number; grenze:
   { id: 'nahrung_wert', name: 'Nahrung', n: p.nahrung, grenze: 40, bild: 'nahrung', farbe: 'orange' },
   { id: 'wasser_wert', name: 'Wasser', n: p.wasser, grenze: 40, bild: 'wasser', farbe: 'blau' },
   { id: 'energie', name: 'Energie', n: p.energie, grenze: 20, bild: 'energie', farbe: 'gelb' },
+  { id: 'moral', name: 'Moral', n: p.moral, grenze: 40, bild: 'moral', farbe: moralfarbe(p.moral) },
 ];
 
 /** Rang nach Konzept 5.1 */
@@ -55,7 +57,7 @@ export function PersonDialog({ steuerung, zustand, p, rahmen }: Props & { p: Per
   const brief = steckbrief(p, inhalte);
   const beste = besteFaehigkeiten(p, 1)[0];
   const { plan } = prognose(s, inhalte, zustand.minute);
-  const taten = Object.keys(p.faehigkeiten).length > 0 ? inhalte.taetigkeiten : [];
+  const taten = Object.keys(p.faehigkeiten).length > 0 ? inhalte.taetigkeiten.filter((t) => t.art !== 'feier' || s.feier) : [];
   return (
     <Dialog titel={p.name} bild={<Pixel bild="person" />} farbe="braun" {...rahmen}>
       <div className="steckbrief">
@@ -64,7 +66,7 @@ export function PersonDialog({ steuerung, zustand, p, rahmen }: Props & { p: Per
           <dt>Alter</dt><dd>{p.alter} Jahre</dd>
           {brief && <><dt>Früher</dt><dd>{brief.frueher}</dd></>}
           <dt>Heute</dt><dd>{p.anfuehrer ? 'Führt die Siedlung an' : beste ? `${rang(beste[1])}, ${faehigkeitName(beste[0])}` : 'Hilft überall'}</dd>
-          <dt>Gerade</dt><dd>{jetzt ? <button className="textknopf imtext" onClick={() => zeige({ art: 'taetigkeit', id: jetzt.id })}>{jetzt.name}</button> : taetigkeitName(p.taetigkeit, inhalte)}</dd>
+          <dt>Gerade</dt><dd>{jetzt ? <button className="textknopf imtext" onClick={() => zeige({ art: 'taetigkeit', id: jetzt.id })}>{jetzt.name}</button> : p.taetigkeit === 'eigenarbeit' && s.eigenarbeit ? <button className="textknopf imtext" onClick={() => zeige({ art: 'platz', platz: s.eigenarbeit!.platz })}>{taetigkeitName(p.taetigkeit, inhalte)}</button> : taetigkeitName(p.taetigkeit, inhalte)}{p.ueberstunden && ' (Überstunden)'}</dd>
           <dt>Appetit</dt><dd>{p.verbrauch > 1 ? 'groß' : p.verbrauch < 1 ? 'klein' : 'normal'} ({zahl(p.verbrauch * 100)} %)</dd>
         </dl>
         {brief && <blockquote>„{brief.geschichte}“</blockquote>}
@@ -72,8 +74,8 @@ export function PersonDialog({ steuerung, zustand, p, rahmen }: Props & { p: Per
       {p.ausfallBis !== null && <p className="fehler">Fällt noch {Math.ceil((p.ausfallBis - zustand.minute) / 1440)} Tage aus.</p>}
       <div className="wertknoepfe">
         {werte(p).map((w) => (
-          <button key={w.id} onClick={() => zeige({ art: 'text', id: w.id, stand: `${zahl(w.n, 1)} von 100`, zeilen: zeilen[w.id] })}>
-            <Pixel bild={w.bild} /><span><span className="zeile"><small>{w.name}</small><strong>{zahl(w.n)}</strong></span><Balken wert={w.n / 100} warn={w.n < w.grenze} name={w.name} farbe={w.farbe} /></span>
+          <button key={w.id} onClick={() => zeige(w.id === 'moral' ? { art: 'moral', id: p.id } : { art: 'text', id: w.id, stand: `${zahl(w.n, 1)} von 100`, zeilen: zeilen[w.id] })}>
+            <Pixel bild={w.bild} /><span><span className="zeile"><small>{w.name}{w.id === 'moral' && `: ${stimmungsText(p.moral)}`}</small><strong>{zahl(w.n)}</strong></span><Balken wert={w.n / 100} warn={w.n < w.grenze} name={w.name} farbe={w.farbe} /></span>
           </button>
         ))}
       </div>
@@ -82,8 +84,8 @@ export function PersonDialog({ steuerung, zustand, p, rahmen }: Props & { p: Per
           {FAEHIGKEITEN.map((f) => {
             const n = p.faehigkeiten[f] ?? 0;
             return (
-              <button key={f} className={n > 0 ? '' : 'null'} onClick={() => zeige({ art: 'text', id: f, stand: `Stufe ${n} von ${HOECHSTSTUFE}, ${rang(n)}` })}>
-                <Pixel bild={faehigkeitsbild(f)} /><span><span className="zeile"><small>{faehigkeitName(f)}</small><strong>{n}</strong></span><Balken wert={n / HOECHSTSTUFE} name={faehigkeitName(f)} /></span>
+              <button key={f} className={n > 0 ? '' : 'null'} onClick={() => zeige({ art: 'text', id: f, stand: `Stufe ${zahl(n, 2)} von ${HOECHSTSTUFE}, ${rang(n)}` })}>
+                <Pixel bild={faehigkeitsbild(f)} /><span><span className="zeile"><small>{faehigkeitName(f)}</small><strong>{zahl(n, 2)}</strong></span><Balken wert={n / HOECHSTSTUFE} name={faehigkeitName(f)} /></span>
               </button>
             );
           })}

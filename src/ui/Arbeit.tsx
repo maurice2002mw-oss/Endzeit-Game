@@ -75,6 +75,7 @@ export function Arbeit({ steuerung, zustand }: Props) {
 function lage(t: Eintrag<'taetigkeiten'>, { inhalte }: Steuerung, z: Zustand): string {
   if (freiePlaetze(t, z.siedlung, inhalte, z.minute) > 0) return 'Arbeit vorhanden, niemand da';
   if (t.art === 'bauen') return 'Keine Baustelle';
+  if (t.art === 'feier') return z.siedlung.feier ? 'Alles ist vorbereitet' : 'Kein Fest geplant';
   if (t.art === 'sammeln') return 'Das Lager ist zu voll zum Sammeln';
   const haeuser = z.siedlung.bauplaetze.filter((b) => b?.art === t.gebaeude);
   const b = haeuser.find((x) => x!.stufe > 0);
@@ -101,7 +102,7 @@ export function TaetigkeitDialog({ steuerung, zustand, t, rahmen }: Props & { t:
       <Abschnitt titel="Läuft gerade" bild={taetigkeitsbild(t.id)} farbe="orange">
         {orte.length === 0 && <p className="leise">{lage(t, steuerung, zustand)}</p>}
         {orte.map((o) => <Quellenkarte key={o.platz ?? t.id} steuerung={steuerung} zustand={zustand} quelle={o} />)}
-        {t.art !== 'bauen' && orte.length > 1 && <><h3>Insgesamt pro Tag</h3><Tagesmengen mengen={gesamt} inhalte={inhalte} /></>}
+        {t.art !== 'bauen' && t.art !== 'feier' && orte.length > 1 && <><h3>Insgesamt pro Tag</h3><Tagesmengen mengen={gesamt} inhalte={inhalte} /></>}
       </Abschnitt>
       <Abschnitt titel="Wer, wann und wo" bild="uhr" farbe="blau">
         {dabei.length === 0 && <p className="leise">In den nächsten 24 Stunden arbeitet hier niemand.</p>}

@@ -1,23 +1,35 @@
 import { z } from 'zod';
 import { MELDUNGSARTEN, type GeladenerZustand } from '../engine/spiel';
 
-export const VERSION = 4;
+export const VERSION = 5;
 const KENNUNG = 'endzeit-spielstand';
 
 const ganz = z.number().int().nonnegative();
 const zahl = z.number();
 const mengen = z.record(z.string(), zahl.nonnegative());
+const punkte = z.record(z.string(), z.number());
+const ablage = z.enum(['lager', 'privat']);
 const tageswerte = { erzeugt: mengen, verbraucht: mengen, verdorben: mengen, gegessen: mengen.default({}), buch: z.record(z.string(), z.record(z.string(), z.number())).default({}) };
 const essensregel = z.object({
   essen: z.array(z.string()), trinken: z.array(z.string()), grenzen: mengen, rationNahrung: zahl, rationWasser: zahl,
 });
 const siedlungSchema = z.object({
   lager: mengen,
+  privat: mengen,
+  eigenarbeit: z.object({ platz: ganz, rezept: z.string(), menge: ganz, erledigt: zahl, ablage, rest: zahl.nullable(), ruht: z.boolean() }).nullable(),
+  feier: z.object({ anlass: z.string(), aufwand: z.string(), vorbereitung: ganz, tag: ganz, erledigt: zahl }).nullable(),
+  belohnung: z.object({ faktor: zahl }).nullable(),
+  ruhetag: ganz.nullable(),
+  zuletzt: mengen,
+  wochen: z.array(z.object({
+    tag: ganz, personen: z.array(z.object({ id: z.string(), name: z.string(), alt: zahl, neu: zahl, ziel: zahl, gruende: punkte, gegangen: z.boolean() })),
+  })),
   laschen: zahl,
   personen: z.array(z.object({
     id: z.string(), name: z.string(), alter: zahl, anfuehrer: z.boolean(), verbrauch: zahl, faehigkeiten: mengen,
     gesundheit: zahl, nahrung: zahl, wasser: zahl, energie: zahl,
     fest: z.string().nullable(), schicht: z.string(), regel: essensregel.nullable(), gegessen: mengen, gestern: mengen, taetigkeit: z.string(), ausfallBis: zahl.nullable(),
+    moral: zahl, woche: punkte, tief: ganz, schwung: zahl, ueberstunden: z.string().nullable(),
   })),
   bauplaetze: z.array(z.object({
     art: z.string(), stufe: ganz,
@@ -27,7 +39,7 @@ const siedlungSchema = z.object({
   }).nullable()),
   prioritaeten: mengen,
   auftraege: z.array(z.object({
-    nr: ganz, rezept: z.string(), art: z.enum(['menge', 'vorrat', 'dauer']), menge: zahl, erledigt: zahl,
+    nr: ganz, rezept: z.string(), art: z.enum(['menge', 'vorrat', 'dauer']), menge: zahl, erledigt: zahl, dringlichkeit: z.string(), ablage,
   })),
   angenommen: z.array(z.object({ zettel: z.string(), person: z.string().nullable(), seit: ganz })),
   naechsteNr: ganz,
@@ -86,6 +98,15 @@ const umwandlungen: Record<number, (alt: Roh) => Roh> = {
   3: (alt) => {
     const zustand = alt.zustand as Roh;
     return zustand.siedlung ? { ...alt, zustand: { ...zustand, siedlung: { ...(zustand.siedlung as Roh), angenommen: [] } } } : alt;
+  },
+  // Moral, Eigenarbeit, privates Abteil und Feste. Unbekannte Dringlichkeiten ersetzt `gleicheAb`.
+  4: (alt) => {
+    const zustand = alt.zustand as Roh;
+    const s = zustand.siedlung as Roh | null;
+    if (!s) return alt;
+    const personen = (s.personen as Roh[]).map((p) => ({ ...p, moral: 60, woche: {}, tief: 0, schwung: 0, ueberstunden: null }));
+    const auftraege = (s.auftraege as Roh[]).map((a) => ({ ...a, dringlichkeit: 'normal', ablage: 'lager' }));
+    return { ...alt, zustand: { ...zustand, siedlung: { ...s, personen, auftraege, privat: {}, eigenarbeit: null, feier: null, belohnung: null, ruhetag: null, zuletzt: {}, wochen: [] } } };
   },
 };
 

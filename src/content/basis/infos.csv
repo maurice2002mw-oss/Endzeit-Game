@@ -8,10 +8,10 @@ hoechstens;Höchstzahl;So viele Leute arbeiten hier höchstens gleichzeitig. Nü
 schicht;Schichten;Jede Schicht hat 8 Arbeitsstunden. Mit verschiedenen Schichten ist zum Beispiel die Küche länger besetzt. Nachts geht Arbeit im Freien langsamer.
 feste_aufgabe;Feste Aufgabe;Diese Person macht in ihrer Schicht immer diese Arbeit. Gibt es dort nichts zu tun, hilft sie woanders, solange die automatische Verteilung an ist.
 essensregeln;Essensregeln;Gegessen wird von oben nach unten. Die Höchstmenge gilt je Person und Tag. Eine Ration unter 100 % spart Vorräte, macht auf Dauer aber hungrig und kostet Gesundheit.
-pinnwand;Pinnwand;Aufgaben und Wünsche entstehen aus der aktuellen Lage. Nimm an, worum du dich kümmern willst. Ist die Ursache behoben, gilt ein angenommener Zettel als erledigt und du bekommst eine Meldung. Nicht angenommene verschwinden still.
+pinnwand;Pinnwand;Aufgaben und Wünsche entstehen aus der aktuellen Lage. Nimm an, worum du dich kümmern willst. Ist die Ursache behoben, gilt ein angenommener Zettel als erledigt und du bekommst eine Meldung. Ein erfüllter Wunsch hebt die Moral dieser Person, eine geschaffte Aufgabe die von allen. Nicht angenommene verschwinden still.
 lager;Lager;Alles hat ein Gewicht. Ist das Lager voll, bleibt die Ernte auf dem Feld und die Produktion steht. Beim Sammeln bleibt ein Teil frei, damit Wasser und Ernte Platz finden.
 laschen;Laschen;Dosenlaschen sind die Währung aller Fraktionen. Handeln kannst du damit später.
-tempo;Arbeitstempo;100 % ist das Tempo ohne Übung. Die wichtigste Fähigkeit bringt 4 % je Stufe, jede weitere passende 2 %. Müde und schwache Leute sind langsamer.
+tempo;Arbeitstempo;100 % ist das Tempo ohne Übung. Die wichtigste Fähigkeit bringt 4 % je Stufe, jede weitere passende 2 %. Müde, schwache und unzufriedene Leute sind langsamer.
 bauen;Bauen;Es wird immer eine Baustelle nach der anderen fertig. Mehr Leute bauen schneller, aber jede weitere Person hilft etwas weniger.
 kraft;Kraft;Hilft beim Bauen, Sammeln und auf dem Feld. Später auch beim Tragen und im Nahkampf.
 ausdauer;Ausdauer;Hilft beim Sammeln und auf dem Feld. Später auch auf langen Wegen.
@@ -19,7 +19,7 @@ geschick;Geschick;Hilft in Küche und Werkstatt. Später auch im Kampf und beim 
 nahkampf;Nahkampf;Wird mit den ersten Kämpfen wichtig.
 fernkampf;Fernkampf;Wird mit den ersten Kämpfen wichtig.
 erkundung;Erkundung;Wird mit der Karte wichtig, zum Beispiel für mehr Funde.
-umgang;Umgang;Wird im Gespräch mit anderen wichtig, zum Beispiel beim Handeln.
+umgang;Umgang;Die wichtigste Fähigkeit beim Vorbereiten von Festen. Wird im Gespräch mit anderen wichtig, zum Beispiel beim Handeln.
 bau;Bau;Die wichtigste Fähigkeit auf Baustellen.
 handwerk;Handwerk;Die wichtigste Fähigkeit in der Werkstatt. Hilft auch beim Bauen und bringt beim Abriss mehr Material zurück.
 technik;Technik;Die wichtigste Fähigkeit am Brunnen. Hilft auch in der Werkstatt.
@@ -28,3 +28,8 @@ kochen;Kochen;Die wichtigste Fähigkeit in der Küche.
 medizin;Medizin;Wird mit der Krankenstation wichtig.
 forschung;Forschung;Wird mit dem Forschungslabor wichtig.
 verderb;Verderb;Rohes und Gekochtes hält nicht ewig. Um Mitternacht geht ein fester Anteil verloren. Am längsten halten Futter und verarbeitete Nahrung. Koche lieber öfter kleinere Mengen.
+moral;Moral;Ändert sich nur einmal in der Woche, im Wochenbericht. Alles, was in der Woche passiert, ergibt ein Ziel, und die Moral geht den halben Weg dorthin. Unter 40 arbeiten Leute langsamer. Wer zweimal nacheinander unter 20 liegt, verlässt die Siedlung.
+dringlichkeit;Dringlichkeit;Bestimmt, wie viele Überstunden für einen Auftrag gemacht werden. Dringendere Aufträge kommen zuerst dran und bekommen zuerst Leute. Überstunden gibt es nur, solange der Auftrag wirklich laufen kann. Wer sehr müde ist, hört auf.
+privat;Privates Abteil;Hier lagerst nur du. Einwohner essen davon nichts, und gebaut oder hergestellt wird damit auch nicht. Alles lässt sich jederzeit umlagern. Das Gewicht zählt zum Lager, Essen verdirbt auch hier.
+anfuehrerplatz;Anführerplatz;Hier stellt nur der Anführer etwas her, zusätzlich zu den Einwohnern. Er arbeitet ohne Schicht durch, bis seine Energie leer ist. Dann schläft er sich aus und macht weiter, bis alles fertig ist.
+feste;Feste;Je größer der Aufwand und je länger die Vorbereitung, desto besser wird ein Fest. Bis dahin müssen genug Leute mithelfen, und am Festtag müssen Essen und Getränke für alle da sein. Fehlt etwas, fällt das Fest schlechter aus. Am Festtag ruht die Arbeit.

@@ -1,8 +1,9 @@
-id;name;art;gebaeude;belastung;haupt;neben;ertrag_h;prioritaet;draussen
-brunnen;Wasser fördern;station;brunnen;mittel;;;;3;nein
-kueche;Kochen;station;kueche;leicht;;;;3;nein
-bauen;Bauen;bauen;;schwer;bau;kraft|handwerk;;2;ja
-feld;Feldarbeit;station;feld;schwer;;;;2;ja
-werkstatt;Werkstatt;station;werkstatt;mittel;;;;2;nein
-holz;Holz sammeln;sammeln;;schwer;kraft;ausdauer;holz=1;1;ja
-stein;Steine sammeln;sammeln;;schwer;kraft;ausdauer;stein=1;1;ja
+id;name;art;gebaeude;belastung;haupt;neben;ertrag_h;prioritaet;draussen;wichtig
+brunnen;Wasser fördern;station;brunnen;mittel;;;;3;nein;ja
+kueche;Kochen;station;kueche;leicht;;;;3;nein;ja
+bauen;Bauen;bauen;;schwer;bau;kraft|handwerk;;2;ja;nein
+feld;Feldarbeit;station;feld;schwer;;;;2;ja;ja
+werkstatt;Werkstatt;station;werkstatt;mittel;;;;2;nein;nein
+holz;Holz sammeln;sammeln;;schwer;kraft;ausdauer;holz=1;1;ja;nein
+stein;Steine sammeln;sammeln;;schwer;kraft;ausdauer;stein=1;1;ja;nein
+feier;Fest vorbereiten;feier;;leicht;umgang;kochen|handwerk;;2;nein;nein

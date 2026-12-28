@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { baustelle, ernteMenge, gebaeudeHindernis, type Hindernis } from '../engine/arbeit';
 import * as befehl from '../engine/befehle';
 import { platzbilanz, type Zeitraum } from '../engine/buch';
-import { betten, gebaeude, gebaeudewert, item, menge, type Bauwerk } from '../engine/siedlung';
+import { betten, gebaeude, gebaeudewert, hatAnfuehrerplatz, item, menge, type Bauwerk } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { Aenderung, Balken, Klappe, Stufenregler } from './Bausteine';
 import { PLATZ } from './bauten';
@@ -10,6 +10,7 @@ import { Bauwerkbild } from './Bauwerkbild';
 import { Zeitraumwahl } from './Bilanz';
 import { Dialog, type Rahmen } from './Dialog';
 import { Spaziergang } from './figuren';
+import { Anfuehrerplatz } from './Eigenarbeit';
 import { useInfo, Waren } from './Infos';
 import { GELAENDE_BREITE, gelaendeHoehe, maleGelaende, maleLeben, type Figur, type Lage, type Platzbild } from './karte';
 import { Lager } from './Lager';
@@ -47,7 +48,7 @@ export function Basis({ steuerung, zustand, stimmung, bewegt }: Props & { stimmu
   const stellen = inhalte.taetigkeiten.filter((t) => t.gebaeude || t.art === 'bauen').flatMap((t) => quellen(t, steuerung, zustand));
   const plaetze = s.bauplaetze.map((b, i): Platzbild | null => b && {
     art: b.art, stufe: b.stufe, imBau: b.bau !== null, wachstum: b.anbau ? Math.round(b.anbau.fortschritt * 12) / 12 : null,
-    laeuft: stellen.some((q) => q.platz === i && q.leute.length > 0),
+    laeuft: stellen.some((q) => q.platz === i && q.leute.length > 0) || (s.eigenarbeit?.platz === i && s.personen.some((p) => p.taetigkeit === 'eigenarbeit')),
   });
   // Bauen, Feldarbeit und Wasser holen geschehen draußen und sind deshalb zu sehen.
   const orte = new Map(stellen.flatMap((q) => (q.platz !== null && (q.t.art === 'bauen' || q.t.draussen || s.bauplaetze[q.platz]?.art === 'brunnen') ? q.leute.map((p) => [p.id, q.platz!] as const) : [])));
@@ -181,6 +182,7 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
         </>
       )}
       {hatRezepte && b.stufe > 0 && <Klappe titel="Aufträge" bild="zettel" farbe="orange" offen><Auftraege steuerung={steuerung} zustand={zustand} station={b.art} /></Klappe>}
+      {hatAnfuehrerplatz(inhalte, b.art) && b.stufe > 0 && <Anfuehrerplatz steuerung={steuerung} zustand={zustand} platz={platz} />}
       {taetigkeit && b.stufe > 0 && <Klappe titel="Leistung" bild="bilanz" farbe="gruen" offen><Leistung steuerung={steuerung} zustand={zustand} platz={platz} /></Klappe>}
 
       {b.bau && (

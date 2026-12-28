@@ -35,6 +35,10 @@ const BILDER = {
   schlaf: '...ccc...ccc/..cc......c./.cc......c../.cc.....ccc./.cc........./.ccc....c.../..cccccc..../...cccc.....',
   frei: '..w..w..../...w..w.../.wwwwwwww./.wwwwwwwww/.wwwwwww.w/.wwwwwwwww/.wwwwwww../..wwwww.../.tttttttt.',
   bett: 'b........./b........./bww......./bwwuuuuuu./bwwuuuuuub/bbbbbbbbbb/b........b/b........b',
+  moral: '..yyyyy../.yyyyyyy./yykyyykyy/yykyyykyy/yyyyyyyyy/ykyyyyyky/yykkkkkyy/.yyyyyyy./..yyyyy..',
+  feier: 'b.........b/.bb.....bb./rrubbbbbygg/rr.uu.yy.gg/r..uu.yy..g/...u...y.../.....o...../....oyo..../...oyyyo.../...oywyo.../..bboyobb..',
+  stern: '....y..../....y..../...yyy.../yyyywyyyy/.yyywyyy./..yyyyy../..yyyyy../.yyy.yyy./.yy...yy.',
+  tresor: 'dddddddddd/dggggggggd/dgddddddgd/dgdyyddkgd/dgyddydkgd/dgdyyddkgd/dgddddddgd/dggggggggd/dddddddddd/.dd....dd.',
   // Waren
   rohnahrung: '.....n.n../....n.nn../.....nn.../...oooo.../..ooowoo../..oooooo../..owooo.../...oooo.../...ooo..../....o.....',
   brot: '..tttttt../.tttttttt./ttwttwttwt/tttttttttt/tttttttttt/.bbbbbbbb.',
@@ -118,7 +122,7 @@ export const warenbild = (i: Pick<Eintrag<'items'>, 'id' | 'kategorie'>): Bildna
 
 const TAETIGKEITEN: Record<string, Bildname> = {
   brunnen: 'eimer', kueche: 'kochen', bauen: 'bau', feld: 'landwirtschaft', werkstatt: 'handwerk', holz: 'holz', stein: 'stein',
-  schlaf: 'schlaf', frei: 'frei', bettlaegerig: 'bett', ausgefallen: 'bett',
+  schlaf: 'schlaf', frei: 'frei', bettlaegerig: 'bett', ausgefallen: 'bett', eigenarbeit: 'stern', feier: 'feier',
 };
 export const taetigkeitsbild = (id: string): Bildname => TAETIGKEITEN[id] ?? 'kiste';
 export const faehigkeitsbild = (id: string): Bildname => (id in BILDER ? (id as Bildname) : 'buch');

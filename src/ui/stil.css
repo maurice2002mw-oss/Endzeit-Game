@@ -403,3 +403,22 @@ dialog { border: 0; border-top: 4px solid var(--f, var(--akzent)); box-shadow: 0
 @media (max-width: 350px) { .reiter button { font-size: 1.15rem; } .fensterkopf h2 { font-size: 1.35rem; } }
 .datum strong, .versorgung strong, .kennzahlen strong, .gross { font-weight: 700; }
 @media (max-width: 350px) { .versorgung { gap: 6px; } .versorgung > button { column-gap: 3px; padding: 4px; } .versorgung > button .pixel { width: 18px; height: 18px; } .versorgung strong { font-size: 1.2rem; } }
+
+/* Moral, Aufträge und Ereignisse */
+.werte { grid-template-columns: repeat(5, 1fr); }
+.wertknoepfe button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.block { display: block; }
+.marke { flex: none; padding: 1px 7px; font: 400 1.1rem/1.2 var(--pixelschrift); color: #14120f; background: var(--f); }
+.auftrag { margin-bottom: 10px; }
+.auftrag small .pixel { margin-left: 2px; }
+.wahl.raster { display: grid; grid-template-columns: 1fr 1fr; }
+.wahl.raster [aria-pressed='true'] { background: var(--f); }
+.faehigkeiten .gewaehlt { --rahmen: var(--akzent); background: #4a3b22; }
+.faehigkeiten button:disabled { opacity: .45; }
+.termine { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.termine li { display: flex; align-items: center; gap: 8px; }
+.termine .pixel { width: 22px; height: 22px; flex: none; }
+.termine span { flex: 1; }
+@media (max-width: 350px) { .reiter button:nth-last-child(4), .reiter button:nth-last-child(4) ~ button { font-size: 1rem; padding: 0 1px; min-width: 0; } }
+@media (min-width: 351px) { .reiter button:nth-last-child(4), .reiter button:nth-last-child(4) ~ button { font-size: 1.15rem; padding: 0 1px; min-width: 0; } }
+@media (max-width: 350px) { .datum span { font-size: 1rem; letter-spacing: 0; } }

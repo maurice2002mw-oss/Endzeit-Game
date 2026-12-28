@@ -8,6 +8,8 @@ Lebensmittel liegen nur als **sechs Sammelwerte** im Lager, nicht als einzelne S
 ## 6.2 Produktion
 Rezepte stehen in `rezepte.csv` (in `src/content/`) mit Station, Mindestgröße, Material, Arbeitsstunden, Strom, Wasser und nötiger Forschung.
 
+- **Dringlichkeit** je Auftrag: normal, priorisiert, eilig, dringend. Höhere Stufen bedeuten Überstunden, sinkende Moral und Unfallgefahr. Fertiges kommt auf Wunsch ins **private Abteil**, an das Einwohner nicht herankommen.
+- **Anführerplatz** in Küche, Werkstatt und ähnlichen Gebäuden: Nur der Anführer stellt dort etwas her, bis seine Energie leer ist.
 - Aufträge: feste Menge, dauerhaft oder „immer X auf Lager“. Fehlende Vorprodukte werden auf Wunsch automatisch mitbestellt.
 - Fehlt Material, Strom oder Personal, pausiert der Auftrag und zeigt den Grund.
 - Maschinen und Werkzeuge verbrauchen Treibstoff oder Strom. Handarbeit bleibt immer möglich, nur langsamer. Beispiel: Die Kettensäge braucht 1 l pro Stunde und erntet dreimal so viel Holz, der Traktor 5 l pro Stunde und ersetzt 8 Feldarbeiter.

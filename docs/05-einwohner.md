@@ -117,6 +117,8 @@ Der Spieler legt je Standort Schichten und Prioritäten fest, die Leute verteile
 
 Die Übersicht zeigt je Person Porträt, Name, Aufgabe, Werte und **alle Fähigkeiten als Symbol mit Zahl**. Beim Antippen öffnet sich ein **Steckbrief** mit kurzer Geschichte, Werten, Fähigkeiten als Balken, Arbeitstempo, Arbeit und Schicht, Essen und Trinken. Filtern und Sortieren geht nach jeder Fähigkeit.
 
+**Umgesetzt (Paket B):** einfache Moral ohne Beziehungen und Werte, Überstunden je nach Dringlichkeit eines Auftrags, Reiter „Ereignisse“. Die Zahlen stehen in `dringlichkeit.csv`, `moralgruende.csv`, `anlaesse.csv`, `aufwand.csv`, `belohnungen.csv`, `aktionen.csv` und `regeln.json`.
+
 ## 5.8 Feste
 Im Gemeinschaftshaus, je Standort höchstens eines in 14 Tagen [V].
 

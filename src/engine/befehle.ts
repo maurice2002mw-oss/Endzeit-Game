@@ -3,7 +3,7 @@ import { buche, buchKopie, quelle } from './buch';
 import { pinnwand } from './pinnwand';
 import type { Zustand } from './spiel';
 import {
-  gebaeude, hauptstufe, item, menge, neuesBauwerk, platzFrei, rezept, sorte, type Auftrag, type Bauwerk, type Essensregel, type Mengen, type Person, type Siedlung,
+  gebaeude, hatAnfuehrerplatz, hauptstufe, item, menge, neuesBauwerk, platzFrei, rezept, sorte, type Ablage, type Auftrag, type Bauwerk, type Essensregel, type Mengen, type Person, type Siedlung,
 } from './siedlung';
 
 // Alles, was der Spieler anordnen kann. Jeder Befehl liefert einen neuen Zustand oder wirft einen Fehler.
@@ -13,7 +13,7 @@ export type Bauhindernis =
   | { art: 'einwohner'; noetig: number }
   | { art: 'material'; fehlt: Mengen };
 
-const mit = (z: Zustand, teil: Partial<Siedlung>): Zustand => ({ ...z, siedlung: { ...z.siedlung, ...teil } });
+export const mit = (z: Zustand, teil: Partial<Siedlung>): Zustand => ({ ...z, siedlung: { ...z.siedlung, ...teil } });
 
 export function baukosten(inhalte: Inhalte, art: string, stufe: number): Mengen {
   const faktor = inhalte.regeln.bau.stufen[stufe - 1]!.material;
@@ -38,7 +38,7 @@ export function bauhindernis(s: Siedlung, inhalte: Inhalte, art: string, b: Bauw
 
 const ersetze = (s: Siedlung, platz: number, b: Bauwerk | null) => s.bauplaetze.map((alt, i) => (i === platz ? b : alt));
 /** Ändert das Lager und schreibt die Änderung mit Herkunft in das Buch des Tages. */
-function verbuche(s: Siedlung, aenderung: Mengen, woher: string): Pick<Siedlung, 'lager' | 'heute'> {
+export function verbuche(s: Siedlung, aenderung: Mengen, woher: string): Pick<Siedlung, 'lager' | 'heute'> {
   const lager = { ...s.lager };
   const heute = { ...s.heute, erzeugt: { ...s.heute.erzeugt }, verbraucht: { ...s.heute.verbraucht }, buch: buchKopie(s.heute.buch) };
   for (const [id, n] of Object.entries(aenderung)) {
@@ -49,7 +49,7 @@ function verbuche(s: Siedlung, aenderung: Mengen, woher: string): Pick<Siedlung,
   }
   return { lager, heute };
 }
-const negativ = (m: Mengen): Mengen => Object.fromEntries(Object.entries(m).map(([id, n]) => [id, -n]));
+export const negativ = (m: Mengen): Mengen => Object.fromEntries(Object.entries(m).map(([id, n]) => [id, -n]));
 
 function beginne(z: Zustand, inhalte: Inhalte, platz: number, b: Bauwerk): Zustand {
   const s = z.siedlung;
@@ -110,6 +110,7 @@ export function reisseAb(z: Zustand, inhalte: Inhalte, platz: number): Zustand {
   const s = z.siedlung;
   if (b.art === inhalte.regeln.bau.hauptgebaeude) throw new Error('Das Hauptgebäude lässt sich nicht abreißen.');
   const danach = { ...s, bauplaetze: ersetze(s, platz, null) };
+  if (s.eigenarbeit?.platz === platz) return reisseAb(beendeEigenarbeit(z, inhalte), inhalte, platz);
   return mit(z, { bauplaetze: danach.bauplaetze, ...gibZurueck(danach, inhalte, abrissErtrag(s, inhalte, b), b.art) });
 }
 
@@ -143,13 +144,23 @@ export function weiseZu(z: Zustand, inhalte: Inhalte, person: string, taetigkeit
   return mit(z, { personen: z.siedlung.personen.map((p) => (p.id === person ? { ...p, fest: taetigkeit } : p)) });
 }
 
-export function gibAuftrag(z: Zustand, inhalte: Inhalte, id: string, art: Auftrag['art'], anzahl: number): Zustand {
+function pruefeDringlichkeit(inhalte: Inhalte, id: string): void {
+  if (!inhalte.dringlichkeit.some((d) => d.id === id)) throw new Error('Diese Dringlichkeit gibt es nicht.');
+}
+/** Ändert Dringlichkeit oder Ablage eines laufenden Auftrags. */
+export function aendereAuftrag(z: Zustand, inhalte: Inhalte, nr: number, teil: Partial<Pick<Auftrag, 'dringlichkeit' | 'ablage'>>): Zustand {
+  if (teil.dringlichkeit !== undefined) pruefeDringlichkeit(inhalte, teil.dringlichkeit);
+  return mit(z, { auftraege: z.siedlung.auftraege.map((a) => (a.nr === nr ? { ...a, ...teil } : a)) });
+}
+
+export function gibAuftrag(z: Zustand, inhalte: Inhalte, id: string, art: Auftrag['art'], anzahl: number, dringlichkeit = inhalte.dringlichkeit[0]!.id, ablage: Ablage = 'lager'): Zustand {
+  pruefeDringlichkeit(inhalte, dringlichkeit);
   rezept(inhalte, id);
   if (art !== 'dauer' && !(Number.isInteger(anzahl) && anzahl > 0)) throw new Error('Bitte eine Menge ab 1 angeben.');
   const s = z.siedlung;
   return mit(z, {
     naechsteNr: s.naechsteNr + 1,
-    auftraege: [...s.auftraege, { nr: s.naechsteNr, rezept: id, art, menge: art === 'dauer' ? 0 : anzahl, erledigt: 0 }],
+    auftraege: [...s.auftraege, { nr: s.naechsteNr, rezept: id, art, menge: art === 'dauer' ? 0 : anzahl, erledigt: 0, dringlichkeit, ablage }],
   });
 }
 
@@ -227,6 +238,34 @@ export function setzeTrinkwasserZiel(z: Zustand, liter: number): Zustand {
   return mit(z, { trinkwasserZiel: liter });
 }
 
+
+/** Verschiebt Ware ins private Abteil (`anzahl` > 0) oder zurück ins allgemeine Lager (`anzahl` < 0). */
+export function lagereUm(z: Zustand, id: string, anzahl: number): Zustand {
+  const s = z.siedlung;
+  const da = s.privat[id] ?? 0;
+  const n = Math.max(-da, Math.min(anzahl, menge(s, id)));
+  if (!(Math.abs(n) > 0)) return z;
+  const heute = { ...s.heute, buch: buchKopie(s.heute.buch) };
+  buche(heute.buch, id, quelle('privat'), -n);
+  return mit(z, { lager: { ...s.lager, [id]: menge(s, id) - n }, privat: { ...s.privat, [id]: da + n }, heute });
+}
+
+/** Der Anführer stellt an seinem eigenen Platz etwas her. `anzahl` 0 = ohne Ende. */
+export function beginneEigenarbeit(z: Zustand, inhalte: Inhalte, platz: number, id: string, anzahl: number, ablage: Ablage): Zustand {
+  const b = bauwerk(z, platz);
+  const r = rezept(inhalte, id);
+  if (!hatAnfuehrerplatz(inhalte, b.art) || r.station !== b.art || r.groesse > b.stufe || r.forschung) throw new Error('Das kann der Anführer hier nicht herstellen.');
+  if (!(Number.isInteger(anzahl) && anzahl >= 0)) throw new Error('Bitte eine gültige Menge angeben.');
+  return mit(beendeEigenarbeit(z, inhalte), { eigenarbeit: { platz, rezept: id, menge: anzahl, erledigt: 0, ablage, rest: null, ruht: false } });
+}
+/** Zutaten eines begonnenen Stücks kommen zurück. */
+export function beendeEigenarbeit(z: Zustand, inhalte: Inhalte): Zustand {
+  const e = z.siedlung.eigenarbeit;
+  if (!e) return z;
+  const r = rezept(inhalte, e.rezept);
+  const zurueck = e.rest === null ? {} : { ...r.zutaten, ...(r.wasser_l > 0 ? { schmutzwasser: r.wasser_l } : {}) };
+  return mit(z, { ...verbuche(z.siedlung, zurueck, quelle('rezept', r.id, e.platz)), eigenarbeit: null });
+}
 
 export function wirfWeg(z: Zustand, id: string, anzahl: number): Zustand {
   if (!(anzahl > 0)) throw new Error('Ungültige Menge.');

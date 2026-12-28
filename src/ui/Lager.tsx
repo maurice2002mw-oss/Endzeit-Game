@@ -20,10 +20,17 @@ export function Lager({ steuerung, zustand }: { steuerung: Steuerung; zustand: Z
   const s = zustand.siedlung;
   const { kg, max } = lagerstand(s, inhalte);
   const da = inhalte.items.filter((i) => menge(s, i.id) >= 1);
+  const privat = inhalte.items.filter((i) => (s.privat[i.id] ?? 0) >= 1);
   return (
     <>
       <div className="titelzeile"><span>{zahl(kg)} von {zahl(max)} kg belegt</span><InfoKnopf id="lager" name="Lager" /></div>
       <Balken wert={kg / max} warn={kg / max > 0.95} name="Lager" />
+      <Klappe titel={`Privates Abteil (${privat.length})`} bild="tresor" farbe="gelb" offen={privat.length > 0}>
+        <div className="titelzeile"><span className="leise">{privat.length > 0 ? 'Nur für dich. Antippen zum Umlagern.' : 'Leer. Tippe auf eine Ware, um sie hierher zu legen.'}</span><InfoKnopf id="privat" name="Privates Abteil" /></div>
+        <div className="kacheln">
+          {privat.map((i) => <button key={i.id} className="kachel" onClick={() => zeige({ art: 'item', id: i.id })}><Pixel bild={warenbild(i)} /><span>{i.name}<strong>{vorrat(s.privat[i.id]!)}</strong></span></button>)}
+        </div>
+      </Klappe>
       {[...new Set(da.map((i) => i.kategorie))].map((g) => {
         const waren = da.filter((i) => i.kategorie === g);
         return (

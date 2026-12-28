@@ -46,15 +46,29 @@ describe('Spielstand', () => {
     expect(neu.regel.trinken).toEqual(regel.trinken);
     expect(neu.lager).toEqual(s.lager);
   });
+  it('lädt einen Stand aus Version 4 und ergänzt Moral, Aufträge und Feste', () => {
+    const { privat: _p, eigenarbeit: _e, feier: _f, belohnung: _b, ruhetag: _r, zuletzt: _z, wochen: _w, personen, auftraege, ...s } = zustand.siedlung;
+    const alt = { ...stand, version: 4, zustand: { ...zustand, siedlung: {
+      ...s, personen: personen.map(({ moral: _m, woche: _wo, tief: _t, schwung: _s, ueberstunden: _u, ...p }) => p),
+      auftraege: auftraege.map(({ dringlichkeit: _d, ablage: _a, ...a }) => a),
+    } } };
+    const z = gleicheAb(entpacke(alt).zustand, inhalte);
+    expect(z.siedlung.personen.every((p) => p.moral === 60)).toBe(true);
+    expect(z.siedlung.auftraege.every((a) => a.dringlichkeit === 'normal' && a.ablage === 'lager')).toBe(true);
+    expect(z.siedlung.auftraege.length).toBeGreaterThan(0);
+    expect(rueckeVor(z, inhalte, z.minute + 7 * 1440).zustand.siedlung.wochen).toHaveLength(1);
+  });
   it('lädt einen Stand aus Version 3 ohne angenommene Zettel', () => {
     const { angenommen: _, ...s } = zustand.siedlung;
-    expect(entpacke({ ...stand, version: 3, zustand: { ...zustand, siedlung: s } }).zustand).toEqual({ ...zustand, siedlung: { ...s, angenommen: [] } });
+    const neu = entpacke({ ...stand, version: 3, zustand: { ...zustand, siedlung: s } }).zustand;
+    expect(neu.siedlung!.angenommen).toEqual([]);
+    expect(neu.siedlung!.lager).toEqual(s.lager);
   });
   it('wandelt alte Versionen schrittweise um', () => {
     const { zustand: z, ...rest } = stand;
     const alt = { ...rest, version: 0, alterName: z };
     expect(() => entpacke(alt)).toThrow('zu alt');
-    const schritte = { 0: ({ alterName, ...r }: Record<string, unknown>) => ({ ...r, zustand: alterName }), 1: (r: Record<string, unknown>) => r, 2: (r: Record<string, unknown>) => r, 3: (r: Record<string, unknown>) => r };
+    const schritte = { 0: ({ alterName, ...r }: Record<string, unknown>) => ({ ...r, zustand: alterName }), 1: (r: Record<string, unknown>) => r, 2: (r: Record<string, unknown>) => r, 3: (r: Record<string, unknown>) => r, 4: (r: Record<string, unknown>) => r };
     expect(entpacke(alt, schritte)).toEqual(stand);
   });
 });

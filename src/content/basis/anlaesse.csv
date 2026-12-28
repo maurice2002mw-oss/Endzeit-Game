@@ -1,0 +1,6 @@
+id;name;jahreszeit;moral;speisen;text
+volksfest;Volksfest;0;0;gericht=1|wasser=1;Musik, Spiele und ein langer Tisch. Geht zu jeder Jahreszeit.
+fruehlingsfest;Frühlingsfest;1;2;gericht=1|softdrink=1;Der Winter ist vorbei, das wird gefeiert.
+sommerfest;Sommerfest;2;3;gericht=1|softdrink=2;Ein langer Abend im Freien mit kalten Getränken.
+erntefest;Erntefest;3;5;gericht=2;Dank für alles, was die Felder hergegeben haben.
+winterfeier;Winterfeier;4;6;gericht=2|softdrink=1;Zusammenrücken am Feuer, wenn es draußen am kältesten ist.

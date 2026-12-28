@@ -7,7 +7,7 @@ import { rezept, type Buch, type Mengen, type Siedlung } from './siedlung';
  * Zugänge sind positiv, Abgänge negativ.
  */
 export type Quellart =
-  | 'rezept' | 'ernte' | 'feld' | 'brunnen' | 'filter' | 'sammeln' | 'person' | 'verdorben' | 'weggeworfen' | 'bau' | 'abriss';
+  | 'rezept' | 'ernte' | 'feld' | 'brunnen' | 'filter' | 'sammeln' | 'person' | 'verdorben' | 'weggeworfen' | 'bau' | 'abriss' | 'privat' | 'feier' | 'belohnung';
 export type Quelle = { art: Quellart; id: string; platz: number | null };
 
 export const quelle = (art: Quellart, id = '', platz: number | null = null) => `${art}:${id}:${platz ?? ''}`;

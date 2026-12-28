@@ -31,7 +31,7 @@ Lesen: 08, 09
 **Fertig, wenn:** Anführer und ein Trupp können gleichzeitig unterwegs sein, Ereignisse unterbrechen richtig.
 
 ### Pixeloptik
-Vorgezogen und umgesetzt: Basis von oben, Bedienung, Hintergrund, Schrift. Die Karte entsteht in Etappe 3 gleich im selben Stil. Bereiche und Verschönern (`docs/03`, 3.1) folgen nach Paket B und vor Etappe 3. Ruinen mit Bestimmung in eingenommenen Basen kommen mit den eingenommenen Orten, die Datenstruktur sieht sie schon vor. Jede Etappe zeichnet ihre neuen Gebäude in `src/ui/bauten.ts`.
+Vorgezogen und umgesetzt: Basis von oben, Bedienung, Hintergrund, Schrift. Die Karte entsteht in Etappe 3 gleich im selben Stil. Paket B mit dem Reiter „Ereignisse“ ist gebaut (Moral, Aufträge mit Dringlichkeit, privates Abteil, Anführerplatz, Feste). Bereiche und Verschönern (`docs/03`, 3.1) folgen jetzt und vor Etappe 3. Ruinen mit Bestimmung in eingenommenen Basen kommen mit den eingenommenen Orten, die Datenstruktur sieht sie schon vor. Jede Etappe zeichnet ihre neuen Gebäude in `src/ui/bauten.ts`.
 
 ### Etappe 4: Grundrisse und Orte
 Lesen: 04, 07

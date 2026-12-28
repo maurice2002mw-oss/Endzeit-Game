@@ -79,10 +79,12 @@ export const tabellen = {
     id: text, name: text, nahrung_m2: nichtNegativ, tage: nichtNegativ, wasser_m2: nichtNegativ,
   }),
   taetigkeiten: z.strictObject({
-    id: text, name: text, art: z.enum(['station', 'bauen', 'sammeln']), gebaeude: optional,
+    id: text, name: text, art: z.enum(['station', 'bauen', 'sammeln', 'feier']), gebaeude: optional,
     belastung: z.enum(['leicht', 'mittel', 'schwer']), haupt: optional, neben: liste, ertrag_h: mengen,
     prioritaet: ganz.refine((n) => n <= 3, 'höchstens 3'),
     draussen: z.enum(['ja', 'nein']).transform((s) => s === 'ja'),
+    /** Bei dringenden Aufträgen werden Leute nur von unwichtiger Arbeit abgezogen. */
+    wichtig: z.enum(['ja', 'nein']).transform((s) => s === 'ja'),
   }),
   /** Uhrzeiten als Spannen ganzer Stunden, `21-1` geht über Mitternacht. Die erste Schicht ist der Standard. */
   schichten: z.strictObject({ id: text, name: text, arbeit: uhrzeiten, schlaf: uhrzeiten }),
@@ -91,6 +93,20 @@ export const tabellen = {
     id: text, art: z.enum(['aufgabe', 'wunsch']), bedingung: text, titel: text, text, bereich: z.enum(['basis', 'leute', 'betrieb', 'mehr']),
   }),
   infos: z.strictObject({ id: text, name: text, text }),
+  /** Wie dringend ein Auftrag ist, von unten nach oben immer dringender. Die erste Zeile ist der Standard. */
+  dringlichkeit: z.strictObject({
+    id: text, name: text, ueberstunden: nichtNegativ, helfer: ganz, unfall_h: nichtNegativ, moral_h: nichtNegativ, frei_h: nichtNegativ,
+    zieht_ab: z.enum(['ja', 'nein']).transform((s) => s === 'ja'), text,
+  }),
+  /** taeglich: Durchschnitt der Woche, einmalig: je Vorfall, punkte: der Vorfall bringt seine Punkte selbst mit */
+  moralgruende: z.strictObject({ id: text, name: text, art: z.enum(['taeglich', 'einmalig', 'punkte']), wert: zahl }),
+  /** jahreszeit 0 = immer. speisen gilt je Person. */
+  anlaesse: z.strictObject({ id: text, name: text, jahreszeit: ganz, moral: nichtNegativ, speisen: mengen, text }),
+  aufwand: z.strictObject({ id: text, name: text, punkte: nichtNegativ, stunden: nichtNegativ, material: mengen, speisen: nichtNegativ, gebaeude: optional }),
+  belohnungen: z.strictObject({ id: text, name: text, art: z.enum(['faehigkeit', 'schwung', 'laschen', 'waren']), wert: nichtNegativ, waren: mengen, text }),
+  aktionen: z.strictObject({
+    id: text, name: text, art: z.enum(['essen', 'ruhetag', 'lernen']), abstand_tage: ganz, moral: nichtNegativ, energie: nichtNegativ, wert: nichtNegativ, kosten: mengen, text,
+  }),
   startleute: z.strictObject({
     id: text, name: text, alter: ganz, anfuehrer: z.enum(['ja', 'nein']).transform((s) => s === 'ja'),
     verbrauch: nichtNegativ, faehigkeiten: mengen,
@@ -184,6 +200,21 @@ export const regelnSchema = z.strictObject({
   jahreszeiten: z.array(z.strictObject({
     wachstum: z.number().min(0), ernte: positiv, wasserbedarf: positiv, regenanteil: anteil,
   })),
+  ueberstundenAbEnergie: z.number().min(0),
+  anfuehrerWeiterAbEnergie: z.number().min(1).max(100),
+  unfall: z.strictObject({ schadenMin: positiv.int(), schadenMax: positiv.int() }),
+  moral: z.strictObject({
+    start: z.number(), grund: z.number(), anteilProWoche: anteil, wocheTage: positiv.int(),
+    tempo: z.array(z.strictObject({ unter: z.number(), faktor: anteil })),
+    gehtUnter: z.number(), gehtNachWochen: positiv.int(), maxBerichte: positiv.int(), schwungTempo: positiv, hungerUnter: z.number(),
+  }),
+  feier: z.strictObject({
+    abstandTage: positiv.int(), stunde, maxHelfer: positiv.int(),
+    vorbereitung: z.array(z.strictObject({ tage: positiv.int(), punkte: z.number().min(0), arbeit: positiv })).min(1),
+    /** Aufsteigend nach `ab`. `belohnung` 0 = keine, sonst Faktor auf den Wert der Belohnung. */
+    noten: z.array(z.strictObject({ ab: z.number().min(0), name: z.string(), moral: z.number(), belohnung: z.number().min(0) })).min(1),
+  }),
+  hoechsteFaehigkeit: positiv.int(),
   lagerFreiBeimSammeln: anteil,
   warnungTage: jeVorrat,
   maxBerichte: positiv.int(),

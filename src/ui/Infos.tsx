@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from 'react';
-import { baukosten, wirfWeg } from '../engine/befehle';
+import { baukosten, lagereUm, wirfWeg } from '../engine/befehle';
 import { rezeptMenge, type Zeitraum } from '../engine/buch';
 import { fuellwert, gebaeude, gebaeudewert, item, menge, rezept, type Mengen } from '../engine/siedlung';
 import { proTag } from '../engine/prognose';
@@ -17,6 +17,7 @@ export type Thema =
   | { art: 'item'; id: string }
   | { art: 'rezept'; id: string }
   | { art: 'person'; id: string }
+  | { art: 'moral'; id: string }
   | { art: 'taetigkeit'; id: string }
   | { art: 'platz'; platz: number }
   /** `id` ist die Person */
@@ -106,6 +107,9 @@ export function ItemInfo({ steuerung, zustand, id, rahmen }: Props & { id: strin
   const da = Math.floor(menge(s, id) + 1e-6);
   const [n, setN] = useState(Math.min(10, da));
   const weg = Math.min(n, da);
+  const privat = Math.floor((s.privat[id] ?? 0) + 1e-6);
+  const [um, setUm] = useState(10);
+  const lagere = (x: number) => steuerung.befehl((z) => lagereUm(z, id, x));
   const fuellt = [
     fuellwert(inhalte, id, 'nahrung') > 0 && `${zahl(fuellwert(inhalte, id, 'nahrung'), 1)} Nahrung`,
     fuellwert(inhalte, id, 'wasser') > 0 && `${zahl(fuellwert(inhalte, id, 'wasser'), 1)} l Wasser`,
@@ -145,6 +149,16 @@ export function ItemInfo({ steuerung, zustand, id, rahmen }: Props & { id: strin
       {wozu.map((w) => <p key={w}>{w}</p>)}
       {nutzen.length > 0 && rezepte(nutzen)}
       {!fuellt && wozu.length === 0 && nutzen.length === 0 && <p className="leise">Hat im Moment noch keinen Nutzen. Das ändert sich in späteren Etappen.</p>}
+      {(da > 0 || privat > 0) && (
+        <Klappe titel={`Privates Abteil (${zahl(privat)})`} bild="tresor" farbe="gelb" offen={privat > 0}>
+          <div className="titelzeile"><span>Im Lager {zahl(da)}, privat {zahl(privat)}</span><InfoKnopf id="privat" name="Privates Abteil" /></div>
+          <Stufenregler name="Umlagern" wert={um} schritt={10} min={1} setze={setUm} />
+          <div className="reihe">
+            <button disabled={da < 1} onClick={() => lagere(Math.min(um, da))}>Ins private Abteil</button>
+            <button disabled={privat < 1} onClick={() => lagere(-Math.min(um, privat))}>Ins Lager</button>
+          </div>
+        </Klappe>
+      )}
       {da > 0 && (
         <Klappe titel="Wegwerfen" bild="kiste" farbe="grau">
           <Stufenregler name="Menge" wert={weg} schritt={10} min={0} setze={(x) => setN(Math.min(x, da))} />

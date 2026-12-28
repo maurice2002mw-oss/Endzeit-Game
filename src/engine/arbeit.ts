@@ -3,8 +3,8 @@ import { buche, buchKopie, quelle } from './buch';
 import { datum, MINUTEN_PRO_STUNDE, MINUTEN_PRO_TAG } from './kalender';
 import type { Meldung } from './spiel';
 import {
-  betten, fuellwert, inSpanne, schicht, gebaeude, gebaeudewert, gewicht, jahreszeitregeln, kapazitaet, LEERER_TAG, menge, platzFrei, rezept, sorte,
-  tank, versorgung, zusatzEnergie, type Auftrag, type Bauwerk, type Mengen, type Person, type Siedlung, type Tageswerte,
+  betten, dringlichkeitsrang, fuellwert, istFreierTag, lagergewicht, inSpanne, schicht, gebaeude, gebaeudewert, gewicht, jahreszeitregeln, kapazitaet, LEERER_TAG, menge, platzFrei, rezept, sorte,
+  tank, versorgung, zusatzEnergie, type Ablage, type Auftrag, type Bauwerk, type Eigenarbeit, type Feier, type Mengen, type Person, type Siedlung, type Tageswerte,
 } from './siedlung';
 
 type Taetigkeit = Eintrag<'taetigkeiten'>;
@@ -20,19 +20,22 @@ export function anforderung(t: Taetigkeit, inhalte: Inhalte): { haupt: string | 
 
 /** Woraus sich das Arbeitstempo zusammensetzt. Zuschläge werden addiert, Abzüge danach malgenommen. */
 export function tempoTeile(p: Person, t: Taetigkeit, inhalte: Inhalte) {
-  const { bonus, energie, gesundheit } = inhalte.regeln;
+  const { bonus, energie, gesundheit, moral } = inhalte.regeln;
   const { haupt, neben } = anforderung(t, inhalte);
   return {
     zuschlaege: [...(haupt ? [{ id: haupt, je: bonus.haupt }] : []), ...neben.map((id) => ({ id, je: bonus.neben }))]
       .map(({ id, je }) => ({ id, stufe: p.faehigkeiten[id] ?? 0, plus: (p.faehigkeiten[id] ?? 0) * je })),
     muede: p.energie < energie.muedeUnter ? energie.tempoMuede : 1,
+    /** Von unten nach oben die letzte passende Stufe */
+    moral: moral.tempo.filter((x) => p.moral < x.unter).sort((x, y) => x.unter - y.unter)[0]?.faktor ?? 1,
+    schwung: p.schwung > 0 ? moral.schwungTempo : 1,
     schwach: p.gesundheit < gesundheit.schwachUnter ? gesundheit.tempoSchwach : 1,
   };
 }
 
 export function arbeitstempo(p: Person, t: Taetigkeit, inhalte: Inhalte): number {
-  const { zuschlaege, muede, schwach } = tempoTeile(p, t, inhalte);
-  return zuschlaege.reduce((n, z) => n + z.plus, 1) * muede * schwach;
+  const { zuschlaege, muede, schwach, moral, schwung } = tempoTeile(p, t, inhalte);
+  return zuschlaege.reduce((n, z) => n + z.plus, 1) * muede * schwach * moral * schwung;
 }
 
 export type Hindernis =
@@ -51,18 +54,47 @@ export function auftragHindernis(a: Auftrag, s: Siedlung, inhalte: Inhalte): Hin
   if (r.groesse > stufe) return { art: 'groesse' };
   if (r.forschung) return { art: 'forschung' };
   if (s.bauplaetze.some((b) => b?.werk?.auftrag === a.nr)) return null;
-  if (a.art === 'vorrat' && menge(s, r.ergebnis) >= a.menge) return { art: 'erfuellt' };
+  if (a.art === 'vorrat' && (a.ablage === 'privat' ? s.privat[r.ergebnis] ?? 0 : menge(s, r.ergebnis)) >= a.menge) return { art: 'erfuellt' };
+  return zutatenHindernis(r, s, inhalte);
+}
+
+/** Fehlt etwas, um das nächste Stück zu beginnen? */
+function zutatenHindernis(r: Eintrag<'rezepte'>, s: Siedlung, inhalte: Inhalte): Hindernis | null {
   for (const [id, n] of Object.entries(r.zutaten)) if (menge(s, id) < n) return { art: 'material', fehlt: id };
   if (nutzwasser(s) < r.wasser_l) return { art: 'wasser' };
   if (gewicht({ [r.ergebnis]: r.menge }, inhalte) - gewicht(r.zutaten, inhalte) > platzFrei(s, inhalte)) return { art: 'lager_voll' };
   return null;
 }
 
-const naechsterAuftrag = (b: Bauwerk, s: Siedlung, inhalte: Inhalte) =>
-  s.auftraege.find((a) => {
+/** Warum der Anführer an seinem Platz gerade nicht weiterkommt, sonst null. */
+export function eigenarbeitHindernis(s: Siedlung, inhalte: Inhalte): Hindernis | null {
+  const e = s.eigenarbeit;
+  if (!e) return { art: 'kein_auftrag' };
+  if (!s.bauplaetze[e.platz]?.stufe) return { art: 'station' };
+  return e.rest !== null ? null : zutatenHindernis(rezept(inhalte, e.rezept), s, inhalte);
+}
+
+/** Dringendere Aufträge zuerst, sonst in der Reihenfolge der Liste. */
+function naechsterAuftrag(b: Bauwerk, s: Siedlung, inhalte: Inhalte): Auftrag | undefined {
+  let bester: Auftrag | undefined;
+  for (const a of s.auftraege) {
+    if (bester && dringlichkeitsrang(inhalte, a.dringlichkeit) <= dringlichkeitsrang(inhalte, bester.dringlichkeit)) continue;
     const r = rezept(inhalte, a.rezept);
-    return r.station === b.art && r.groesse <= b.stufe && auftragHindernis(a, s, inhalte) === null;
-  });
+    if (r.station === b.art && r.groesse <= b.stufe && auftragHindernis(a, s, inhalte) === null) bester = a;
+  }
+  return bester;
+}
+
+/** Der dringendste Auftrag, der an dieser Tätigkeit gerade laufen kann, bestimmt Überstunden und Helfer. */
+export function dringend(t: Taetigkeit, s: Siedlung, inhalte: Inhalte): Eintrag<'dringlichkeit'> {
+  let rang = 0;
+  if (t.art === 'station') for (const a of s.auftraege) {
+    const neu = dringlichkeitsrang(inhalte, a.dringlichkeit);
+    if (neu > rang && rezept(inhalte, a.rezept).station === t.gebaeude && auftragHindernis(a, s, inhalte) === null) rang = neu;
+  }
+  return inhalte.dringlichkeit[rang]!;
+}
+const plaetzeJeHaus = (t: Taetigkeit, s: Siedlung, inhalte: Inhalte) => gebaeude(inhalte, t.gebaeude!).arbeitsplaetze + dringend(t, s, inhalte).helfer;
 
 const istFertig = (b: Bauwerk) => b.stufe > 0;
 export const baustelle = (s: Siedlung): Bauwerk | null =>
@@ -98,11 +130,21 @@ export function gebaeudeHindernis(b: Bauwerk, s: Siedlung, inhalte: Inhalte, min
 const sammelplatz = (s: Siedlung, inhalte: Inhalte) =>
   platzFrei(s, inhalte) - kapazitaet(s, inhalte) * inhalte.regeln.lagerFreiBeimSammeln;
 
+/** Arbeitsstunden, die ein Fest zur Vorbereitung braucht. */
+export const feierstunden = (f: Pick<Feier, 'aufwand' | 'vorbereitung'>, { aufwand, regeln }: Inhalte) =>
+  (aufwand.find((a) => a.id === f.aufwand)?.stunden ?? 0) * (regeln.feier.vorbereitung.find((v) => v.tage === f.vorbereitung)?.arbeit ?? 1);
+
+/** Tätigkeit, nach der sich Belastung und Tempo richten. Der Anführer arbeitet an seinem Platz wie an der Station. */
+export const ausgeuebt = (p: Person, s: Siedlung, inhalte: Inhalte): Taetigkeit | undefined => p.taetigkeit === 'eigenarbeit'
+  ? inhalte.taetigkeiten.find((t) => t.gebaeude !== null && t.gebaeude === s.bauplaetze[s.eigenarbeit?.platz ?? -1]?.art)
+  : inhalte.taetigkeiten.find((t) => t.id === p.taetigkeit);
+
 /** Wie viele Leute eine Tätigkeit gerade brauchen kann. */
 export function freiePlaetze(t: Taetigkeit, s: Siedlung, inhalte: Inhalte, minute: number): number {
   if (t.art === 'bauen') return baustelle(s) ? inhalte.regeln.bau.maxLeute : 0;
+  if (t.art === 'feier') return s.feier && s.feier.erledigt < feierstunden(s.feier, inhalte) && minute < s.feier.tag * MINUTEN_PRO_TAG ? inhalte.regeln.feier.maxHelfer : 0;
   if (t.art === 'sammeln') return sammelplatz(s, inhalte) > WINZIG ? s.personen.length : 0;
-  const plaetze = gebaeude(inhalte, t.gebaeude!).arbeitsplaetze;
+  const plaetze = plaetzeJeHaus(t, s, inhalte);
   return s.bauplaetze.reduce(
     (n, b) => n + (b && b.art === t.gebaeude && istFertig(b) && !gebaeudeHindernis(b, s, inhalte, minute) ? plaetze : 0), 0);
 }
@@ -127,7 +169,10 @@ const tagKopie = (t: Tageswerte): Tageswerte => ({ erzeugt: { ...t.erzeugt }, ve
 const kopie = (s: Siedlung): Siedlung => ({
   ...s,
   lager: { ...s.lager },
-  personen: s.personen.map((p) => ({ ...p, gegessen: { ...p.gegessen } })),
+  privat: { ...s.privat },
+  eigenarbeit: s.eigenarbeit && { ...s.eigenarbeit },
+  feier: s.feier && { ...s.feier },
+  personen: s.personen.map((p) => ({ ...p, gegessen: { ...p.gegessen }, woche: { ...p.woche } })),
   bauplaetze: s.bauplaetze.map((b) => b && {
     ...b, bau: b.bau && { ...b.bau }, anbau: b.anbau && { ...b.anbau }, werk: b.werk && { ...b.werk },
   }),
@@ -155,18 +200,46 @@ function verteile(s: Siedlung, inhalte: Inhalte, minute: number): void {
   const stunde = (minute % MINUTEN_PRO_TAG) / MINUTEN_PRO_STUNDE;
 
   for (const p of s.personen) {
+    p.ueberstunden = null;
     p.taetigkeit = p.ausfallBis !== null ? 'ausgefallen'
       : p.gesundheit < gesundheit.bettlaegerigUnter ? 'bettlaegerig' : inSpanne(stunde, schicht(inhalte, p.schicht).schlaf) ? 'schlaf' : 'frei';
   }
 
-  let frei = s.personen.filter((p) => p.taetigkeit === 'frei' && inSpanne(stunde, schicht(inhalte, p.schicht).arbeit));
-  if (frei.length === 0) return;
+  if (istFreierTag(s, minute)) return;
+  if (s.eigenarbeit) {
+    const p = s.personen.find((x) => x.anfuehrer);
+    if (p && (p.taetigkeit === 'frei' || p.taetigkeit === 'schlaf')) setzeAnEigenenPlatz(p, s.eigenarbeit, s, inhalte);
+  }
+
+  const imDienst = (p: Person) => inSpanne(stunde, schicht(inhalte, p.schicht).arbeit);
+  let frei = s.personen.filter((p) => p.taetigkeit === 'frei' && imDienst(p));
+  const eilige = s.auftraege.some((a) => dringlichkeitsrang(inhalte, a.dringlichkeit) > 0);
+  if (frei.length === 0 && !eilige) return;
   const stellen = inhalte.taetigkeiten.map((t) => ({ t, frei: Math.min(s.hoechstens[t.id] ?? Infinity, freiePlaetze(t, s, inhalte, minute)) }));
   const setze = (p: Person, stelle: (typeof stellen)[number]) => {
     p.taetigkeit = stelle.t.id;
     stelle.frei--;
     frei = frei.filter((f) => f !== p);
   };
+  if (eilige) {
+    const unwichtig = (id: string | null) => id === null || !inhalte.taetigkeiten.some((t) => t.id === id && t.wichtig);
+    const reihe = stellen.map((x) => ({ x, d: dringend(x.t, s, inhalte) })).filter(({ d }) => dringlichkeitsrang(inhalte, d.id) > 0)
+      .sort((a, b) => dringlichkeitsrang(inhalte, b.d.id) - dringlichkeitsrang(inhalte, a.d.id));
+    for (const { x, d } of reihe) {
+      const darf = (p: Person) => p.fest === x.t.id || (d.zieht_ab ? unwichtig(p.fest) : p.fest === null && s.automatik);
+      const bester = (leute: Person[]) => leute.filter(darf)
+        .sort((a, b) => Number(b.fest === x.t.id) - Number(a.fest === x.t.id) || arbeitstempo(b, x.t, inhalte) - arbeitstempo(a, x.t, inhalte))[0];
+      // Erst wer im Dienst ist, dann Leute, deren Schicht vor Kurzem endete.
+      for (let p = bester(frei); p && x.frei > 0; p = bester(frei)) setze(p, x);
+      const laenger = s.personen.filter((p) => (p.taetigkeit === 'frei' || p.taetigkeit === 'schlaf') && !imDienst(p)
+        && !(p.anfuehrer && s.eigenarbeit?.ruht) && p.energie > inhalte.regeln.ueberstundenAbEnergie
+        && nachDienst(stunde, schicht(inhalte, p.schicht).arbeit) < d.ueberstunden);
+      for (let p = bester(laenger); p && x.frei > 0; p = bester(laenger.filter((q) => q.ueberstunden === null))) {
+        setze(p, x);
+        p.ueberstunden = d.id;
+      }
+    }
+  }
   for (const p of frei) {
     const stelle = p.fest && stellen.find((x) => x.t.id === p.fest && x.frei > 0);
     if (stelle) setze(p, stelle);
@@ -189,9 +262,20 @@ function verteile(s: Siedlung, inhalte: Inhalte, minute: number): void {
   }
 }
 
+/** Stunden seit dem Ende der Schicht */
+const nachDienst = (stunde: number, arbeit: readonly (readonly [number, number])[]) => (stunde - arbeit.at(-1)![1] + 24) % 24;
+
+/** Der Anführer arbeitet ohne Schicht, bis die Energie leer ist, und schläft sich dann aus. */
+function setzeAnEigenenPlatz(p: Person, e: Eigenarbeit, s: Siedlung, inhalte: Inhalte): void {
+  if (p.energie <= 0) e.ruht = true;
+  else if (p.energie >= inhalte.regeln.anfuehrerWeiterAbEnergie) e.ruht = false;
+  if (e.ruht) p.taetigkeit = 'schlaf';
+  else if (!eigenarbeitHindernis(s, inhalte)) p.taetigkeit = 'eigenarbeit';
+}
+
 /** Verteilt die Leute einer Station auf ihre Gebäude. Prüft jedes erst, wenn das vorige gearbeitet hat. */
 function* teams(t: Taetigkeit, leute: Person[], s: Siedlung, inhalte: Inhalte, minute: number) {
-  const plaetze = gebaeude(inhalte, t.gebaeude!).arbeitsplaetze;
+  const plaetze = plaetzeJeHaus(t, s, inhalte);
   let ab = 0;
   for (const [platz, b] of s.bauplaetze.entries()) {
     if (!b || b.art !== t.gebaeude || !istFertig(b) || gebaeudeHindernis(b, s, inhalte, minute)) continue;
@@ -217,9 +301,14 @@ export function belegung(t: Taetigkeit, s: Siedlung, inhalte: Inhalte, minute: n
 function arbeite(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number, melde: Melde): void {
   const dunkel = datum(minute, inhalte.zeit).nacht ? inhalte.regeln.tempoNachtsDraussen : 1;
   const tempo = (p: Person, t: Taetigkeit) => arbeitstempo(p, t, inhalte) * (t.draussen ? dunkel : 1);
+  for (const p of s.personen) if (p.ueberstunden) zaehle(p.woche, `ueberstunden:${p.ueberstunden}`, stunden);
   for (const t of inhalte.taetigkeiten) {
     const leute = s.personen.filter((p) => p.taetigkeit === t.id);
     if (leute.length === 0) continue;
+    if (t.art === 'feier') {
+      if (s.feier) s.feier.erledigt += leute.reduce((n, p) => n + tempo(p, t), 0) * stunden;
+      continue;
+    }
     if (t.art === 'bauen') bauen(s, inhalte, leute.map((p) => tempo(p, t)), stunden, melde);
     else if (t.art === 'sammeln') {
       const [id, proStunde] = Object.entries(t.ertrag_h)[0]!;
@@ -232,6 +321,12 @@ function arbeite(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number,
         if (kraft > 0) stationsarbeit(b, s, inhalte, minute, kraft, plaetze, melde);
       }
     }
+  }
+  const chef = s.personen.find((p) => p.taetigkeit === 'eigenarbeit');
+  const t = chef && ausgeuebt(chef, s, inhalte);
+  const b = s.bauplaetze[s.eigenarbeit?.platz ?? -1];
+  if (chef && t && b) {
+    eigenarbeit(s.eigenarbeit!, s, inhalte, tempo(chef, t) * stunden * (b.bau ? inhalte.regeln.bau.tempoImAusbau : 1) * inhalte.regeln.bau.stufen[b.stufe - 1]!.leistung, melde);
   }
 }
 
@@ -301,8 +396,7 @@ function stelleHer(b: Bauwerk, s: Siedlung, inhalte: Inhalte, kraft: number, mel
       const a = naechsterAuftrag(b, s, inhalte);
       if (!a) return;
       const r = rezept(inhalte, a.rezept);
-      for (const [id, n] of Object.entries(r.zutaten)) entnimm(s, id, n, quelle('rezept', r.id, platz));
-      if (r.wasser_l > 0) entnimm(s, 'schmutzwasser', r.wasser_l, quelle('rezept', r.id, platz));
+      nimmZutaten(r, s, platz);
       b.werk = { rezept: r.id, auftrag: a.nr, rest: r.arbeitsstunden };
     }
     const getan = Math.min(rest, b.werk.rest);
@@ -312,12 +406,49 @@ function stelleHer(b: Bauwerk, s: Siedlung, inhalte: Inhalte, kraft: number, mel
     const r = rezept(inhalte, b.werk.rezept);
     const a = s.auftraege.find((x) => x.nr === b.werk!.auftrag);
     b.werk = null;
-    lagere(s, r.ergebnis, r.menge, quelle('rezept', r.id, platz));
+    legeAb(r, s, platz, a?.ablage ?? 'lager');
     if (!a) continue;
     a.erledigt += r.menge;
     if (a.art === 'menge' && a.erledigt >= a.menge) {
       s.auftraege = s.auftraege.filter((x) => x !== a);
       melde('auftrag_fertig', r.id, { menge: a.erledigt });
+    }
+  }
+}
+
+function nimmZutaten(r: Eintrag<'rezepte'>, s: Siedlung, platz: number): void {
+  for (const [id, n] of Object.entries(r.zutaten)) entnimm(s, id, n, quelle('rezept', r.id, platz));
+  if (r.wasser_l > 0) entnimm(s, 'schmutzwasser', r.wasser_l, quelle('rezept', r.id, platz));
+}
+
+/** Fertige Ware kommt ins Lager und bei Bedarf gleich weiter ins private Abteil. */
+function legeAb(r: Eintrag<'rezepte'>, s: Siedlung, platz: number, ablage: Ablage): void {
+  lagere(s, r.ergebnis, r.menge, quelle('rezept', r.id, platz));
+  if (ablage === 'lager') return;
+  s.lager[r.ergebnis] = menge(s, r.ergebnis) - r.menge;
+  zaehle(s.privat, r.ergebnis, r.menge);
+  buche(s.heute.buch, r.ergebnis, quelle('privat'), -r.menge);
+}
+
+function eigenarbeit(e: Eigenarbeit, s: Siedlung, inhalte: Inhalte, kraft: number, melde: Melde): void {
+  const r = rezept(inhalte, e.rezept);
+  for (let rest = kraft; rest > WINZIG; ) {
+    if (e.rest === null) {
+      if (eigenarbeitHindernis(s, inhalte)) return;
+      nimmZutaten(r, s, e.platz);
+      e.rest = r.arbeitsstunden;
+    }
+    const getan = Math.min(rest, e.rest);
+    rest -= getan;
+    e.rest -= getan;
+    if (e.rest > WINZIG) return;
+    e.rest = null;
+    e.erledigt += r.menge;
+    legeAb(r, s, e.platz, e.ablage);
+    if (e.menge > 0 && e.erledigt >= e.menge) {
+      s.eigenarbeit = null;
+      melde('auftrag_fertig', r.id, { menge: e.erledigt });
+      return;
     }
   }
 }
@@ -345,7 +476,7 @@ function versorge(s: Siedlung, inhalte: Inhalte, minute: number, stunden: number
       }
       continue;
     }
-    const t = inhalte.taetigkeiten.find((x) => x.id === p.taetigkeit);
+    const t = ausgeuebt(p, s, inhalte);
     const last = t ? bedarf.belastung[t.belastung] : 1;
     if (t) p.energie = Math.max(0, p.energie - energie.proArbeitsstunde[t.belastung] * stunden);
     else if (p.taetigkeit !== 'frei') {
@@ -427,6 +558,12 @@ export function tagesabschluss(alt: Siedlung, inhalte: Inhalte, minute: number):
     zaehle(s.heute.verdorben, id, n);
     buche(s.heute.buch, id, quelle('verdorben'), -n);
   }
+  for (const [id, anteil] of Object.entries(inhalte.regeln.verderbProTag)) {
+    const n = (s.privat[id] ?? 0) * anteil;
+    if (n <= 0) continue;
+    s.privat[id]! -= n;
+    zaehle(s.heute.verdorben, id, n);
+  }
   const vorrat = { nahrung: versorgung(s, inhalte, 'nahrung', minute).vorrat, wasser: versorgung(s, inhalte, 'wasser', minute).vorrat };
   s.berichte = [...s.berichte, { ...s.heute, tag: minute / MINUTEN_PRO_TAG, leute: s.personen.length, vorrat }].slice(-inhalte.regeln.maxBerichte);
   s.heute = tagKopie(LEERER_TAG);
@@ -434,4 +571,4 @@ export function tagesabschluss(alt: Siedlung, inhalte: Inhalte, minute: number):
   return s;
 }
 
-export const lagerstand = (s: Siedlung, inhalte: Inhalte) => ({ kg: gewicht(s.lager, inhalte), max: kapazitaet(s, inhalte) });
+export const lagerstand = (s: Siedlung, inhalte: Inhalte) => ({ kg: lagergewicht(s, inhalte), max: kapazitaet(s, inhalte) });

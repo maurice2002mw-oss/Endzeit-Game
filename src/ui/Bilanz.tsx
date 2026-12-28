@@ -59,6 +59,8 @@ function gruppenbild(g: Gruppe): Bildname {
     case 'verdorben': return 'uhr';
     case 'weggeworfen': return 'kiste';
     case 'bau': case 'abriss': return 'bau';
+    case 'privat': return 'tresor';
+    case 'feier': case 'belohnung': return 'feier';
   }
 }
 
@@ -75,6 +77,9 @@ function gruppenname(g: Gruppe, inhalte: Steuerung['inhalte']): string {
     case 'weggeworfen': return 'Weggeworfen';
     case 'bau': return 'Bauen und Ausbauen';
     case 'abriss': return 'Abriss und Bauabbruch';
+    case 'privat': return 'Privates Abteil';
+    case 'feier': return 'Feste und Aktionen';
+    case 'belohnung': return 'Belohnung vom Fest';
   }
 }
 
@@ -106,6 +111,9 @@ function Zeile({ steuerung, zustand, t, einheit }: Props & { t: Bewegung; einhei
       case 'weggeworfen': return ['Von dir aussortiert', null];
       case 'bau': return [`${haus}, ${ort}`, amPlatz(id)];
       case 'abriss': return [haus, null];
+      case 'privat': return ['Hin- und hergelagert', { art: 'text', id: 'privat' }];
+      case 'feier': return ['Material, Essen und Getränke', { art: 'text', id: 'feste' }];
+      case 'belohnung': return ['Geschenke von allen', { art: 'text', id: 'feste' }];
     }
   })();
   const wert = <Aenderung n={t.n} stellen={1} einheit={einheit} />;

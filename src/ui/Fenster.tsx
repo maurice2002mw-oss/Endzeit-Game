@@ -6,6 +6,7 @@ import { BauwerkDialog } from './Basis';
 import { Dialog, type Rahmen } from './Dialog';
 import { InfoKontext, ItemInfo, RezeptInfo, type Thema } from './Infos';
 import { TaetigkeitDialog } from './Arbeit';
+import { MoralDialog } from './Moral';
 import { PersonDialog } from './Person';
 import { faehigkeitsbild, Pixel, taetigkeitsbild, warenbild, type Bildname } from './Pixel';
 import type { Steuerung } from './steuerung';
@@ -33,7 +34,7 @@ export function Fenster({ steuerung, zustand, children }: Props & { children: Re
 
 function gibtEs(t: Thema, { inhalte }: Steuerung, z: Zustand): boolean {
   switch (t.art) {
-    case 'person': case 'tempo': return z.siedlung.personen.some((p) => p.id === t.id);
+    case 'person': case 'moral': case 'tempo': return z.siedlung.personen.some((p) => p.id === t.id);
     case 'platz': return z.siedlung.bauplaetze[t.platz] != null;
     case 'item': return inhalte.items.some((i) => i.id === t.id);
     case 'rezept': return inhalte.rezepte.some((r) => r.id === t.id);
@@ -50,6 +51,7 @@ function Inhalt({ steuerung, zustand, thema, schliessen }: Props & { thema: Them
   switch (thema.art) {
     case 'item': return <ItemInfo {...welt} id={thema.id} rahmen={rahmen} />;
     case 'person': return <PersonDialog {...welt} p={s.personen.find((p) => p.id === thema.id)!} rahmen={rahmen} />;
+    case 'moral': return <MoralDialog {...welt} p={s.personen.find((p) => p.id === thema.id)!} rahmen={rahmen} />;
     case 'taetigkeit': return <TaetigkeitDialog {...welt} t={inhalte.taetigkeiten.find((t) => t.id === thema.id)!} rahmen={rahmen} />;
     case 'platz': return <BauwerkDialog {...welt} platz={thema.platz} b={s.bauplaetze[thema.platz]!} rahmen={rahmen} />;
     case 'rezept': return <Dialog titel={rezeptName(thema.id, inhalte)} bild={<Pixel bild={warenbild(item(inhalte, rezept(inhalte, thema.id).ergebnis))} />} farbe="orange" {...rahmen}><RezeptInfo {...welt} id={thema.id} ausfuehrlich /></Dialog>;
@@ -70,6 +72,7 @@ function Inhalt({ steuerung, zustand, thema, schliessen }: Props & { thema: Them
 const INFOBILDER: Record<string, Bildname> = {
   nahrung_wert: 'nahrung', wasser_wert: 'wasser', prioritaet: 'regler', hoechstens: 'person', schicht: 'uhr', feste_aufgabe: 'person', essensregeln: 'gericht',
   pinnwand: 'zettel', lager: 'kiste', laschen: 'lasche', bauen: 'bau', verderb: 'uhr',
+  moral: 'moral', dringlichkeit: 'uhr', privat: 'tresor', anfuehrerplatz: 'stern', feste: 'feier',
 };
 const infobild = (id: string) => INFOBILDER[id] ?? faehigkeitsbild(id);
 
@@ -86,8 +89,10 @@ function TempoInfo({ steuerung, zustand, person, taetigkeit, rahmen }: Props & {
       <table className="tabelle">
         <tbody>
           <tr><td>Grundtempo</td><td>100 %</td></tr>
-          {teile.zuschlaege.map((x) => <tr key={x.id}><td><Pixel bild={faehigkeitsbild(x.id)} /> {faehigkeitName(x.id)}, Stufe {x.stufe}{x.id === haupt && ' (wichtigste)'}</td><td className={x.plus > 0 ? 'plus' : 'null'}>+{zahl(x.plus * 100)} %</td></tr>)}
+          {teile.zuschlaege.map((x) => <tr key={x.id}><td><Pixel bild={faehigkeitsbild(x.id)} /> {faehigkeitName(x.id)}, Stufe {zahl(x.stufe, 2)}{x.id === haupt && ' (wichtigste)'}</td><td className={x.plus > 0 ? 'plus' : 'null'}>+{zahl(x.plus * 100)} %</td></tr>)}
           {teile.muede < 1 && <tr><td>Müde</td><td className="minus">× {zahl(teile.muede * 100)} %</td></tr>}
+          {teile.moral < 1 && <tr><td>Schlechte Moral</td><td className="minus">× {zahl(teile.moral * 100)} %</td></tr>}
+          {teile.schwung > 1 && <tr><td>Frischer Schwung</td><td className="plus">× {zahl(teile.schwung * 100)} %</td></tr>}
           {teile.schwach < 1 && <tr><td>Geschwächt</td><td className="minus">× {zahl(teile.schwach * 100)} %</td></tr>}
         </tbody>
       </table>

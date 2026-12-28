@@ -1,4 +1,4 @@
-import { BEDINGUNGEN } from './bausteine';
+import { BEDINGUNGEN, MORALGRUENDE } from './bausteine';
 import type { Inhalte } from './schema';
 import type { Pruefbericht } from './laden';
 
@@ -8,7 +8,7 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
   const hinweise: string[] = [];
 
   // Doppelte Kennungen
-  for (const name of ['items', 'rezepte', 'anbau', 'taetigkeiten', 'startleute', 'schichten', 'pinnwand', 'infos', 'gebaeude', 'forschung', 'gegner', 'orte', 'ereignisse', 'testereignisse'] as const) {
+  for (const name of ['items', 'rezepte', 'anbau', 'taetigkeiten', 'startleute', 'schichten', 'pinnwand', 'infos', 'dringlichkeit', 'moralgruende', 'anlaesse', 'aufwand', 'belohnungen', 'aktionen', 'gebaeude', 'forschung', 'gegner', 'orte', 'ereignisse', 'testereignisse'] as const) {
     const gesehen = new Set<string>();
     for (const { id, herkunft } of inhalte[name]) {
       if (gesehen.has(id)) fehler.push(`${herkunft}/${name}: Kennung „${id}“ ist doppelt`);
@@ -92,6 +92,19 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
     if (!(BEDINGUNGEN as readonly string[]).includes(art!)) fehler.push(`Pinnwand ${p.id}: Bedingung „${art}“ gibt es nicht`);
     if (art === 'gebaeude_fehlt' || art === 'ohne_auftrag') verweis(gebaeude, wert ?? '', `Pinnwand ${p.id}`, 'Gebäude');
   }
+  for (const id of MORALGRUENDE) if (!inhalte.moralgruende.some((g) => g.id === id)) fehler.push(`moralgruende: „${id}“ fehlt`);
+  for (const name of ['dringlichkeit', 'anlaesse', 'aufwand', 'belohnungen'] as const) if (inhalte[name].length === 0) fehler.push(`${name}: Liste ist leer`);
+  for (const a of inhalte.anlaesse) {
+    for (const id of Object.keys(a.speisen)) verweis(items, id, `Anlass ${a.id}`, 'Item');
+    if (a.jahreszeit > zeit.jahreszeiten.length) fehler.push(`Anlass ${a.id}: Jahreszeit ${a.jahreszeit} gibt es nicht`);
+  }
+  for (const a of inhalte.aufwand) {
+    verweis(gebaeude, a.gebaeude, `Aufwand ${a.id}`, 'Gebäude');
+    for (const id of Object.keys(a.material)) verweis(items, id, `Aufwand ${a.id}`, 'Item');
+  }
+  for (const b of inhalte.belohnungen) for (const id of Object.keys(b.waren)) verweis(items, id, `Belohnung ${b.id}`, 'Item');
+  for (const a of inhalte.aktionen) for (const id of Object.keys(a.kosten)) verweis(items, id, `Aktion ${a.id}`, 'Item');
+  if (regeln.feier.noten[0]!.ab !== 0 || regeln.feier.noten.some((n, i, l) => i > 0 && n.ab <= l[i - 1]!.ab)) fehler.push('regeln.json: noten müssen bei 0 beginnen und aufsteigen');
   if (inhalte.anbau.length === 0) fehler.push('anbau: keine Sorte vorhanden');
 
   // Forschung: Verweise, Reihenfolge der Gebiete, Kreise

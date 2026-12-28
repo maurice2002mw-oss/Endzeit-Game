@@ -46,7 +46,7 @@
 - Selbst entschieden: vier Schichten zu je 8 Stunden, nachts im Freien 70 % Tempo, Rationen 100/75/50 %. Zettel der Pinnwand entstehen aus der Lage und werden nicht gespeichert.
 - Kassenbuch (`engine/buch.ts`): Jede Zu- und Abnahme im Lager trägt ihre Herkunft. Sichtbar je Ware nach Station, Rezept, Bauplatz und Person, für 24 Stunden, gestern oder im Schnitt von 7 Tagen. Ältere Spielstände schreiben ab dem Laden mit.
 - Alle Fenster (Ware, Rezept, Person, Aufgabe, Gebäude, Tempo) sind miteinander verbunden, siehe `ui/Fenster.tsx`
-- Als Nächstes: Paket B (Anführerplatz, Eilaufträge, einfache Moral mit Wochenbericht, privates Abteil) mit dem Reiter „Ereignisse“, dann Bereiche und Verschönern, danach Etappe 3
+- Als Nächstes: Bereiche und Verschönern, danach Etappe 3
 
 **Offen**
 - Fehlende Vorprodukte automatisch mitbestellen: Etappe 8
@@ -70,8 +70,7 @@
 - Pixelsymbole (`src/ui/Pixel.tsx`) und Farbfamilien für Abschnitte
 - Zettel der Pinnwand werden angenommen. Spielstand-Version 4, ältere werden umgewandelt.
 - Bereich „Produktion“ heißt jetzt „Betrieb“, sein erster Reiter „Herstellung“. Er zeigt nur, was gerade läuft. Aufträge aller Stationen liegen hinter einem Knopf.
-- Selbst entschieden: Angenommene Zettel bringen bis zur Moral (Paket B) noch keine Belohnung. Nicht angenommene verschwinden still.
-- Offen: Reiter für planbare Ereignisse, Plan zusammen mit Paket B
+- Selbst entschieden: Nicht angenommene verschwinden still.
 
 ## Etappe 1: Gerüst und Zeit – Funktionen vom Auftraggeber auf dem Handy bestätigt, neue Optik ist online
 
@@ -90,6 +89,18 @@
 
 **Offen**
 - Items ohne Quelle sind nur ein Hinweis, bis Anbau und Fundorte umgesetzt sind
+
+## Paket B und Reiter „Ereignisse“ – gebaut, Handytest offen
+- Aufträge mit Dringlichkeit (`dringlichkeit.csv`): 0, 2, 4 oder 6 Überstunden, Unfälle, Moral. Überstunden nur, solange der Auftrag laufen kann und die Person nicht zu müde ist. Dringend gibt einen Helferplatz mehr und zieht Leute von Arbeit ab, die nicht `wichtig` ist (`taetigkeiten.csv`).
+- Privates Abteil (`siedlung.privat`): zählt zum Lagergewicht, Essen verdirbt auch dort, Leute, Bau und Herstellung greifen nicht zu. Umlagern im Fenster der Ware.
+- Anführerplatz in Gebäuden mit `anfuehrerplatz=1`: ohne Schicht bis Energie 0, dann Schlaf bis 90, dann weiter.
+- Moral (`engine/moral.ts`, `moralgruende.csv`): Gründe sammeln sich, geändert wird nur im Wochenbericht. Unter 40 und 20 langsamer, zwei Berichte unter 20: Person geht, nie der Anführer.
+- Feste, gemeinsames Essen, Ruhetag, Lernabend, Kalender (`engine/feste.ts`, `anlaesse.csv`, `aufwand.csv`, `belohnungen.csv`, `aktionen.csv`)
+- Spielstand-Version 5, ältere Stände werden umgewandelt.
+- Selbst entschieden: Einmalige Aufträge gehen zunächst ins private Abteil, „Vorrat halten“ und „Dauernd“ ins allgemeine Lager, damit niemand vor vollem Abteil hungert. Beides umstellbar.
+- Selbst entschieden: Unfälle kosten 15 bis 35 Gesundheit und sind allein nie tödlich. Jahreszeitenfeste gehen an jedem Tag ihrer Jahreszeit, nicht nur am Stichtag aus `docs/05`. Zwischen zwei Festen liegen 14 Tage.
+- Bestätigt: Große Feste brauchen das Gemeinschaftshaus (kommt später), seltene Items als Gastgeschenke erst mit den Händlern.
+- Offen für Etappe 7: Beziehungen, Werte, Sicherheit und Lieblingsessen in der Moral, persönliche Ziele, freie Schichtlängen
 
 ## Entscheidungen des Auftraggebers
 - Pixelgrafik gilt für das ganze Spiel, nicht nur für die Basis.

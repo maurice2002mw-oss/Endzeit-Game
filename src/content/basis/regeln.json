@@ -41,6 +41,26 @@
     { "wachstum": 1, "ernte": 1.25, "wasserbedarf": 1, "regenanteil": 0.7 },
     { "wachstum": 0, "ernte": 1, "wasserbedarf": 1, "regenanteil": 0.5 }
   ],
+  "ueberstundenAbEnergie": 10,
+  "anfuehrerWeiterAbEnergie": 90,
+  "unfall": { "schadenMin": 15, "schadenMax": 35 },
+  "moral": {
+    "start": 60, "grund": 50, "anteilProWoche": 0.5, "wocheTage": 7,
+    "tempo": [{ "unter": 40, "faktor": 0.85 }, { "unter": 20, "faktor": 0.7 }],
+    "gehtUnter": 20, "gehtNachWochen": 2, "maxBerichte": 8, "schwungTempo": 1.1, "hungerUnter": 40
+  },
+  "feier": {
+    "abstandTage": 14, "stunde": 18, "maxHelfer": 4,
+    "vorbereitung": [{ "tage": 3, "punkte": 0, "arbeit": 1 }, { "tage": 7, "punkte": 1, "arbeit": 1.5 }, { "tage": 14, "punkte": 2, "arbeit": 2 }],
+    "noten": [
+      { "ab": 0, "name": "Bescheiden", "moral": 4, "belohnung": 0 },
+      { "ab": 1.5, "name": "Nett", "moral": 8, "belohnung": 0 },
+      { "ab": 2.5, "name": "Gut", "moral": 12, "belohnung": 1 },
+      { "ab": 3.5, "name": "Großartig", "moral": 16, "belohnung": 1.5 },
+      { "ab": 4.5, "name": "Unvergesslich", "moral": 22, "belohnung": 2 }
+    ]
+  },
+  "hoechsteFaehigkeit": 20,
   "lagerFreiBeimSammeln": 0.25,
   "warnungTage": { "nahrung": 2, "wasser": 1 },
   "maxBerichte": 28

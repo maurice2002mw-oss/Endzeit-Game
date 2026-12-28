@@ -37,6 +37,10 @@ export function meldungText(m: Meldung, inhalte: Inhalte): string {
       const titel = inhalte.pinnwand.find((x) => x.id === m.id)?.titel ?? 'Zettel';
       return m.werte.name ? `Wunsch von ${m.werte.name} erfüllt: ${titel}` : `Aufgabe erledigt: ${titel}`;
     }
+    case 'unfall': return `Unfall bei Überstunden: ${m.werte.name} verliert ${m.werte.schaden} Gesundheit.`;
+    case 'fest': return `${inhalte.anlaesse.find((a) => a.id === m.id)?.name ?? 'Fest'}: ${m.werte.note}!${Number(m.werte.belohnung) > 0 ? ' Du darfst unter „Leute, Ereignisse“ eine Belohnung wählen.' : ''}`;
+    case 'wochenbericht': return `Wochenbericht: Die Moral liegt im Schnitt bei ${m.werte.schnitt}.`;
+    case 'verlaesst': return `${m.werte.name} hat die Siedlung verlassen, die Moral war zu lange am Boden.`;
     case 'gestorben': return `${m.werte.name} ist ${m.werte.ursache === 'durst' ? 'verdurstet' : 'verhungert'}.`;
     case 'ausfall': return `${m.werte.name} ist zusammengebrochen und fällt ${m.werte.tage} Tage aus.`;
     case 'rueckkehr': return `${m.werte.name} ist wieder auf den Beinen.`;
@@ -84,6 +88,7 @@ export function taetigkeitName(id: string, inhalte: Inhalte): string {
     case 'frei': return 'hat frei';
     case 'bettlaegerig': return 'bettlägerig';
     case 'ausgefallen': return 'fällt aus';
+    case 'eigenarbeit': return 'Eigenarbeit';
     default: return inhalte.taetigkeiten.find((t) => t.id === id)?.name ?? id;
   }
 }

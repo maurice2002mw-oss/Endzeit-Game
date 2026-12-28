@@ -1,0 +1,4 @@
+id;name;punkte;stunden;material;speisen;gebaeude
+klein;Klein;1;8;holz=10;1;
+mittel;Mittel;2;20;holz=25|bretter=15;1.5;
+gross;Groß;3;40;holz=40|bretter=30|stoff=4;2;gemeinschaftshaus

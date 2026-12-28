@@ -1,0 +1,5 @@
+id;name;ueberstunden;helfer;unfall_h;moral_h;frei_h;zieht_ab;text
+normal;Normal;0;0;0;0;0;nein;Alles läuft wie im Schichtplan.
+priorisiert;Priorisiert;2;0;0;1;6;nein;Bis zu 2 Überstunden am Tag. Das stört erst, wenn es sich in einer Woche häuft.
+eilig;Eilig;4;0;0.01;0.7;0;nein;Bis zu 4 Überstunden am Tag. Kostet etwas Moral, Unfälle sind möglich.
+dringend;Dringend;6;1;0.025;0.85;0;ja;Bis zu 6 Überstunden am Tag und eine helfende Person mehr je Station. Leute werden von weniger wichtiger Arbeit abgezogen. Kostet deutlich Moral, Unfälle sind häufiger.

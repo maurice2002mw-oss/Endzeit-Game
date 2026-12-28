@@ -1,5 +1,5 @@
 import type { Eintrag } from '../content/schema';
-import { baustelle, belegung, ernteMenge, gebaeudeHindernis } from '../engine/arbeit';
+import { baustelle, belegung, ernteMenge, feierstunden, gebaeudeHindernis } from '../engine/arbeit';
 import { platzbilanz } from '../engine/buch';
 import { arbeitsbilanz } from '../engine/prognose';
 import { gebaeude, item, menge, rezept, sorte, tank, type Person } from '../engine/siedlung';
@@ -35,6 +35,11 @@ export function Quellenkarte({ steuerung, zustand, quelle: q, ziel }: Props & { 
   const anklickbar = ziel === 'taetigkeit' || b !== null;
 
   const laeuft = (() => {
+    if (t.art === 'feier') {
+      if (!s.feier) return <small>Kein Fest geplant.</small>;
+      const stunden = feierstunden(s.feier, inhalte);
+      return <><small>{zahl(Math.min(stunden, s.feier.erledigt), 1)} von {zahl(stunden, 1)} Arbeitsstunden</small><Balken wert={s.feier.erledigt / stunden} name="Vorbereitung" /></>;
+    }
     if (t.art === 'bauen') {
       if (!b?.bau) return <small>Keine Baustelle.</small>;
       const stunden = inhalte.regeln.bau.stufen[b.stufe]!.arbeitsstunden;
@@ -72,8 +77,8 @@ export function Quellenkarte({ steuerung, zustand, quelle: q, ziel }: Props & { 
     <button className={q.leute.length > 0 ? 'karte quelle' : 'karte quelle ruht'} disabled={!anklickbar} onClick={() => (ziel === 'taetigkeit' || q.platz === null ? zeige({ art: 'taetigkeit', id: t.id }) : zeige({ art: 'platz', platz: q.platz }))}>
       <Pixel bild={taetigkeitsbild(t.id)} />
       <span className="quelle-text">
-        <span className="zeile"><strong>{t.gebaeude ? gebaeude(inhalte, t.gebaeude).name : t.name}</strong><small>{b ? `Bauplatz ${q.platz! + 1}` : 'rund um die Basis'}</small></span>
-        <small className="leute-zeile">{q.leute.length > 0 ? <><Pixel bild="person" />{q.leute.map((p) => p.name).join(', ')}</> : 'gerade niemand'}</small>
+        <span className="zeile"><strong>{t.gebaeude ? gebaeude(inhalte, t.gebaeude).name : t.name}</strong><small>{b ? `Bauplatz ${q.platz! + 1}` : t.art === 'feier' ? 'auf dem Hof' : 'rund um die Basis'}</small></span>
+        <small className="leute-zeile">{q.leute.length > 0 ? <><Pixel bild="person" />{q.leute.map((p) => p.name + (p.ueberstunden ? ' (Überstunden)' : '')).join(', ')}</> : 'gerade niemand'}</small>
         {laeuft}
         {h && <small className={istProblem(h) ? 'fehler' : ''}>{hindernisText(h, inhalte)}</small>}
         {Object.keys(amTag).length > 0 && <span className="amtag"><small>Pro Tag</small><Tagesmengen mengen={amTag} inhalte={inhalte} /></span>}

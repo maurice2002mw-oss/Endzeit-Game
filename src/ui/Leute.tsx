@@ -6,19 +6,20 @@ import { betten } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { Arbeit } from './Arbeit';
 import { Abschnitt, Balken, Reiter } from './Bausteine';
+import { Ereignisse } from './Ereignisse';
 import { Dialog } from './Dialog';
 import { Essensregeln } from './Essensregeln';
 import { InfoKnopf, useInfo } from './Infos';
 import { FAEHIGKEITEN, steckbrief, werte } from './Person';
 import { faehigkeitsbild, Pixel, Portraet, taetigkeitsbild } from './Pixel';
 import type { Steuerung } from './steuerung';
-import { faehigkeitName, meldungText, taetigkeitName } from './texte';
+import { faehigkeitName, meldungText, taetigkeitName, zahl } from './texte';
 
 type Props = { steuerung: Steuerung; zustand: Zustand };
 export type Bereich = Eintrag<'pinnwand'>['bereich'];
 
 export function Leute({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich) => void }) {
-  const [reiter, setReiter] = useState<'einwohner' | 'arbeit' | 'pinnwand'>('einwohner');
+  const [reiter, setReiter] = useState<'einwohner' | 'arbeit' | 'pinnwand' | 'ereignisse'>('einwohner');
   const [essen, setEssen] = useState(false);
   const zeige = useInfo();
   const { inhalte } = steuerung;
@@ -27,7 +28,7 @@ export function Leute({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich)
   const neu = zettel.filter((x) => !x.angenommen).length;
   return (
     <>
-      <Reiter name="Leute" wert={reiter} waehle={setReiter} werte={[['einwohner', 'Einwohner'], ['arbeit', 'Arbeit'], ['pinnwand', `Pinnwand${neu > 0 ? ` (${neu})` : ''}`]]} />
+      <Reiter name="Leute" wert={reiter} waehle={setReiter} werte={[['einwohner', 'Einwohner'], ['arbeit', 'Arbeit'], ['pinnwand', `Pinnwand${neu > 0 ? ` (${neu})` : ''}`], ['ereignisse', `Ereignisse${s.belohnung ? ' (1)' : ''}`]]} />
       {reiter === 'einwohner' && (
         <>
           <div className="kopfkacheln">
@@ -44,7 +45,7 @@ export function Leute({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich)
                     <span className="werte">{werte(p).map((w) => <span key={w.id}><Pixel bild={w.bild} /><Balken wert={w.n / 100} warn={w.n < w.grenze} name={w.name} farbe={w.farbe} /></span>)}</span>
                   </span>
                   <span className="faehigkeitszahlen">
-                    {FAEHIGKEITEN.map((f) => <span key={f} className={p.faehigkeiten[f] ? '' : 'null'} role="img" aria-label={`${faehigkeitName(f)} ${p.faehigkeiten[f] ?? 0}`}><Pixel bild={faehigkeitsbild(f)} />{p.faehigkeiten[f] ?? 0}</span>)}
+                    {FAEHIGKEITEN.map((f) => <span key={f} className={p.faehigkeiten[f] ? '' : 'null'} role="img" aria-label={`${faehigkeitName(f)} ${zahl(p.faehigkeiten[f] ?? 0, 1)}`}><Pixel bild={faehigkeitsbild(f)} />{Math.floor(p.faehigkeiten[f] ?? 0)}</span>)}
                   </span>
                 </button>
               </li>
@@ -52,6 +53,7 @@ export function Leute({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich)
           </ul>
         </>
       )}
+      {reiter === 'ereignisse' && <Ereignisse steuerung={steuerung} zustand={zustand} />}
       {reiter === 'arbeit' && <Arbeit steuerung={steuerung} zustand={zustand} />}
       {reiter === 'pinnwand' && <Pinnwand steuerung={steuerung} zustand={zustand} zettel={zettel} gehe={(b) => (b === 'leute' ? setReiter('arbeit') : gehe(b))} />}
       {essen && (
@@ -109,7 +111,7 @@ function Pinnwand({ steuerung, zustand, zettel, gehe }: Props & { zettel: Zettel
           {offen.person && <p>„{offen.eintrag.titel}“</p>}
           <p>{offen.eintrag.text}</p>
           {offen.angenommen
-            ? <p className="plus">Angenommen. Sobald es erledigt ist, steht es unten auf der Pinnwand.</p>
+            ? <p className="plus">Angenommen. {offen.person ? `Erfüllst du den Wunsch, steigt die Moral von ${offen.person.name}.` : 'Schaffst du das, steigt die Moral von allen etwas.'} Sobald es erledigt ist, steht es unten auf der Pinnwand.</p>
             : <button className="haupt" onClick={() => { zu(); steuerung.befehl((z, i) => nimmAn(z, i, offen.eintrag.id, wer)); }}>Annehmen</button>}
           {offen.person && <button onClick={() => { zu(); zeige({ art: 'person', id: offen.person!.id }); }}>{offen.person.name} ansehen</button>}
           {!(offen.person && offen.eintrag.bereich === 'leute') && <button onClick={() => { zu(); gehe(offen.eintrag.bereich); }}>{ZIEL[offen.eintrag.bereich]}</button>}
