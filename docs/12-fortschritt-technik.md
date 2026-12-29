@@ -62,7 +62,9 @@ Unter 30 kosten Waren dort 20 % mehr, 30 bis 49 normal, 50 bis 69 20 % weniger, 
 ## 12.6 Oberfläche
 - Hochformat, Bedienung mit einer Hand, Schaltflächen mindestens 44 Punkte groß
 - **Oben:** Vorräte, Datum, Uhrzeit, Zeitsteuerung
-- **Unten:** Basis, Karte, Leute, Produktion, Mehr (Forschung, Fraktionen, Aufträge, Berichte, Anführer, Einstellungen)
+- **Unten:** Basis, Karte, Einwohner, Betrieb, Mehr (Forschung, Fraktionen, Berichte, Anführer, Einstellungen)
+- **Einwohner:** Übersicht, Schichten, Pinnwand, Ereignisse. **Betrieb:** Stationen (mit Aufträgen und Anführerplatz), Projekte, Lager, Welt (Erkundung, Kämpfe, Transporte)
+- **Aufbau aller Fenster:** oben das Wichtigste, dann Personen mit Porträt, dann ein Knopf zu den Einstellungen, unten Einzelheiten zum Aufklappen. Jede Arbeit hat überall dieselbe Farbe. Bei Stationen ist der Schichtplan das Wichtigste.
 - Jede Zahl erklärt sich beim Antippen: woraus sie sich zusammensetzt und wie sie sich ändert
 - Warnungen führen direkt zur Ursache
 - **Stil:** schlichte 2D-Ansicht von oben, gedeckte Farben, zuerst einfache Formen als Platzhalter. Grafiken über Kennungen austauschbar.

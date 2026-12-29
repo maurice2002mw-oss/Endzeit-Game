@@ -422,3 +422,41 @@ dialog { border: 0; border-top: 4px solid var(--f, var(--akzent)); box-shadow: 0
 @media (max-width: 350px) { .reiter button:nth-last-child(4), .reiter button:nth-last-child(4) ~ button { font-size: 1rem; padding: 0 1px; min-width: 0; } }
 @media (min-width: 351px) { .reiter button:nth-last-child(4), .reiter button:nth-last-child(4) ~ button { font-size: 1.15rem; padding: 0 1px; min-width: 0; } }
 @media (max-width: 350px) { .datum span { font-size: 1rem; letter-spacing: 0; } }
+
+/* Einheitliche Menüs: Schichtplan, Personenzeilen, Stationen */
+.personenzeile { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 5px 0; text-align: left; letter-spacing: 0; }
+.personenzeile, .personenzeile:active { background: none; box-shadow: none; }
+.personenzeile + .personenzeile { border-top: 1px solid var(--rand); }
+.personenzeile > span { flex: 1; min-width: 0; }
+.personenzeile small, .schichtplatz small { display: block; font: 400 .8rem/1.3 system-ui, sans-serif; letter-spacing: 0; }
+.personenzeile .portraet, .schichtplatz .portraet, .schichtzeile .portraet { width: 38px; height: 38px; }
+.personenzeile > .wert { flex: none; }
+.personenwahl { display: grid; gap: 8px; }
+.personenwahl .personenzeile { padding: 6px 8px; border: 0; background: var(--flaeche); }
+.personenwahl .gewaehlt { box-shadow: inset 4px 0 var(--akzent), 0 0 0 2px var(--akzent); }
+.schicht { padding: 8px 0; border-top: 1px solid var(--rand); }
+.schicht.jetzt { margin: 0 -10px; padding: 8px 10px; background: color-mix(in srgb, var(--f) 20%, transparent); }
+.schicht .tagesband { margin: 5px 0 9px; height: 12px; }
+.schichtplaetze { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.schichtplatz { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 50px; padding: 4px 8px; text-align: left; letter-spacing: 0; }
+.schichtplatz.auto { opacity: .75; }
+.schichtplatz.frei, .schichtplatz.frei:active { background: none; color: var(--leise); box-shadow: inset 0 0 0 2px var(--rand); }
+.schichtplatz.frei b { font: 400 1.8rem/1 var(--pixelschrift); color: var(--akzent); }
+.schichtzeile { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--rand); }
+.schichtzeile > .textknopf { padding: 0; min-width: 0; }
+.schichtzeile select { width: 92px; flex: none; }
+.schichtzeile .tagesband { margin-top: 8px; }
+.skala { padding-left: 54px; }
+.nuetzlich { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.nuetzlich .textknopf { font: 400 .9rem/1.3 system-ui, sans-serif; min-width: 0; padding: 0; }
+.nuetzlich .pixel, .breit > .pixel { width: 18px; height: 18px; margin-right: 5px; vertical-align: -3px; }
+.quelle[class*='farbe-'] { border-left: 0; background: color-mix(in srgb, var(--f) 10%, var(--flaeche)); }
+.gesichter { display: inline-flex; gap: 6px; margin-right: 8px; vertical-align: middle; }
+.gesichter .portraet { width: 28px; height: 28px; }
+.ruhend { margin-top: 14px; }
+@media (max-width: 380px) { .leiste button { font-size: 1.1rem; padding: 0; } }
+@media (max-width: 350px) { .leiste button { font-size: 1rem; } }
+.reiter button { position: relative; }
+.anzahl { position: absolute; top: 0; right: 0; min-width: 16px; padding: 0 3px; background: var(--akzent); color: #14120f; font: 700 .7rem/16px system-ui, sans-serif; letter-spacing: 0; text-align: center; }
+.schichtplatz { gap: 6px; padding: 4px 5px; }
+.schichtplatz .portraet { width: 34px; height: 34px; }

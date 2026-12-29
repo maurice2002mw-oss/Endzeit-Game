@@ -144,6 +144,10 @@ export function weiseZu(z: Zustand, inhalte: Inhalte, person: string, taetigkeit
   return mit(z, { personen: z.siedlung.personen.map((p) => (p.id === person ? { ...p, fest: taetigkeit } : p)) });
 }
 
+/** Teilt jemanden fest für eine Tätigkeit in einer bestimmten Schicht ein. */
+export const teileEin = (z: Zustand, inhalte: Inhalte, person: string, taetigkeit: string, schicht: string): Zustand =>
+  setzeSchicht(weiseZu(z, inhalte, person, taetigkeit), inhalte, person, schicht);
+
 function pruefeDringlichkeit(inhalte: Inhalte, id: string): void {
   if (!inhalte.dringlichkeit.some((d) => d.id === id)) throw new Error('Diese Dringlichkeit gibt es nicht.');
 }

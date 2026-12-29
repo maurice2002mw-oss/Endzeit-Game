@@ -26,7 +26,7 @@ const AKTIONSBILD: Record<Eintrag<'aktionen'>['art'], Bildname> = { essen: 'geri
 const BELOHNUNGSBILD: Record<Eintrag<'belohnungen'>['art'], Bildname> = { faehigkeit: 'buch', schwung: 'tempo', laschen: 'lasche', waren: 'kiste' };
 const inTagen = (n: number) => (n <= 0 ? 'heute' : n === 1 ? 'morgen' : `in ${n} Tagen`);
 
-/** Reiter „Ereignisse“ im Bereich „Leute“: Kalender, Feste, gemeinsame Aktionen und Wochenberichte */
+/** Reiter „Ereignisse“ im Bereich „Einwohner“: Kalender, Feste, gemeinsame Aktionen und Wochenberichte */
 export function Ereignisse({ steuerung, zustand }: Props) {
   const [planen, setPlanen] = useState(false);
   const [aktion, setAktion] = useState<string | null>(null);

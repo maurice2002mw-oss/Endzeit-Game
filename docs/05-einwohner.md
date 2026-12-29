@@ -133,7 +133,7 @@ Im Gemeinschaftshaus, je Standort höchstens eines in 14 Tagen [V].
 Feste sind freiwillig. Die Moral wirkt wie immer im nächsten Wochenbericht. Während eines Fests ruht die Arbeit, auch feindliche Gruppen können das ausnutzen. Befreundete Fraktionen lassen sich einladen (Ruf +3).
 
 ### Planbare Ereignisse (Wunsch des Auftraggebers, Zahlen noch offen)
-Unter „Leute“ gibt es einen eigenen Reiter für alle gesellschaftlichen Aktionen und absehbaren Ereignisse. Beispiel Volksfest: Der Spieler bestimmt **Planungsdauer und Aufwand**, beides macht das Fest besser. Es kostet Rohstoffe und Arbeit. Mögliche Belohnungen: Moral, bessere Fähigkeiten für alle, Boni, Laschen, seltene Items, Ausrüstung und Rohstoffe.
+Unter „Einwohner“ gibt es einen eigenen Reiter für alle gesellschaftlichen Aktionen und absehbaren Ereignisse. Beispiel Volksfest: Der Spieler bestimmt **Planungsdauer und Aufwand**, beides macht das Fest besser. Es kostet Rohstoffe und Arbeit. Mögliche Belohnungen: Moral, bessere Fähigkeiten für alle, Boni, Laschen, seltene Items, Ausrüstung und Rohstoffe.
 
 ## 5.9 Persönliche Ziele
 Etwa jeder dritte Einwohner hat ein Ziel, das er erst ab Moral 50 oder nach einiger Zeit verrät. Es wird zu einem Auftrag ohne Frist.

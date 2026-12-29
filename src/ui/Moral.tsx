@@ -5,6 +5,7 @@ import type { Zustand } from '../engine/spiel';
 import { Abschnitt, Aenderung, Balken, type Farbe } from './Bausteine';
 import { Dialog, type Rahmen } from './Dialog';
 import { InfoKnopf, useInfo } from './Infos';
+import { Personenzeile } from './Personenzeile';
 import { Pixel } from './Pixel';
 import type { Steuerung } from './steuerung';
 import { zahl } from './texte';
@@ -74,18 +75,16 @@ export function Wochenberichte({ steuerung, zustand }: Props) {
   return (
     <>
       <p className="leise">Tag {b.tag - wocheTage + 1} bis {b.tag}</p>
-      <ul className="lager">
+      <div>
         {b.personen.map((x) => {
-          const da = personen.some((p) => p.id === x.id);
+          const da = personen.find((p) => p.id === x.id);
           const stark = Object.entries(x.gruende).sort((a, c) => Math.abs(c[1]) - Math.abs(a[1])).slice(0, 2).map(([id]) => steuerung.inhalte.moralgruende.find((g) => g.id === id)?.name).filter(Boolean).join(', ');
-          return (
-            <li key={x.id}><button disabled={!da} onClick={() => zeige({ art: 'moral', id: x.id })}>
-              <span>{x.name}<small className="block">{x.gegangen ? 'hat die Siedlung verlassen' : stark}</small></span>
-              <strong className="wert">{zahl(x.neu)} <Aenderung n={x.neu - x.alt} /></strong>
-            </button></li>
-          );
+          const wert = <>{zahl(x.neu)} <Aenderung n={x.neu - x.alt} /></>;
+          return da
+            ? <Personenzeile key={x.id} p={da} inhalte={steuerung.inhalte} text={stark} rechts={wert} tippe={() => zeige({ art: 'moral', id: x.id })} />
+            : <div key={x.id} className="personenzeile"><span><strong>{x.name}</strong><small>{x.gegangen ? 'hat die Siedlung verlassen' : 'ist nicht mehr da'}</small></span><strong className="wert">{wert}</strong></div>;
         })}
-      </ul>
+      </div>
       {wochen.length > 1 && <div className="reihe">
         <button disabled={zurueck >= wochen.length - 1} onClick={() => setZurueck(zurueck + 1)}>Woche davor</button>
         <button disabled={zurueck === 0} onClick={() => setZurueck(zurueck - 1)}>Woche danach</button>

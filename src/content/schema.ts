@@ -90,7 +90,7 @@ export const tabellen = {
   schichten: z.strictObject({ id: text, name: text, arbeit: uhrzeiten, schlaf: uhrzeiten }),
   /** `bedingung` ist einer der festen Bausteine aus engine/pinnwand.ts, mit `:` und Angaben. */
   pinnwand: z.strictObject({
-    id: text, art: z.enum(['aufgabe', 'wunsch']), bedingung: text, titel: text, text, bereich: z.enum(['basis', 'leute', 'betrieb', 'mehr']),
+    id: text, art: z.enum(['aufgabe', 'wunsch']), bedingung: text, titel: text, text, bereich: z.enum(['basis', 'einwohner', 'stationen', 'lager']),
   }),
   infos: z.strictObject({ id: text, name: text, text }),
   /** Wie dringend ein Auftrag ist, von unten nach oben immer dringender. Die erste Zeile ist der Standard. */

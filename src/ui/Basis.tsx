@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
-import { baustelle, ernteMenge, gebaeudeHindernis, type Hindernis } from '../engine/arbeit';
+import { arbeitstempo, baustelle, ernteMenge, gebaeudeHindernis, type Hindernis } from '../engine/arbeit';
 import * as befehl from '../engine/befehle';
 import { platzbilanz, type Zeitraum } from '../engine/buch';
-import { betten, gebaeude, gebaeudewert, hatAnfuehrerplatz, item, menge, type Bauwerk } from '../engine/siedlung';
+import { betten, gebaeude, gebaeudewert, hatAnfuehrerplatz, item, menge, schicht, type Bauwerk } from '../engine/siedlung';
+import { fertigUm, prognose } from '../engine/prognose';
 import type { Zustand } from '../engine/spiel';
-import { Aenderung, Balken, Klappe, Stufenregler } from './Bausteine';
+import { Abschnitt, Aenderung, Balken, Klappe, Stufenregler } from './Bausteine';
 import { PLATZ } from './bauten';
 import { Bauwerkbild } from './Bauwerkbild';
 import { Zeitraumwahl } from './Bilanz';
@@ -16,11 +17,13 @@ import { GELAENDE_BREITE, gelaendeHoehe, maleGelaende, maleLeben, type Figur, ty
 import { Lager } from './Lager';
 import { KORN, Leinwand } from './Leinwand';
 import { Auftraege } from './Betrieb';
-import { Pixel, taetigkeitsbild, warenbild } from './Pixel';
+import { Personenzeile, Tempowert } from './Personenzeile';
+import { Pixel, taetigkeitsbild, taetigkeitsfarbe, warenbild } from './Pixel';
 import { quellen } from './Quelle';
+import { stundenText } from './Tagesband';
 import type { Steuerung } from './steuerung';
 import type { Stimmung } from './stimmung';
-import { bauhindernisText, hindernisText, mengenText, tageText, zahl } from './texte';
+import { bauhindernisText, hindernisText, mengenText, tageText, uhrzeit, zahl } from './texte';
 import { wegenetz } from './wege';
 import type { Stift } from './zeichnen';
 
@@ -151,6 +154,7 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
   const leute = s.personen.filter((p) => inhalte.taetigkeiten.some((t) => t.id === p.taetigkeit && t.gebaeude === b.art));
   const h = b.stufe > 0 && arbeitet(b, inhalte) ? gebaeudeHindernis(b, s, inhalte, zustand.minute) : null;
   const taetigkeit = inhalte.taetigkeiten.find((t) => t.gebaeude === b.art);
+  const farbe = taetigkeit ? taetigkeitsfarbe(taetigkeit.id) : 'braun';
   const hatRezepte = inhalte.rezepte.some((r) => r.station === b.art);
   const ziel = b.stufe + 1;
   const ausbau = befehl.bauhindernis(s, inhalte, b.art, b);
@@ -165,34 +169,23 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
     );
   }
   return (
-    <Dialog titel={b.stufe > 0 ? `${g.name}, Stufe ${b.stufe}` : `${g.name} (Baustelle)`} bild={<Pixel bild={taetigkeit ? taetigkeitsbild(taetigkeit.id) : 'haus'} />} farbe="braun" {...rahmen}>
+    <Dialog titel={b.stufe > 0 ? `${g.name}, Stufe ${b.stufe}` : `${g.name} (Baustelle)`} bild={<Pixel bild={taetigkeit ? taetigkeitsbild(taetigkeit.id) : 'haus'} />} farbe={farbe} {...rahmen}>
       <div className="hausbild"><Bauwerkbild art={b.art} stufe={b.stufe} imBau={b.bau !== null} wachstum={b.anbau ? b.anbau.fortschritt : null} /></div>
       {b.stufe > 0 && <p>{nutzen(b.art, b.stufe, inhalte)}</p>}
       {h && <p className={istProblem(h) ? 'fehler' : 'leise'}>{hindernisText(h, inhalte)}</p>}
 
       {h?.art === 'material' && <button className="breit" onClick={() => zeige({ art: 'item', id: h.fehlt })}>{item(inhalte, h.fehlt).name} ansehen</button>}
+      {b.bau && <Baustelle steuerung={steuerung} zustand={zustand} platz={platz} b={b} zu={zu} />}
       {taetigkeit && b.stufe > 0 && (
-        <>
-          <h3>Gerade hier</h3>
-          <span className="waren">
-            {leute.map((p) => <button key={p.id} onClick={() => zeige({ art: 'person', id: p.id })}><Pixel bild="person" />{p.name}</button>)}
-            {leute.length === 0 && <span className="leise mitte">niemand</span>}
-            <button onClick={() => zeige({ art: 'taetigkeit', id: taetigkeit.id })}><Pixel bild="regler" />Arbeit regeln</button>
-          </span>
-        </>
+        <Abschnitt titel="Gerade hier" bild="person" farbe={farbe}>
+          {leute.map((p) => <Personenzeile key={p.id} p={p} inhalte={inhalte} text={p.ueberstunden ? 'macht Überstunden' : schicht(inhalte, p.schicht).name} rechts={<Tempowert n={arbeitstempo(p, taetigkeit, inhalte)} />} tippe={() => zeige({ art: 'person', id: p.id })} />)}
+          {leute.length === 0 && <p className="leise">niemand</p>}
+          <button className="breit" onClick={() => zeige({ art: 'taetigkeit', id: taetigkeit.id })}><Pixel bild="uhr" /> Zum Schichtplan</button>
+        </Abschnitt>
       )}
       {hatRezepte && b.stufe > 0 && <Klappe titel="Aufträge" bild="zettel" farbe="orange" offen><Auftraege steuerung={steuerung} zustand={zustand} station={b.art} /></Klappe>}
       {hatAnfuehrerplatz(inhalte, b.art) && b.stufe > 0 && <Anfuehrerplatz steuerung={steuerung} zustand={zustand} platz={platz} />}
       {taetigkeit && b.stufe > 0 && <Klappe titel="Leistung" bild="bilanz" farbe="gruen" offen><Leistung steuerung={steuerung} zustand={zustand} platz={platz} /></Klappe>}
-
-      {b.bau && (
-        <div className="karte">
-          <strong>{b.stufe > 0 ? `Ausbau auf Stufe ${ziel}` : 'Wird gebaut'}</strong>
-          <Balken wert={b.bau.erledigt / bau.stufen[b.stufe]!.arbeitsstunden} name="Baufortschritt" />
-          <small>{zahl(b.bau.erledigt)} von {bau.stufen[b.stufe]!.arbeitsstunden} Arbeitsstunden{baustelle(s) !== b && ', wartet auf eine andere Baustelle'}</small>
-          <button onClick={() => { if (b.stufe === 0) zu(); steuerung.befehl((z, i) => befehl.brichBauAb(z, i, platz)); }}>Bau abbrechen</button>
-        </div>
-      )}
 
       {b.anbau && b.stufe > 0 && (
         <>
@@ -229,6 +222,40 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
       )}
       {b.art !== bau.hauptgebaeude && b.stufe > 0 && <button onClick={() => setAbriss(true)}>Abreißen</button>}
     </Dialog>
+  );
+}
+
+/** Eine Baustelle: wie weit, bis wann und wer hier baut. */
+function Baustelle({ steuerung, zustand, platz, b, zu }: Props & { platz: number; b: Bauwerk; zu: () => void }) {
+  const zeige = useInfo();
+  const { inhalte } = steuerung;
+  const s = zustand.siedlung;
+  const t = inhalte.taetigkeiten.find((x) => x.art === 'bauen')!;
+  const stunden = inhalte.regeln.bau.stufen[b.stufe]!.arbeitsstunden;
+  const dran = baustelle(s) === b;
+  const ende = fertigUm(s, inhalte, zustand.minute, platz);
+  const tage = ende === null ? 0 : Math.floor(ende / 1440) - Math.floor(zustand.minute / 1440);
+  const { plan } = prognose(s, inhalte, zustand.minute);
+  const leute = dran ? s.personen.filter((p) => p.taetigkeit === t.id || plan[p.id]!.includes(t.id)) : [];
+  return (
+    <>
+      <div className="karte">
+        <strong>{b.stufe > 0 ? `Ausbau auf Stufe ${b.stufe + 1}` : 'Wird gebaut'}</strong>
+        <Balken wert={b.bau!.erledigt / stunden} name="Baufortschritt" />
+        <small>{zahl(b.bau!.erledigt)} von {stunden} Arbeitsstunden</small>
+        <small>{ende === null ? 'Ein Ende ist noch nicht absehbar.' : `Voraussichtlich fertig ${tage === 0 ? 'heute' : tage === 1 ? 'morgen' : `in ${tage} Tagen`} gegen ${uhrzeit(ende, inhalte)} Uhr`}</small>
+      </div>
+      <Abschnitt titel="Wer baut?" bild="bau" farbe="gelb">
+        {!dran && <p className="leise">Wartet auf eine andere Baustelle.</p>}
+        {dran && leute.length === 0 && <p className="fehler">In den nächsten 24 Stunden baut hier niemand.</p>}
+        {leute.map((p) => <Personenzeile key={p.id} p={p} inhalte={inhalte} text={p.taetigkeit === t.id ? 'baut gerade' : stundenText(plan[p.id]!, (x) => x === t.id)} rechts={<Tempowert n={arbeitstempo(p, t, inhalte)} />} tippe={() => zeige({ art: 'person', id: p.id })} />)}
+        <button className="haupt breit" onClick={() => zeige({ art: 'taetigkeit', id: t.id })}>Zum Bauen-Menü</button>
+      </Abschnitt>
+      <div className="reihe">
+        {!dran && <button onClick={() => steuerung.befehl((z) => befehl.baueZuerst(z, platz))}>Zuerst bauen</button>}
+        <button onClick={() => { if (b.stufe === 0) zu(); steuerung.befehl((z, i) => befehl.brichBauAb(z, i, platz)); }}>Bau abbrechen</button>
+      </div>
+    </>
   );
 }
 

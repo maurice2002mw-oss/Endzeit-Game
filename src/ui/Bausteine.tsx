@@ -48,10 +48,10 @@ export function Auswahl({ name, wert, werte, waehle }: { name: string; wert: str
   );
 }
 
-export function Reiter<T extends string>({ name, wert, werte, waehle }: { name: string; wert: T; werte: readonly (readonly [T, string])[]; waehle: (w: T) => void }) {
+export function Reiter<T extends string>({ name, wert, werte, waehle }: { name: string; wert: T; werte: readonly (readonly [T, string, number?])[]; waehle: (w: T) => void }) {
   return (
     <div className="reiter" role="tablist" aria-label={name}>
-      {werte.map(([w, text]) => <button key={w} role="tab" aria-selected={w === wert} onClick={() => waehle(w)}>{text}</button>)}
+      {werte.map(([w, text, anzahl = 0]) => <button key={w} role="tab" aria-selected={w === wert} onClick={() => waehle(w)}>{text}{anzahl > 0 && <b className="anzahl">{anzahl}</b>}</button>)}
     </div>
   );
 }

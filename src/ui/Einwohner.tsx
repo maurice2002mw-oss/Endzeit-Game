@@ -4,7 +4,7 @@ import { legeAb, nimmAn } from '../engine/befehle';
 import { pinnwand, type Zettel } from '../engine/pinnwand';
 import { betten } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
-import { Arbeit } from './Arbeit';
+import { Schichten } from './Arbeit';
 import { Abschnitt, Balken, Reiter } from './Bausteine';
 import { Ereignisse } from './Ereignisse';
 import { Dialog } from './Dialog';
@@ -18,8 +18,9 @@ import { faehigkeitName, meldungText, taetigkeitName, zahl } from './texte';
 type Props = { steuerung: Steuerung; zustand: Zustand };
 export type Bereich = Eintrag<'pinnwand'>['bereich'];
 
-export function Leute({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich) => void }) {
-  const [reiter, setReiter] = useState<'einwohner' | 'arbeit' | 'pinnwand' | 'ereignisse'>('einwohner');
+/** Alles, was die Leute betrifft. Was sie herstellen und bauen, steht unter „Betrieb“. */
+export function Einwohner({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich) => void }) {
+  const [reiter, setReiter] = useState<'uebersicht' | 'schichten' | 'pinnwand' | 'ereignisse'>('uebersicht');
   const [essen, setEssen] = useState(false);
   const zeige = useInfo();
   const { inhalte } = steuerung;
@@ -28,8 +29,8 @@ export function Leute({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich)
   const neu = zettel.filter((x) => !x.angenommen).length;
   return (
     <>
-      <Reiter name="Leute" wert={reiter} waehle={setReiter} werte={[['einwohner', 'Einwohner'], ['arbeit', 'Arbeit'], ['pinnwand', `Pinnwand${neu > 0 ? ` (${neu})` : ''}`], ['ereignisse', `Ereignisse${s.belohnung ? ' (1)' : ''}`]]} />
-      {reiter === 'einwohner' && (
+      <Reiter name="Einwohner" wert={reiter} waehle={setReiter} werte={[['uebersicht', 'Übersicht'], ['schichten', 'Schichten'], ['pinnwand', 'Pinnwand', neu], ['ereignisse', 'Ereignisse', s.belohnung ? 1 : 0]]} />
+      {reiter === 'uebersicht' && (
         <>
           <div className="kopfkacheln">
             <span className="kachel"><Pixel bild="person" /><span>{s.personen.length} Leute<small>{betten(s, inhalte)} Betten</small></span></span>
@@ -54,8 +55,8 @@ export function Leute({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich)
         </>
       )}
       {reiter === 'ereignisse' && <Ereignisse steuerung={steuerung} zustand={zustand} />}
-      {reiter === 'arbeit' && <Arbeit steuerung={steuerung} zustand={zustand} />}
-      {reiter === 'pinnwand' && <Pinnwand steuerung={steuerung} zustand={zustand} zettel={zettel} gehe={(b) => (b === 'leute' ? setReiter('arbeit') : gehe(b))} />}
+      {reiter === 'schichten' && <Schichten steuerung={steuerung} zustand={zustand} />}
+      {reiter === 'pinnwand' && <Pinnwand steuerung={steuerung} zustand={zustand} zettel={zettel} gehe={(b) => (b === 'einwohner' ? setReiter('schichten') : gehe(b))} />}
       {essen && (
         <Dialog titel="Essensregeln für alle" bild={<Pixel bild="gericht" />} farbe="orange" schliessen={() => setEssen(false)}>
           <Essensregeln steuerung={steuerung} zustand={zustand} p={null} />
@@ -66,7 +67,7 @@ export function Leute({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich)
   );
 }
 
-const ZIEL: Record<Bereich, string> = { basis: 'Zur Basis', leute: 'Zur Arbeitsverteilung', betrieb: 'Zum Betrieb', mehr: 'Zum Lager' };
+const ZIEL: Record<Bereich, string> = { basis: 'Zur Basis', einwohner: 'Zu den Schichten', stationen: 'Zu den Stationen', lager: 'Zum Lager' };
 const her = (wort: 'vor' | 'seit', minuten: number) => {
   const tage = Math.floor(minuten / 1440);
   return tage < 1 ? (wort === 'seit' ? 'seit heute' : 'heute') : `${wort} ${tage} ${tage === 1 ? 'Tag' : 'Tagen'}`;
@@ -114,7 +115,7 @@ function Pinnwand({ steuerung, zustand, zettel, gehe }: Props & { zettel: Zettel
             ? <p className="plus">Angenommen. {offen.person ? `Erfüllst du den Wunsch, steigt die Moral von ${offen.person.name}.` : 'Schaffst du das, steigt die Moral von allen etwas.'} Sobald es erledigt ist, steht es unten auf der Pinnwand.</p>
             : <button className="haupt" onClick={() => { zu(); steuerung.befehl((z, i) => nimmAn(z, i, offen.eintrag.id, wer)); }}>Annehmen</button>}
           {offen.person && <button onClick={() => { zu(); zeige({ art: 'person', id: offen.person!.id }); }}>{offen.person.name} ansehen</button>}
-          {!(offen.person && offen.eintrag.bereich === 'leute') && <button onClick={() => { zu(); gehe(offen.eintrag.bereich); }}>{ZIEL[offen.eintrag.bereich]}</button>}
+          {!(offen.person && offen.eintrag.bereich === 'einwohner') && <button onClick={() => { zu(); gehe(offen.eintrag.bereich); }}>{ZIEL[offen.eintrag.bereich]}</button>}
           {offen.angenommen && <button onClick={() => { zu(); steuerung.befehl((z) => legeAb(z, offen.eintrag.id, wer)); }}>Doch nicht annehmen</button>}
         </Dialog>
       )}

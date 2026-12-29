@@ -130,6 +130,13 @@ export function gebaeudeHindernis(b: Bauwerk, s: Siedlung, inhalte: Inhalte, min
 const sammelplatz = (s: Siedlung, inhalte: Inhalte) =>
   platzFrei(s, inhalte) - kapazitaet(s, inhalte) * inhalte.regeln.lagerFreiBeimSammeln;
 
+/** Wie viele Leute hier gleichzeitig Platz haben, auch wenn gerade nichts zu tun ist. */
+export function arbeitsplaetze(t: Taetigkeit, s: Siedlung, inhalte: Inhalte): number {
+  const n = t.art === 'bauen' ? inhalte.regeln.bau.maxLeute : t.art === 'feier' ? inhalte.regeln.feier.maxHelfer : t.art === 'sammeln' ? s.personen.length
+    : s.bauplaetze.filter((b) => b?.art === t.gebaeude).length * plaetzeJeHaus(t, s, inhalte);
+  return Math.min(n, s.hoechstens[t.id] ?? Infinity);
+}
+
 /** Arbeitsstunden, die ein Fest zur Vorbereitung braucht. */
 export const feierstunden = (f: Pick<Feier, 'aufwand' | 'vorbereitung'>, { aufwand, regeln }: Inhalte) =>
   (aufwand.find((a) => a.id === f.aufwand)?.stunden ?? 0) * (regeln.feier.vorbereitung.find((v) => v.tage === f.vorbereitung)?.arbeit ?? 1);

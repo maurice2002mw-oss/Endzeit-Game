@@ -38,7 +38,7 @@ export function meldungText(m: Meldung, inhalte: Inhalte): string {
       return m.werte.name ? `Wunsch von ${m.werte.name} erfüllt: ${titel}` : `Aufgabe erledigt: ${titel}`;
     }
     case 'unfall': return `Unfall bei Überstunden: ${m.werte.name} verliert ${m.werte.schaden} Gesundheit.`;
-    case 'fest': return `${inhalte.anlaesse.find((a) => a.id === m.id)?.name ?? 'Fest'}: ${m.werte.note}!${Number(m.werte.belohnung) > 0 ? ' Du darfst unter „Leute, Ereignisse“ eine Belohnung wählen.' : ''}`;
+    case 'fest': return `${inhalte.anlaesse.find((a) => a.id === m.id)?.name ?? 'Fest'}: ${m.werte.note}!${Number(m.werte.belohnung) > 0 ? ' Du darfst unter „Einwohner, Ereignisse“ eine Belohnung wählen.' : ''}`;
     case 'wochenbericht': return `Wochenbericht: Die Moral liegt im Schnitt bei ${m.werte.schnitt}.`;
     case 'verlaesst': return `${m.werte.name} hat die Siedlung verlassen, die Moral war zu lange am Boden.`;
     case 'gestorben': return `${m.werte.name} ist ${m.werte.ursache === 'durst' ? 'verdurstet' : 'verhungert'}.`;

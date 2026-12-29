@@ -56,6 +56,26 @@ function rechne(start: Siedlung, inhalte: Inhalte, minute: number): Prognose {
   return { buch, plan };
 }
 
+const BAUVORSCHAU_TAGE = 10;
+const bauende = new WeakMap<Siedlung, Map<number, number | null>>();
+/** Wann die Baustelle auf diesem Platz fertig wird, wenn der Spieler nichts ändert. `null`: nicht in absehbarer Zeit. */
+export function fertigUm(start: Siedlung, inhalte: Inhalte, minute: number, platz: number): number | null {
+  let merker = bauende.get(start);
+  if (!merker) bauende.set(start, (merker = new Map()));
+  if (merker.has(platz)) return merker.get(platz)!;
+  const { schrittMinuten } = inhalte.regeln;
+  let s: Siedlung = { ...start, heute: LEERER_TAG, berichte: [] };
+  let ende: number | null = null;
+  const erster = (Math.floor(minute / schrittMinuten) + 1) * schrittMinuten;
+  for (let m = erster; m < erster + BAUVORSCHAU_TAGE * MINUTEN_PRO_TAG && ende === null; m += schrittMinuten) {
+    if (m % MINUTEN_PRO_TAG === 0) s = tagesabschluss(s, inhalte, m);
+    s = siedlungsschritt(s, inhalte, m, () => {});
+    if (!s.bauplaetze[platz]?.bau) ende = m;
+  }
+  merker.set(platz, ende);
+  return ende;
+}
+
 /** Änderung einer Ware pro Tag unter den aktuellen Umständen. */
 export const proTag = (s: Siedlung, inhalte: Inhalte, minute: number, id: string): number =>
   Object.values(prognose(s, inhalte, minute).buch[id] ?? {}).reduce((a, b) => a + b, 0);

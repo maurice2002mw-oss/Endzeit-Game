@@ -1,5 +1,12 @@
 # Stand
 
+## Menüs neu geordnet – gebaut, Handytest offen
+- Bereiche „Einwohner“ und „Betrieb“ mit neuen Reitern (`docs/12`, 12.6), Lager von „Mehr“ nach „Betrieb“, weiter auch im Hauptgebäude
+- Stationsfenster mit Schichtplan im Mittelpunkt: Person je Schicht fest einteilen (`teileEin`), Einstellungen hinter einem Knopf
+- Baustelle zeigt, wer baut und das voraussichtliche Ende (`fertigUm`), verbunden mit dem Bauen-Fenster
+- Keine neuen Spielregeln, Spielstand-Version bleibt 5
+- **Offen mit dem Auftraggeber:** Benennungen und Schreibstil im ganzen Spiel. Vorschlag: vor Etappe 3 besprechen, weil dort viele neue Texte entstehen.
+
 ## Etappe 2: Basis und Versorgung – gebaut, Handytest durch den Auftraggeber offen
 
 **Fertig**

@@ -4,9 +4,9 @@ import { Basis } from './Basis';
 import { Dialog } from './Dialog';
 import { Fenster } from './Fenster';
 import { Kopfzeile } from './Kopfzeile';
-import { Leute } from './Leute';
+import { Einwohner, type Bereich } from './Einwohner';
 import { Mehr } from './Mehr';
-import { Betrieb } from './Betrieb';
+import { Betrieb, type Betriebsreiter } from './Betrieb';
 import { alsStil, Szene } from './Szene';
 import type { Steuerung } from './steuerung';
 import { stimmung } from './stimmung';
@@ -15,7 +15,7 @@ import { Zeichen } from './Zeichen';
 const BEREICHE = [
   { id: 'basis', name: 'Basis', leer: '' },
   { id: 'karte', name: 'Karte', leer: 'Hier erkundest du später die Umgebung.' },
-  { id: 'leute', name: 'Leute', leer: '' },
+  { id: 'einwohner', name: 'Einwohner', leer: '' },
   { id: 'betrieb', name: 'Betrieb', leer: '' },
   { id: 'mehr', name: 'Mehr', leer: '' },
 ] as const;
@@ -26,6 +26,13 @@ const LICHT_MINUTEN = 5;
 export function App({ steuerung }: { steuerung: Steuerung }) {
   const ansicht = useSyncExternalStore(steuerung.abonniere, steuerung.lese);
   const [bereichId, setBereich] = useState<(typeof BEREICHE)[number]['id']>('basis');
+  const [betriebReiter, setBetriebReiter] = useState<Betriebsreiter>('stationen');
+  /** Führt von einem Zettel der Pinnwand dorthin, wo man ihn erledigt. */
+  const gehe = (b: Bereich) => {
+    if (b === 'basis' || b === 'einwohner') return setBereich(b);
+    setBetriebReiter(b);
+    setBereich('betrieb');
+  };
   const { needRefresh: [neueVersion], updateServiceWorker } = useRegisterSW();
   const { zustand } = ansicht;
 
@@ -68,8 +75,8 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
         {bereich.id === 'basis' ? <Basis steuerung={steuerung} zustand={zustand} stimmung={licht} bewegt={ansicht.laeuft} /> : (
           <div className="tafel">
             <h1>{bereich.name}</h1>
-            {bereich.id === 'leute' && <Leute steuerung={steuerung} zustand={zustand} gehe={setBereich} />}
-            {bereich.id === 'betrieb' && <Betrieb steuerung={steuerung} zustand={zustand} />}
+            {bereich.id === 'einwohner' && <Einwohner steuerung={steuerung} zustand={zustand} gehe={gehe} />}
+            {bereich.id === 'betrieb' && <Betrieb steuerung={steuerung} zustand={zustand} reiter={betriebReiter} setReiter={setBetriebReiter} />}
             {bereich.id === 'mehr' && <Mehr steuerung={steuerung} zustand={zustand} />}
             {bereich.leer && <p className="leer">{bereich.leer}</p>}
           </div>
@@ -78,7 +85,7 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
       <nav className="leiste">
         {BEREICHE.map((b) => (
           <button key={b.id} aria-current={b.id === bereichId ? 'page' : undefined} onClick={() => setBereich(b.id)}>
-            <Zeichen name={b.id} />
+            <Zeichen name={b.id === 'einwohner' ? 'leute' : b.id} />
             {b.name}
           </button>
         ))}

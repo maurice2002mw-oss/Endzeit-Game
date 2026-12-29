@@ -1,4 +1,5 @@
 import type { Eintrag } from '../content/schema';
+import type { Farbe } from './Bausteine';
 
 /** Farben der Pixelbilder. `.` ist durchsichtig. */
 const FARBEN: Record<string, string> = {
@@ -124,6 +125,11 @@ const TAETIGKEITEN: Record<string, Bildname> = {
   brunnen: 'eimer', kueche: 'kochen', bauen: 'bau', feld: 'landwirtschaft', werkstatt: 'handwerk', holz: 'holz', stein: 'stein',
   schlaf: 'schlaf', frei: 'frei', bettlaegerig: 'bett', ausgefallen: 'bett', eigenarbeit: 'stern', feier: 'feier',
 };
+const FARBE: Record<string, Farbe> = {
+  brunnen: 'blau', kueche: 'orange', bauen: 'gelb', feld: 'gruen', werkstatt: 'lila', holz: 'braun', stein: 'grau', feier: 'rot',
+};
+/** Jede Arbeit hat überall dieselbe Farbe, passend zum Tagesband. */
+export const taetigkeitsfarbe = (id: string): Farbe => FARBE[id] ?? 'grau';
 export const taetigkeitsbild = (id: string): Bildname => TAETIGKEITEN[id] ?? 'kiste';
 export const faehigkeitsbild = (id: string): Bildname => (id in BILDER ? (id as Bildname) : 'buch');
 

@@ -1,4 +1,6 @@
 import type { Inhalte } from '../content/schema';
+import { inSpanne } from '../engine/siedlung';
+import type { Farbe } from './Bausteine';
 import { taetigkeitName } from './texte';
 
 const FARBEN: Record<string, string> = {
@@ -36,3 +38,13 @@ export function Legende({ plaene, inhalte }: { plaene: string[][]; inhalte: Inha
   );
 }
 export const Stundenskala = () => <span className="stunden" aria-hidden="true"><i>0</i><i>6</i><i>12</i><i>18</i><i>24</i></span>;
+
+/** Arbeitszeit einer Schicht über den Tag */
+export function Schichtband({ arbeit, minute, farbe }: { arbeit: readonly (readonly [number, number])[]; minute: number; farbe: Farbe }) {
+  return (
+    <span className={`tagesband farbe-${farbe}`} aria-hidden="true">
+      {Array.from({ length: 24 }, (_, h) => <i key={h} style={inSpanne(h, arbeit) ? { background: 'var(--f)' } : undefined} />)}
+      <b style={{ left: `${(minute % 1440) / 14.4}%` }} />
+    </span>
+  );
+}

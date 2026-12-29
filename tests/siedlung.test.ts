@@ -4,7 +4,7 @@ import * as befehl from '../src/engine/befehle';
 import { MINUTEN_PRO_TAG } from '../src/engine/kalender';
 import { bewegungen, platzbilanz, rezeptMenge } from '../src/engine/buch';
 import { betten, gewicht, kapazitaet, versorgung, type Mengen, type Siedlung } from '../src/engine/siedlung';
-import { arbeitsbilanz, prognose, proTag, tagesbilanz } from '../src/engine/prognose';
+import { arbeitsbilanz, fertigUm, prognose, proTag, tagesbilanz } from '../src/engine/prognose';
 import { pinnwand } from '../src/engine/pinnwand';
 import { gleicheAb, neuesSpiel, rueckeVor, type Zustand } from '../src/engine/spiel';
 import { inhalte } from './hilfe';
@@ -319,4 +319,22 @@ it('Zettel gelten erst als erledigt, wenn sie angenommen wurden', () => {
   z = tage(gutGeplant(z), 1);
   expect(z.siedlung.angenommen).toEqual([]);
   expect(z.meldungen.filter((m) => m.art === 'zettel_erledigt').map((m) => m.id)).toEqual(['kueche_fehlt']);
+});
+
+describe('Schichtplan', () => {
+  it('feste Einteilung gilt für Tätigkeit und Schicht zugleich', () => {
+    const start = gutGeplant(neu());
+    const wer = start.siedlung.personen[1]!.id;
+    const z = befehl.teileEin(start, inhalte, wer, 'holz', 'spaet');
+    expect(z.siedlung.personen[1]).toMatchObject({ fest: 'holz', schicht: 'spaet' });
+    const plan = prognose(z.siedlung, inhalte, z.minute).plan[wer]!;
+    expect([plan[10], plan[14], plan[20]]).toEqual(['frei', 'holz', 'holz']);
+    expect(() => befehl.teileEin(start, inhalte, wer, 'holz', 'gibtsnicht')).toThrow();
+  });
+  it('sagt das Bauende genau voraus', () => {
+    const z = gutGeplant(neu());
+    const ende = fertigUm(z.siedlung, inhalte, z.minute, 3)!;
+    expect(laufe(z, ende - 1, () => 1000).siedlung.bauplaetze[3]!.stufe).toBe(0);
+    expect(laufe(z, ende, () => 1000).siedlung.bauplaetze[3]!.stufe).toBe(1);
+  });
 });
