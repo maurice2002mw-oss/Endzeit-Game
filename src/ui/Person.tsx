@@ -47,10 +47,10 @@ export function PersonDialog({ steuerung, zustand, p, rahmen }: Props & { p: Per
   const { energie, gesundheit } = inhalte.regeln;
   /** Genaue Zahlen hinter jedem Wert */
   const zeilen: Record<string, (readonly [string, string])[]> = {
-    gesundheit: [['Erholung am Tag', `+${zahl(bedarf.heilungProTag)}`], ['Ohne Nahrung am Tag', `−${zahl(100 / bedarf.tageBisTod.nahrung)}`], ['Ohne Wasser am Tag', `−${zahl(100 / bedarf.tageBisTod.wasser)}`],
+    gesundheit: [['Erholung pro Tag', `+${zahl(bedarf.heilungProTag)}`], ['Ohne Nahrung pro Tag', `−${zahl(100 / bedarf.tageBisTod.nahrung)}`], ['Ohne Wasser pro Tag', `−${zahl(100 / bedarf.tageBisTod.wasser)}`],
       [`Langsamer unter ${gesundheit.schwachUnter}`, `${zahl(gesundheit.tempoSchwach * 100)} % Tempo`], ['Bettlägerig unter', zahl(gesundheit.bettlaegerigUnter)]],
-    nahrung_wert: [['Sinkt am Tag in Ruhe', `−${zahl((100 / bedarf.tageBisLeer.nahrung) * p.verbrauch, 1)}`], ['Bei schwerer Arbeit', `× ${zahl(bedarf.belastung.schwer, 2)}`], ['Isst ab einem Wert von', zahl(bedarf.essenAb)]],
-    wasser_wert: [['Sinkt am Tag in Ruhe', `−${zahl((100 / bedarf.tageBisLeer.wasser) * p.verbrauch * jahreszeitregeln(zustand.minute, inhalte).wasserbedarf, 1)}`], ['Bei schwerer Arbeit', `× ${zahl(bedarf.belastung.schwer, 2)}`], ['Trinkt ab einem Wert von', zahl(bedarf.essenAb)]],
+    nahrung_wert: [['Abnahme pro Tag in Ruhe', `−${zahl((100 / bedarf.tageBisLeer.nahrung) * p.verbrauch, 1)}`], ['Bei schwerer Arbeit', `× ${zahl(bedarf.belastung.schwer, 2)}`], ['Isst ab Wert', zahl(bedarf.essenAb)]],
+    wasser_wert: [['Abnahme pro Tag in Ruhe', `−${zahl((100 / bedarf.tageBisLeer.wasser) * p.verbrauch * jahreszeitregeln(zustand.minute, inhalte).wasserbedarf, 1)}`], ['Bei schwerer Arbeit', `× ${zahl(bedarf.belastung.schwer, 2)}`], ['Trinkt ab Wert', zahl(bedarf.essenAb)]],
     energie: [['Leichte Arbeit je Stunde', `−${energie.proArbeitsstunde.leicht}`], ['Mittlere Arbeit je Stunde', `−${energie.proArbeitsstunde.mittel}`], ['Schwere Arbeit je Stunde', `−${energie.proArbeitsstunde.schwer}`],
       ['Schlaf je Stunde', `+${zahl(energie.schlafProStunde * (s.personen.indexOf(p) < betten(s, inhalte) ? 1 : energie.faktorOhneBett), 1)}`], [`Langsamer unter ${energie.muedeUnter}`, `${zahl(energie.tempoMuede * 100)} % Tempo`]],
   };
@@ -65,13 +65,13 @@ export function PersonDialog({ steuerung, zustand, p, rahmen }: Props & { p: Per
         <dl>
           <dt>Alter</dt><dd>{p.alter} Jahre</dd>
           {brief && <><dt>Früher</dt><dd>{brief.frueher}</dd></>}
-          <dt>Heute</dt><dd>{p.anfuehrer ? 'Führt die Siedlung an' : beste ? `${rang(beste[1])}, ${faehigkeitName(beste[0])}` : 'Hilft überall'}</dd>
+          <dt>Heute</dt><dd>{p.anfuehrer ? 'Anführer der Siedlung' : beste ? `${rang(beste[1])}, ${faehigkeitName(beste[0])}` : 'Ohne Schwerpunkt'}</dd>
           <dt>Gerade</dt><dd>{jetzt ? <button className="textknopf imtext" onClick={() => zeige({ art: 'taetigkeit', id: jetzt.id })}>{jetzt.name}</button> : p.taetigkeit === 'eigenarbeit' && s.eigenarbeit ? <button className="textknopf imtext" onClick={() => zeige({ art: 'platz', platz: s.eigenarbeit!.platz })}>{taetigkeitName(p.taetigkeit, inhalte)}</button> : taetigkeitName(p.taetigkeit, inhalte)}{p.ueberstunden && ' (Überstunden)'}</dd>
           <dt>Appetit</dt><dd>{p.verbrauch > 1 ? 'groß' : p.verbrauch < 1 ? 'klein' : 'normal'} ({zahl(p.verbrauch * 100)} %)</dd>
         </dl>
         {brief && <blockquote>„{brief.geschichte}“</blockquote>}
       </div>
-      {p.ausfallBis !== null && <p className="fehler">Fällt noch {Math.ceil((p.ausfallBis - zustand.minute) / 1440)} Tage aus.</p>}
+      {p.ausfallBis !== null && <p className="fehler">Ausfall: noch {Math.ceil((p.ausfallBis - zustand.minute) / 1440)} Tage.</p>}
       <div className="wertknoepfe">
         {werte(p).map((w) => (
           <button key={w.id} onClick={() => zeige(w.id === 'moral' ? { art: 'moral', id: p.id } : { art: 'text', id: w.id, stand: `${zahl(w.n, 1)} von 100`, zeilen: zeilen[w.id] })}>
@@ -104,7 +104,7 @@ export function PersonDialog({ steuerung, zustand, p, rahmen }: Props & { p: Per
           <div>
             <div className="titelzeile"><h3>Feste Aufgabe</h3><InfoKnopf id="feste_aufgabe" name="Feste Aufgabe" /></div>
             <Auswahl name="Feste Aufgabe" wert={p.fest ?? ''} waehle={(w) => steuerung.befehl((z, i) => weiseZu(z, i, p.id, w || null))}
-              werte={[['', 'Entscheidet selbst'], ...inhalte.taetigkeiten.map((t) => [t.id, `${t.name} (${zahl(arbeitstempo(p, t, inhalte) * 100)} %)`] as const)]} />
+              werte={[['', 'Automatisch'], ...inhalte.taetigkeiten.map((t) => [t.id, `${t.name} (${zahl(arbeitstempo(p, t, inhalte) * 100)} %)`] as const)]} />
           </div>
           <div>
             <div className="titelzeile"><h3>Schicht</h3><InfoKnopf id="schicht" name="Schichten" /></div>
@@ -116,7 +116,7 @@ export function PersonDialog({ steuerung, zustand, p, rahmen }: Props & { p: Per
       <Klappe titel={p.regel ? 'Essen und Trinken (eigene Regeln)' : 'Essen und Trinken'} bild="gericht" farbe="orange">
         <h3>Heute</h3>{gegessen(p.gegessen)}
         <h3>Gestern</h3>{gegessen(p.gestern)}
-        <small>Braucht am Tag etwa {zahl(bedarf.nahrungProTag * p.verbrauch, 1)} Nahrung und {zahl(bedarf.wasserProTag * p.verbrauch, 1)} l Wasser, bei schwerer Arbeit mehr.</small>
+        <small>Bedarf pro Tag: {zahl(bedarf.nahrungProTag * p.verbrauch, 1)} Nahrung und {zahl(bedarf.wasserProTag * p.verbrauch, 1)} l Wasser. Mehr bei schwerer Arbeit.</small>
         <Essensregeln steuerung={steuerung} zustand={zustand} p={p} />
       </Klappe>
     </Dialog>

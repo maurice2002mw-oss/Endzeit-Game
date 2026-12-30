@@ -39,7 +39,7 @@ export function Versorgungsleiste({ steuerung, zustand }: { steuerung: Steuerung
           {offen === 'strom' ? (
             <>
               <Kennzahlen bestand={menge(s, 'strom')} gewinn={0} verbrauch={0} einheit=" kWh" />
-              <p className="leise">Noch erzeugt und verbraucht hier niemand Strom. Generatoren und Stromspeicher kommen später.</p>
+              <p className="leise">Keine Erzeugung, kein Verbrauch. Generatoren und Speicher noch nicht verfügbar.</p>
             </>
           ) : <Uebersicht steuerung={steuerung} zustand={zustand} art={offen} v={stand[offen]} />}
         </Dialog>
@@ -52,8 +52,8 @@ function Kennzahlen({ bestand, gewinn, verbrauch, einheit }: { bestand: number; 
   return (
     <div className="kennzahlen">
       <div><small>Bestand</small><strong>{vorrat(bestand)}{einheit}</strong></div>
-      <div><small>Gewinn am Tag</small><strong><Aenderung n={gewinn} einheit={einheit} /></strong></div>
-      <div><small>Verbrauch am Tag</small><strong><Aenderung n={-verbrauch} einheit={einheit} /></strong></div>
+      <div><small>Zugang pro Tag</small><strong><Aenderung n={gewinn} einheit={einheit} /></strong></div>
+      <div><small>Verbrauch pro Tag</small><strong><Aenderung n={-verbrauch} einheit={einheit} /></strong></div>
     </div>
   );
 }
@@ -73,22 +73,22 @@ function Uebersicht({ steuerung, zustand, art, v }: { steuerung: Steuerung; zust
           {v.posten.map((p) => (
             <tr key={p.id} onClick={() => zeige({ art: 'item', id: p.id })}>
               <td><button className="textknopf mitbild"><Pixel bild={warenbild(item(inhalte, p.id))} />{item(inhalte, p.id).name}</button></td>
-              <td>{vorrat(p.menge)} (<Aenderung n={aenderung(p.id)} />)</td>
-              <td>{vorrat(p.fuellt)} (<Aenderung n={aenderung(p.id) * b.waren[p.id]!} />)</td>
+              <td>{vorrat(p.menge)}<small className="block"><Aenderung n={aenderung(p.id)} /></small></td>
+              <td>{vorrat(p.fuellt)}<small className="block"><Aenderung n={aenderung(p.id) * b.waren[p.id]!} /></small></td>
             </tr>
           ))}
         </tbody>
-        <tfoot><tr><td>Zusammen</td><td /><td>{vorrat(v.vorrat)} (<Aenderung n={b.gewinn - b.verbrauch} />)</td></tr></tfoot>
+        <tfoot><tr><td>Zusammen</td><td /><td>{vorrat(v.vorrat)}<small className="block"><Aenderung n={b.gewinn - b.verbrauch} /></small></td></tr></tfoot>
       </table>
-      {ernte && <p>Nächste Ernte in etwa <strong>{tageText(ernte.tage)}</strong>: {zahl(ernte.menge)} Rohnahrung.{ernte.tage > v.tage && <span className="fehler"> So lange reicht der Vorrat nicht.</span>}</p>}
-      <p>Ohne Nachschub reicht es für <strong>{tageText(v.tage)}</strong> bei {zahl(v.bedarfProTag)}{EINHEIT[art]} Bedarf am Tag.</p>
-      <Klappe titel="Im Einzelnen" bild="bilanz" farbe="gruen">
+      {ernte && <p>Nächste Ernte in <strong>{tageText(ernte.tage)}</strong>: {zahl(ernte.menge)} Rohnahrung.{ernte.tage > v.tage && <span className="fehler"> Vorrat reicht nicht bis dahin.</span>}</p>}
+      <p>Vorrat ohne Zugang: <strong>{tageText(v.tage)}</strong>. Bedarf: {zahl(v.bedarfProTag)}{EINHEIT[art]} pro Tag.</p>
+      <Klappe titel="Einzelposten" bild="bilanz" farbe="gruen">
         <Bilanz steuerung={steuerung} zustand={zustand} einheit={EINHEIT[art]} waren={b.waren} />
-        <small>Angaben als {art === 'nahrung' ? 'Nahrungswert' : 'Wasserwert'}. Bei der Herstellung sind die Zutaten schon abgezogen.</small>
+        <small>Angaben als {art === 'nahrung' ? 'Nahrungswert' : 'Wasserwert'}. Herstellung abzüglich Zutaten.</small>
       </Klappe>
-      <Klappe titel="Wie wird gerechnet?" bild="buch" farbe="grau">
-        <small>Alle Änderungen gelten pro Tag: Das Spiel rechnet einen Tag voraus, als würdest du nichts ändern. Stellst du Arbeit, Aufträge oder Essensregeln um, ändert sich die Zahl sofort.
-          {art === 'nahrung' ? ' Ernten sind auf die Wachstumstage verteilt. Kochen zählt als Gewinn, weil ein Gericht mehr satt macht als seine Zutaten.' : ' Der Gewinn ist gefiltertes Wasser. Es wird nur so viel gefiltert, wie du am Brunnen vorhalten willst.'}</small>
+      <Klappe titel="Berechnung" bild="buch" farbe="grau">
+        <small>Prognose für einen Tag bei unveränderten Einstellungen. Neue Berechnung bei jeder Änderung an Arbeit, Aufträgen oder Essensregeln.
+          {art === 'nahrung' ? ' Ernte anteilig pro Wachstumstag. Kochen zählt als Zugang: Nahrungswert des Gerichts abzüglich Zutaten.' : ' Zugang: gefiltertes Wasser, begrenzt durch die Zielmenge am Brunnen.'}</small>
       </Klappe>
     </>
   );

@@ -8,7 +8,7 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
   const hinweise: string[] = [];
 
   // Doppelte Kennungen
-  for (const name of ['items', 'rezepte', 'anbau', 'taetigkeiten', 'startleute', 'schichten', 'pinnwand', 'infos', 'dringlichkeit', 'moralgruende', 'anlaesse', 'aufwand', 'belohnungen', 'aktionen', 'gebaeude', 'forschung', 'gegner', 'orte', 'ereignisse', 'testereignisse'] as const) {
+  for (const name of ['items', 'rezepte', 'anbau', 'taetigkeiten', 'startleute', 'schichten', 'pinnwand', 'infos', 'beschreibungen', 'dringlichkeit', 'moralgruende', 'anlaesse', 'aufwand', 'belohnungen', 'aktionen', 'gebaeude', 'forschung', 'gegner', 'orte', 'ereignisse', 'testereignisse'] as const) {
     const gesehen = new Set<string>();
     for (const { id, herkunft } of inhalte[name]) {
       if (gesehen.has(id)) fehler.push(`${herkunft}/${name}: Kennung „${id}“ ist doppelt`);
@@ -42,6 +42,7 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
   const verweis = (bestand: { has(id: string): boolean }, id: string | null, wo: string, art: string) => {
     if (id !== null && !bestand.has(id)) fehler.push(`${wo}: ${art} „${id}“ gibt es nicht`);
   };
+  for (const b of inhalte.beschreibungen) if (!items.has(b.id) && !inhalte.gebaeude.some((g) => g.id === b.id) && !inhalte.rezepte.some((r) => r.id === b.id)) fehler.push(`Beschreibung „${b.id}“: weder Ware noch Gebäude noch Rezept`);
   for (const i of inhalte.items) {
     if (typeof i.werte.munition === 'string') verweis(items, i.werte.munition, `Item ${i.id}`, 'Munition');
   }

@@ -22,13 +22,13 @@ export function Mehr({ steuerung, zustand }: { steuerung: Steuerung; zustand: Zu
   useEffect(() => void aktualisiere(), [aktualisiere]);
 
   const speichere = (platz: Platz) => void steuerung.sichere(platz).then(aktualisiere);
-  const ersetzt = 'Dein laufendes Spiel wird dadurch ersetzt. Speichere es vorher auf einem Platz, wenn du es behalten willst.';
+  const ersetzt = 'Laufendes Spiel wird ersetzt. Zum Behalten vorher speichern.';
 
   async function importiere(f: File) {
     setFehler(null);
     try {
       const stand = ausText(await f.text());
-      setFrage({ titel: 'Datei laden?', text: ersetzt, ja: 'Laden', tun: () => steuerung.lade(stand) });
+      setFrage({ titel: 'Datei laden', text: ersetzt, ja: 'Laden', tun: () => steuerung.lade(stand) });
     } catch (e) {
       setFehler(e instanceof Error ? e.message : String(e));
     }
@@ -52,14 +52,14 @@ export function Mehr({ steuerung, zustand }: { steuerung: Steuerung; zustand: Zu
             {platz !== 'auto' && (
               <button
                 onClick={() => stand || defekt
-                  ? setFrage({ titel: `${NAMEN[platz]} überschreiben?`, text: 'Der dortige Spielstand geht verloren.', ja: 'Überschreiben', tun: () => speichere(platz) })
+                  ? setFrage({ titel: `${NAMEN[platz]} überschreiben`, text: 'Vorhandener Spielstand geht verloren.', ja: 'Überschreiben', tun: () => speichere(platz) })
                   : speichere(platz)}
               >
                 Speichern
               </button>
             )}
             {stand && platz !== 'auto' && (
-              <button onClick={() => setFrage({ titel: `${NAMEN[platz]} laden?`, text: ersetzt, ja: 'Laden', tun: () => steuerung.lade(stand) })}>
+              <button onClick={() => setFrage({ titel: `${NAMEN[platz]} laden`, text: ersetzt, ja: 'Laden', tun: () => steuerung.lade(stand) })}>
                 Laden
               </button>
             )}
@@ -74,7 +74,7 @@ export function Mehr({ steuerung, zustand }: { steuerung: Steuerung; zustand: Zu
           />
         </div>
         {fehler && <p className="fehler" role="alert">{fehler}</p>}
-        <button onClick={() => setFrage({ titel: 'Neues Spiel?', text: ersetzt, ja: 'Neu beginnen', tun: () => steuerung.neu() })}>
+        <button onClick={() => setFrage({ titel: 'Neues Spiel', text: ersetzt, ja: 'Neu beginnen', tun: () => steuerung.neu() })}>
           Neues Spiel
         </button>
       </section>

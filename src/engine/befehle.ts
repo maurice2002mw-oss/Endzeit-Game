@@ -62,21 +62,21 @@ function beginne(z: Zustand, inhalte: Inhalte, platz: number, b: Bauwerk): Zusta
 
 export function baue(z: Zustand, inhalte: Inhalte, platz: number, art: string): Zustand {
   const s = z.siedlung;
-  if (s.bauplaetze[platz] !== null) throw new Error('Dieser Bauplatz ist nicht frei.');
-  if (!inhalte.regeln.bau.verfuegbar.includes(art)) throw new Error('Dieses Gebäude kannst du noch nicht bauen.');
-  if (bauhindernis(s, inhalte, art)) throw new Error('Das kannst du gerade nicht bauen.');
+  if (s.bauplaetze[platz] !== null) throw new Error('Bauplatz belegt.');
+  if (!inhalte.regeln.bau.verfuegbar.includes(art)) throw new Error('Gebäude noch nicht verfügbar.');
+  if (bauhindernis(s, inhalte, art)) throw new Error('Bau derzeit nicht möglich.');
   return beginne(z, inhalte, platz, neuesBauwerk(inhalte, art, 0));
 }
 
 function bauwerk(z: Zustand, platz: number): Bauwerk {
   const b = z.siedlung.bauplaetze[platz];
-  if (!b) throw new Error('Hier steht kein Gebäude.');
+  if (!b) throw new Error('Kein Gebäude auf diesem Bauplatz.');
   return b;
 }
 
 export function baueAus(z: Zustand, inhalte: Inhalte, platz: number): Zustand {
   const b = bauwerk(z, platz);
-  if (bauhindernis(z.siedlung, inhalte, b.art, b)) throw new Error('Das kannst du gerade nicht ausbauen.');
+  if (bauhindernis(z.siedlung, inhalte, b.art, b)) throw new Error('Ausbau derzeit nicht möglich.');
   return beginne(z, inhalte, platz, b);
 }
 
@@ -117,7 +117,7 @@ export function reisseAb(z: Zustand, inhalte: Inhalte, platz: number): Zustand {
 /** Bricht einen Ausbau ab. Bei einem Neubau verschwindet die Baustelle. */
 export function brichBauAb(z: Zustand, inhalte: Inhalte, platz: number): Zustand {
   const b = bauwerk(z, platz);
-  if (!b.bau) throw new Error('Hier wird nicht gebaut.');
+  if (!b.bau) throw new Error('Keine Baustelle.');
   if (b.stufe === 0) return reisseAb(z, inhalte, platz);
   const s = z.siedlung;
   return mit(z, {
@@ -160,7 +160,7 @@ export function aendereAuftrag(z: Zustand, inhalte: Inhalte, nr: number, teil: P
 export function gibAuftrag(z: Zustand, inhalte: Inhalte, id: string, art: Auftrag['art'], anzahl: number, dringlichkeit = inhalte.dringlichkeit[0]!.id, ablage: Ablage = 'lager'): Zustand {
   pruefeDringlichkeit(inhalte, dringlichkeit);
   rezept(inhalte, id);
-  if (art !== 'dauer' && !(Number.isInteger(anzahl) && anzahl > 0)) throw new Error('Bitte eine Menge ab 1 angeben.');
+  if (art !== 'dauer' && !(Number.isInteger(anzahl) && anzahl > 0)) throw new Error('Menge ab 1 nötig.');
   const s = z.siedlung;
   return mit(z, {
     naechsteNr: s.naechsteNr + 1,
@@ -218,7 +218,7 @@ export const nachVorn = <T>(liste: T[], e: T): T[] => {
 
 export function nimmAn(z: Zustand, inhalte: Inhalte, zettel: string, wer: string | null): Zustand {
   const x = pinnwand(z, inhalte).find((e) => e.eintrag.id === zettel && (e.person?.id ?? null) === wer);
-  if (!x) throw new Error('Diesen Zettel gibt es nicht mehr.');
+  if (!x) throw new Error('Eintrag nicht mehr vorhanden.');
   return x.angenommen ? z : mit(z, { angenommen: [...z.siedlung.angenommen, { zettel, person: wer, seit: z.minute }] });
 }
 export const legeAb = (z: Zustand, zettel: string, wer: string | null): Zustand =>
@@ -227,7 +227,7 @@ export const legeAb = (z: Zustand, zettel: string, wer: string | null): Zustand 
 /** Diese Baustelle kommt als nächste dran. */
 export function baueZuerst(z: Zustand, platz: number): Zustand {
   const b = bauwerk(z, platz);
-  if (!b.bau) throw new Error('Hier wird nicht gebaut.');
+  if (!b.bau) throw new Error('Keine Baustelle.');
   const erste = Math.min(...z.siedlung.bauplaetze.map((x) => x?.bau?.nr ?? Infinity));
   if (b.bau.nr === erste) return z;
   // Alle anderen rücken eine Stelle nach hinten.
@@ -258,8 +258,8 @@ export function lagereUm(z: Zustand, id: string, anzahl: number): Zustand {
 export function beginneEigenarbeit(z: Zustand, inhalte: Inhalte, platz: number, id: string, anzahl: number, ablage: Ablage): Zustand {
   const b = bauwerk(z, platz);
   const r = rezept(inhalte, id);
-  if (!hatAnfuehrerplatz(inhalte, b.art) || r.station !== b.art || r.groesse > b.stufe || r.forschung) throw new Error('Das kann der Anführer hier nicht herstellen.');
-  if (!(Number.isInteger(anzahl) && anzahl >= 0)) throw new Error('Bitte eine gültige Menge angeben.');
+  if (!hatAnfuehrerplatz(inhalte, b.art) || r.station !== b.art || r.groesse > b.stufe || r.forschung) throw new Error('Rezept am Anführerplatz nicht möglich.');
+  if (!(Number.isInteger(anzahl) && anzahl >= 0)) throw new Error('Ungültige Menge.');
   return mit(beendeEigenarbeit(z, inhalte), { eigenarbeit: { platz, rezept: id, menge: anzahl, erledigt: 0, ablage, rest: null, ruht: false } });
 }
 /** Zutaten eines begonnenen Stücks kommen zurück. */

@@ -14,9 +14,9 @@ import { Zeichen } from './Zeichen';
 
 const BEREICHE = [
   { id: 'basis', name: 'Basis', leer: '' },
-  { id: 'karte', name: 'Karte', leer: 'Hier erkundest du später die Umgebung.' },
+  { id: 'karte', name: 'Karte', leer: 'Noch nicht verfügbar.' },
   { id: 'einwohner', name: 'Einwohner', leer: '' },
-  { id: 'betrieb', name: 'Betrieb', leer: '' },
+  { id: 'betrieb', name: 'Arbeit', leer: '' },
   { id: 'mehr', name: 'Mehr', leer: '' },
 ] as const;
 
@@ -62,7 +62,7 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
       <main key={bereich.id} className={`inhalt bereich-${bereich.id}`}>
         {neueVersion && (
           <div className="hinweis">
-            <span>Eine neue Version ist da.</span>
+            <span>Neue Version verfügbar.</span>
             <button onClick={() => void steuerung.sichere().then(async (ok) => { if (ok) await updateServiceWorker(true); })}>Laden</button>
           </div>
         )}
@@ -91,7 +91,7 @@ export function App({ steuerung }: { steuerung: Steuerung }) {
         ))}
       </nav>
       {zustand.siedlung.verloren && bereichId !== 'mehr' && (
-        <Dialog titel="Die Siedlung ist untergegangen">
+        <Dialog titel="Siedlung untergegangen">
           <p>Niemand ist mehr da, der weitermachen könnte. Ihr habt {Math.floor(zustand.minute / 1440)} Tage durchgehalten.</p>
           <button className="haupt" onClick={() => steuerung.neu()}>Neues Spiel</button>
           <button onClick={() => setBereich('mehr')}>Spielstände ansehen</button>

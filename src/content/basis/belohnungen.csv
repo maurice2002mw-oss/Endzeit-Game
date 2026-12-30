@@ -1,5 +1,5 @@
 id;name;art;wert;waren;text
-koennen;Voneinander lernen;faehigkeit;1;;Alle werden in einer Fähigkeit deiner Wahl besser.
-schwung;Frischer Schwung;schwung;7;;Alle arbeiten einige Tage lang schneller.
-kasse;Sammelkasse;laschen;60;;Alle legen Laschen für die Siedlung zusammen.
-vorraete;Verborgene Vorräte;waren;1;holz=20|bretter=10|schrauben=20;Alle geben her, was sie für sich gehortet haben.
+koennen;Fähigkeit;faehigkeit;1;;Eine Fähigkeit nach Wahl, alle Einwohner.
+schwung;Arbeitsschub;schwung;7;;Höheres Arbeitstempo für einige Tage.
+kasse;Sammelkasse;laschen;60;;Laschen für die Siedlung.
+vorraete;Materialspende;waren;1;holz=20|bretter=10|schrauben=20;Material für das Lager.

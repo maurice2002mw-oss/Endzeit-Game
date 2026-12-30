@@ -75,8 +75,8 @@ describe('Bauen', () => {
   });
   it('lehnt Unmögliches ab', () => {
     const z = neu();
-    expect(() => befehl.baue(z, inhalte, 0, 'kueche')).toThrow('nicht frei');
-    expect(() => befehl.baue(z, inhalte, 99, 'kueche')).toThrow('nicht frei');
+    expect(() => befehl.baue(z, inhalte, 0, 'kueche')).toThrow('belegt');
+    expect(() => befehl.baue(z, inhalte, 99, 'kueche')).toThrow('belegt');
     expect(() => befehl.baue(z, inhalte, 3, 'schule')).toThrow('noch nicht');
     expect(() => befehl.baue(mit(z, { lager: {} }), inhalte, 3, 'kueche')).toThrow();
     expect(() => befehl.reisseAb(z, inhalte, 0)).toThrow('Hauptgebäude');

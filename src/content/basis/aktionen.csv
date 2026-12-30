@@ -1,4 +1,4 @@
 id;name;art;abstand_tage;moral;energie;wert;kosten;text
-tafel;Gemeinsames Essen;essen;7;6;0;0;gericht=1;Alle sitzen an einem Tisch und werden richtig satt.
-ruhetag;Ruhetag;ruhetag;7;6;0;0;;Morgen arbeitet niemand. Felder und Küche ruhen auch.
-lernabend;Lernabend;lernen;3;1;15;0.25;;Wer etwas am besten kann, bringt es den anderen bei. Das macht müde.
+tafel;Gemeinsames Essen;essen;7;6;0;0;gericht=1;Ein Gericht pro Person.
+ruhetag;Ruhetag;ruhetag;7;6;0;0;;Folgetag arbeitsfrei, auch Felder und Küche.
+lernabend;Lernabend;lernen;3;1;15;0.25;;Unterricht in einer Fähigkeit. Kostet Energie.

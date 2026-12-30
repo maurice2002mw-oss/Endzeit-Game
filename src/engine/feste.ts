@@ -62,7 +62,7 @@ export function festhindernis(z: Zustand, inhalte: Inhalte, plan: Plan): Festhin
 }
 
 export function planeFest(z: Zustand, inhalte: Inhalte, plan: Plan): Zustand {
-  if (!inhalte.regeln.feier.vorbereitung.some((v) => v.tage === plan.vorbereitung) || festhindernis(z, inhalte, plan)) throw new Error('Dieses Fest geht gerade nicht.');
+  if (!inhalte.regeln.feier.vorbereitung.some((v) => v.tage === plan.vorbereitung) || festhindernis(z, inhalte, plan)) throw new Error('Fest derzeit nicht möglich.');
   return mit(z, {
     ...verbuche(z.siedlung, negativ(finde(inhalte.aufwand, plan.aufwand).material), quelle('feier')),
     feier: { ...plan, tag: heute(z.minute) + plan.vorbereitung, erledigt: 0 },
@@ -124,11 +124,11 @@ const kenntFaehigkeit = (inhalte: Inhalte, id: string | null): id is string => i
 
 export function waehleBelohnung(z: Zustand, inhalte: Inhalte, id: string, faehigkeit: string | null = null): Zustand {
   const s = z.siedlung;
-  if (!s.belohnung) throw new Error('Es gibt gerade keine Belohnung.');
+  if (!s.belohnung) throw new Error('Keine Belohnung offen.');
   const b = finde(inhalte.belohnungen, id);
   const n = b.wert * s.belohnung.faktor;
   if (b.art === 'faehigkeit') {
-    if (!kenntFaehigkeit(inhalte, faehigkeit)) throw new Error('Bitte eine Fähigkeit wählen.');
+    if (!kenntFaehigkeit(inhalte, faehigkeit)) throw new Error('Fähigkeit wählen.');
     return mit(z, { belohnung: null, personen: s.personen.map((p) => lerne(p, faehigkeit, n, inhalte.regeln.hoechsteFaehigkeit)) });
   }
   if (b.art === 'schwung') return mit(z, { belohnung: null, personen: s.personen.map((p) => ({ ...p, schwung: Math.max(p.schwung, Math.round(n)) })) });
@@ -155,12 +155,12 @@ export const lehrer = (s: Siedlung, faehigkeit: string): Person | null =>
 
 export function fuehreAktionAus(z: Zustand, inhalte: Inhalte, id: string, faehigkeit: string | null = null): Zustand {
   const a = finde(inhalte.aktionen, id);
-  if (aktionshindernis(z, a)) throw new Error('Das geht gerade nicht.');
+  if (aktionshindernis(z, a)) throw new Error('Aktion derzeit nicht möglich.');
   let s = z.siedlung;
   let stufe = 0;
   if (a.art === 'lernen') {
     const wer = kenntFaehigkeit(inhalte, faehigkeit) ? lehrer(s, faehigkeit) : null;
-    if (!wer) throw new Error('Bitte eine Fähigkeit wählen, die jemand beherrscht.');
+    if (!wer) throw new Error('Keine Person beherrscht diese Fähigkeit.');
     // Gelernt wird höchstens bis eine Stufe unter der lehrenden Person.
     stufe = wer.faehigkeiten[faehigkeit!]! - 1;
   }

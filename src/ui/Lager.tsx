@@ -26,7 +26,7 @@ export function Lager({ steuerung, zustand }: { steuerung: Steuerung; zustand: Z
       <div className="titelzeile"><span>{zahl(kg)} von {zahl(max)} kg belegt</span><InfoKnopf id="lager" name="Lager" /></div>
       <Balken wert={kg / max} warn={kg / max > 0.95} name="Lager" />
       <Klappe titel={`Privates Abteil (${privat.length})`} bild="tresor" farbe="gelb" offen={privat.length > 0}>
-        <div className="titelzeile"><span className="leise">{privat.length > 0 ? 'Nur für dich. Antippen zum Umlagern.' : 'Leer. Tippe auf eine Ware, um sie hierher zu legen.'}</span><InfoKnopf id="privat" name="Privates Abteil" /></div>
+        <div className="titelzeile"><span className="leise">{privat.length > 0 ? 'Antippen zum Umlagern.' : 'Leer. Einlagern über das Menü der Ware.'}</span><InfoKnopf id="privat" name="Privates Abteil" /></div>
         <div className="kacheln">
           {privat.map((i) => <button key={i.id} className="kachel" onClick={() => zeige({ art: 'item', id: i.id })}><Pixel bild={warenbild(i)} /><span>{i.name}<strong>{vorrat(s.privat[i.id]!)}</strong></span></button>)}
         </div>
@@ -45,7 +45,7 @@ export function Lager({ steuerung, zustand }: { steuerung: Steuerung; zustand: Z
           </Klappe>
         );
       })}
-      <ul className="lager"><li><button onClick={() => zeige({ art: 'text', id: 'laschen', stand: `${zahl(s.laschen)} Laschen` })}><span className="mitbild"><Pixel bild="lasche" />Laschen in der Kasse</span><strong>{zahl(s.laschen)}</strong></button></li></ul>
+      <ul className="lager"><li><button onClick={() => zeige({ art: 'text', id: 'laschen', stand: `${zahl(s.laschen)} Laschen` })}><span className="mitbild"><Pixel bild="lasche" />Laschen</span><strong>{zahl(s.laschen)}</strong></button></li></ul>
     </>
   );
 }

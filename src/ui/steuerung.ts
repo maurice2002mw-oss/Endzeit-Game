@@ -121,7 +121,7 @@ export class Steuerung {
     this.nachVorruecken(alt, zustand, {
       laeuft: false,
       hinweis: grund !== 'ziel' ? `${dauer} vergangen.${text ? ` ${text}` : ''}`
-        : typeof wohin === 'object' ? `${dauer} vorgespult.` : `${dauer} vergangen, nichts davon ist passiert.`,
+        : typeof wohin === 'object' ? `${dauer} vorgespult.` : `${dauer} vergangen. Kein Ereignis.`,
     });
   }
 
@@ -161,7 +161,7 @@ export class Steuerung {
       await schreibe(platz, packe(zustand, new Date()));
       return true;
     } catch {
-      this.setze({ hinweis: 'Speichern fehlgeschlagen. Sichere deinen Stand unter „Mehr“ als Datei.' });
+      this.setze({ hinweis: 'Speichern fehlgeschlagen. Sicherung als Datei möglich unter „Mehr“.' });
       return false;
     }
   }

@@ -93,6 +93,8 @@ export const tabellen = {
     id: text, art: z.enum(['aufgabe', 'wunsch']), bedingung: text, titel: text, text, bereich: z.enum(['basis', 'einwohner', 'stationen', 'lager']),
   }),
   infos: z.strictObject({ id: text, name: text, text }),
+  /** Erzählende Texte zu Waren, Gebäuden und Rezepten, `id` ist deren Kennung. Alle anderen Texte im Spiel sind sachlich und knapp. */
+  beschreibungen: z.strictObject({ id: text, text }),
   /** Wie dringend ein Auftrag ist, von unten nach oben immer dringender. Die erste Zeile ist der Standard. */
   dringlichkeit: z.strictObject({
     id: text, name: text, ueberstunden: nichtNegativ, helfer: ganz, unfall_h: nichtNegativ, moral_h: nichtNegativ, frei_h: nichtNegativ,

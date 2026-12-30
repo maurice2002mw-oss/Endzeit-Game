@@ -13,7 +13,7 @@ import { zahl } from './texte';
 type Props = { steuerung: Steuerung; zustand: Zustand };
 
 export const moralfarbe = (n: number): Farbe => (n < 40 ? 'rot' : n < 60 ? 'gelb' : 'gruen');
-const STIMMUNG: [number, string][] = [[80, 'begeistert'], [60, 'zufrieden'], [40, 'geht so'], [20, 'unzufrieden'], [0, 'will gehen']];
+const STIMMUNG: [number, string][] = [[80, 'sehr zufrieden'], [60, 'zufrieden'], [40, 'mittel'], [20, 'unzufrieden'], [0, 'sehr unzufrieden']];
 export const stimmungsText = (n: number) => STIMMUNG.find(([ab]) => n >= ab)![1];
 const tageBis = (minute: number, woche: number) => woche - (Math.floor(minute / 1440) % woche);
 
@@ -48,7 +48,7 @@ export function MoralDialog({ steuerung, zustand, p, rahmen }: Props & { p: Pers
       <Balken wert={p.moral / 100} name="Moral" farbe={moralfarbe(p.moral)} />
       <Abschnitt titel="Diese Woche bisher" bild="moral" farbe="gruen" rechts={<InfoKnopf id="moral" name="Moral" />}>
         <Gruende steuerung={steuerung} gruende={Object.fromEntries(wirkungen(p, inhalte).map((w) => [w.grund.id, w.punkte]))} />
-        <p className="leise">Ziel {zahl(ziel)}. Die Moral geht {moral.anteilProWoche === 0.5 ? 'die Hälfte' : `${zahl(moral.anteilProWoche * 100)} %`} des Wegs dorthin.</p>
+        <p className="leise">Ziel {zahl(ziel)}. Annäherung pro Woche: {zahl(moral.anteilProWoche * 100)} %.</p>
         {ueber.length > 0 && <small>Überstunden: {ueber.join(', ')}</small>}
       </Abschnitt>
       <Abschnitt titel="Wirkung" bild="tempo" farbe="gelb">
@@ -56,8 +56,8 @@ export function MoralDialog({ steuerung, zustand, p, rahmen }: Props & { p: Pers
           {[...moral.tempo].sort((a, b) => b.unter - a.unter).map((x) => <tr key={x.unter}><td>Moral unter {x.unter}</td><td>{zahl(x.faktor * 100)} % Tempo</td></tr>)}
           {!p.anfuehrer && <tr><td>{moral.gehtNachWochen} Berichte unter {moral.gehtUnter}</td><td>verlässt die Siedlung</td></tr>}
         </tbody></table>
-        {p.tief > 0 && !p.anfuehrer && <p className="fehler">Schon {p.tief} {p.tief === 1 ? 'Bericht' : 'Berichte'} unter {moral.gehtUnter}!</p>}
-        {p.schwung > 0 && <p className="plus">Frischer Schwung: noch {p.schwung} Tage {zahl((moral.schwungTempo - 1) * 100)} % schneller.</p>}
+        {p.tief > 0 && !p.anfuehrer && <p className="fehler">Bisher {p.tief} {p.tief === 1 ? 'Bericht' : 'Berichte'} unter {moral.gehtUnter}.</p>}
+        {p.schwung > 0 && <p className="plus">Arbeitsschub: noch {p.schwung} Tage Tempo +{zahl((moral.schwungTempo - 1) * 100)} %.</p>}
       </Abschnitt>
       {alt && <Abschnitt titel="Letzte Woche" bild="uhr" farbe="grau"><p>{zahl(alt.alt)} → {zahl(alt.neu)}</p><Gruende steuerung={steuerung} gruende={alt.gruende} /></Abschnitt>}
     </Dialog>
@@ -71,7 +71,7 @@ export function Wochenberichte({ steuerung, zustand }: Props) {
   const { wochen, personen } = zustand.siedlung;
   const { wocheTage } = steuerung.inhalte.regeln.moral;
   const b: Wochenbericht | undefined = wochen.at(-1 - zurueck);
-  if (!b) return <p className="leise">Der erste Wochenbericht kommt in {tageBis(zustand.minute, wocheTage)} Tagen.</p>;
+  if (!b) return <p className="leise">Erster Wochenbericht: in {tageBis(zustand.minute, wocheTage)} Tagen.</p>;
   return (
     <>
       <p className="leise">Tag {b.tag - wocheTage + 1} bis {b.tag}</p>
@@ -82,7 +82,7 @@ export function Wochenberichte({ steuerung, zustand }: Props) {
           const wert = <>{zahl(x.neu)} <Aenderung n={x.neu - x.alt} /></>;
           return da
             ? <Personenzeile key={x.id} p={da} inhalte={steuerung.inhalte} text={stark} rechts={wert} tippe={() => zeige({ art: 'moral', id: x.id })} />
-            : <div key={x.id} className="personenzeile"><span><strong>{x.name}</strong><small>{x.gegangen ? 'hat die Siedlung verlassen' : 'ist nicht mehr da'}</small></span><strong className="wert">{wert}</strong></div>;
+            : <div key={x.id} className="personenzeile"><span><strong>{x.name}</strong><small>{x.gegangen ? 'hat die Siedlung verlassen' : 'verstorben'}</small></span><strong className="wert">{wert}</strong></div>;
         })}
       </div>
       {wochen.length > 1 && <div className="reihe">

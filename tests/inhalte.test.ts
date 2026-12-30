@@ -60,3 +60,17 @@ it('jede Fähigkeit hat eine Erklärung', () => {
   const faehigkeiten = [...inhalte!.startleute.flatMap((p) => Object.keys(p.faehigkeiten)), ...inhalte!.taetigkeiten.flatMap((t) => [t.haupt, ...t.neben])];
   expect([...new Set(faehigkeiten)].filter((f) => f && !da.has(f))).toEqual([]);
 });
+
+describe('Texte', () => {
+  const texte = new Map(inhalte!.beschreibungen.map((b) => [b.id, b.text]));
+  it('alles, was es im Spiel schon gibt, hat eine Beschreibung', () => {
+    const { bau } = inhalte!.regeln;
+    const rezepte = inhalte!.rezepte.filter((r) => !r.forschung && r.groesse <= bau.maxStufe && bau.verfuegbar.includes(r.station));
+    const da = [bau.hauptgebaeude, ...bau.verfuegbar, 'schmutzwasser', ...Object.keys(inhalte!.start.vorrat), ...rezepte.flatMap((r) => [r.ergebnis, ...Object.keys(r.zutaten)])];
+    expect(da.filter((id) => !texte.has(id))).toEqual([]);
+  });
+  it('sachliche Texte sprechen niemanden an und stellen keine Fragen', () => {
+    const sachlich = [...inhalte!.infos, ...inhalte!.dringlichkeit, ...inhalte!.belohnungen, ...inhalte!.aktionen, ...inhalte!.pinnwand].map((x) => x.text);
+    expect(sachlich.filter((t) => /\?|\b([Dd]u|[Dd]ein\w*|[Dd]ir|[Dd]ich)\b/.test(t))).toEqual([]);
+  });
+});

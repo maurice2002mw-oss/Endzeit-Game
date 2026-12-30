@@ -9,7 +9,7 @@ import type { Steuerung } from './steuerung';
 import { rezeptName } from './texte';
 
 type Props = { steuerung: Steuerung; zustand: Zustand };
-const ZEITRAEUME = [['jetzt', 'Pro Tag'], ['gestern', 'Gestern'], ['woche', 'Ø 7 Tage']] as const;
+const ZEITRAEUME = [['jetzt', 'Pro Tag'], ['gestern', 'Gestern'], ['woche', '7 Tage']] as const;
 
 export function Zeitraumwahl({ wert, waehle }: { wert: Zeitraum; waehle: (z: Zeitraum) => void }) {
   return <Wahl name="Zeitraum" wert={wert} werte={ZEITRAEUME} waehle={waehle} />;
@@ -40,10 +40,10 @@ export function Bilanz({ steuerung, zustand, waren, einheit = '' }: Props & { wa
   return (
     <>
       <Zeitraumwahl wert={zeitraum} waehle={setZeitraum} />
-      {gruppen.length === 0 && <p className="leise">{zeitraum === 'jetzt' ? 'Zurzeit ändert sich hier nichts.' : 'In dieser Zeit wurde nichts aufgezeichnet.'}</p>}
-      {seite('Dazu', gruppen.filter((g) => g.n > 0))}
-      {seite('Weg', gruppen.filter((g) => g.n < 0))}
-      {zeitraum === 'jetzt' && gruppen.length > 0 && <small>Vorschau: So läuft ein Tag, wenn du nichts änderst. Ernten sind auf die Wachstumstage verteilt.</small>}
+      {gruppen.length === 0 && <p className="leise">{zeitraum === 'jetzt' ? 'Keine Veränderung.' : 'Keine Daten im Zeitraum.'}</p>}
+      {seite('Zugang', gruppen.filter((g) => g.n > 0))}
+      {seite('Abgang', gruppen.filter((g) => g.n < 0))}
+      {zeitraum === 'jetzt' && gruppen.length > 0 && <small>Prognose für einen Tag bei unveränderten Einstellungen. Ernte anteilig pro Wachstumstag.</small>}
     </>
   );
 }
@@ -75,11 +75,11 @@ function gruppenname(g: Gruppe, inhalte: Steuerung['inhalte']): string {
     case 'person': return 'Einwohner';
     case 'verdorben': return 'Verdorben';
     case 'weggeworfen': return 'Weggeworfen';
-    case 'bau': return 'Bauen und Ausbauen';
+    case 'bau': return 'Bau und Ausbau';
     case 'abriss': return 'Abriss und Bauabbruch';
     case 'privat': return 'Privates Abteil';
     case 'feier': return 'Feste und Aktionen';
-    case 'belohnung': return 'Belohnung vom Fest';
+    case 'belohnung': return 'Festbelohnung';
   }
 }
 
@@ -100,20 +100,20 @@ function Zeile({ steuerung, zustand, t, einheit }: Props & { t: Bewegung; einhei
       case 'brunnen': return [ort, steht && !steht.anbau ? { art: 'platz', platz: platz! } : null];
       case 'filter': {
         const i = s.bauplaetze.findIndex((b) => b && inhalte.gebaeude.some((g) => g.id === b.art && 'filter_tag' in g.werte));
-        return ['Schmutzwasser wird zu Trinkwasser', i >= 0 ? { art: 'platz', platz: i } : null];
+        return ['Schmutzwasser zu Trinkwasser', i >= 0 ? { art: 'platz', platz: i } : null];
       }
       case 'sammeln': return [inhalte.taetigkeiten.find((x) => x.id === id)?.name ?? 'Sammeln', { art: 'taetigkeit', id }];
       case 'person': {
         const p = s.personen.find((x) => x.id === id);
         return [p?.name ?? String(zustand.meldungen.findLast((m) => m.art === 'gestorben' && m.id === id)?.werte.name ?? 'Früherer Einwohner'), p ? { art: 'person', id } : null];
       }
-      case 'verdorben': return ['Verdirbt jeden Tag um Mitternacht', { art: 'text', id: 'verderb' }];
-      case 'weggeworfen': return ['Von dir aussortiert', null];
+      case 'verdorben': return ['Täglich um Mitternacht', { art: 'text', id: 'verderb' }];
+      case 'weggeworfen': return ['Aussortiert', null];
       case 'bau': return [`${haus}, ${ort}`, amPlatz(id)];
       case 'abriss': return [haus, null];
-      case 'privat': return ['Hin- und hergelagert', { art: 'text', id: 'privat' }];
+      case 'privat': return ['Umgelagert', { art: 'text', id: 'privat' }];
       case 'feier': return ['Material, Essen und Getränke', { art: 'text', id: 'feste' }];
-      case 'belohnung': return ['Geschenke von allen', { art: 'text', id: 'feste' }];
+      case 'belohnung': return ['Festbelohnung', { art: 'text', id: 'feste' }];
     }
   })();
   const wert = <Aenderung n={t.n} stellen={1} einheit={einheit} />;

@@ -10,7 +10,7 @@ export function Tagesbericht({ steuerung, zustand }: { steuerung: Steuerung; zus
   const { inhalte } = steuerung;
   const { berichte } = zustand.siedlung;
   const b = berichte.at(-1 - zurueck);
-  if (!b) return <section><h2>Tagesbericht</h2><p className="leise">Der erste Bericht kommt um Mitternacht.</p></section>;
+  if (!b) return <section><h2>Tagesbericht</h2><p className="leise">Erster Bericht: Mitternacht.</p></section>;
   const liste = (m: Mengen) => {
     const teile = Object.entries(m).filter(([, n]) => n >= 0.5).sort((x, y) => y[1] - x[1]).map(([id, n]) => [id, Math.round(n)]);
     return teile.length > 0 ? <Waren mengen={Object.fromEntries(teile)} inhalte={inhalte} /> : 'nichts';
@@ -20,10 +20,10 @@ export function Tagesbericht({ steuerung, zustand }: { steuerung: Steuerung; zus
     <section>
       <h2>Tagesbericht, Tag {b.tag}</h2>
       <dl className="bericht">
-        <dt>Dazugekommen</dt><dd>{liste(b.erzeugt)}</dd>
-        <dt>Verbraucht</dt><dd>{liste(b.verbraucht)}</dd>
+        <dt>Zugang</dt><dd>{liste(b.erzeugt)}</dd>
+        <dt>Verbrauch</dt><dd>{liste(b.verbraucht)}</dd>
         <dt>Verdorben</dt><dd>{liste(b.verdorben)}</dd>
-        <dt>Vorrat am Abend</dt><dd>{zahl(b.vorrat.nahrung)} Nahrung, {zahl(b.vorrat.wasser)} l Wasser für {b.leute} Leute</dd>
+        <dt>Vorrat am Abend</dt><dd>{zahl(b.vorrat.nahrung)} Nahrung, {zahl(b.vorrat.wasser)} l Wasser, {b.leute} Einwohner</dd>
         {passiert.length > 0 && <><dt>Ereignisse</dt>{passiert.map((m, i) => <dd key={i}>{uhrzeit(m.minute, inhalte)} {meldungText(m, inhalte)}</dd>)}</>}
       </dl>
       <div className="reihe">

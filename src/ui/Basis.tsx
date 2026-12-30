@@ -12,7 +12,7 @@ import { Zeitraumwahl } from './Bilanz';
 import { Dialog, type Rahmen } from './Dialog';
 import { Spaziergang } from './figuren';
 import { Anfuehrerplatz } from './Eigenarbeit';
-import { useInfo, Waren } from './Infos';
+import { Beschreibung, useInfo, Waren } from './Infos';
 import { GELAENDE_BREITE, gelaendeHoehe, maleGelaende, maleLeben, type Figur, type Lage, type Platzbild } from './karte';
 import { Lager } from './Lager';
 import { KORN, Leinwand } from './Leinwand';
@@ -106,7 +106,7 @@ function BauDialog({ steuerung, zustand, platz, zu }: Props & { platz: number; z
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
   return (
-    <Dialog titel="Was soll hier gebaut werden?" schliessen={zu}>
+    <Dialog titel="Gebäude wählen" schliessen={zu}>
       <ul className="karten">
         {inhalte.regeln.bau.verfuegbar.map((art) => {
           const h = befehl.bauhindernis(s, inhalte, art);
@@ -133,14 +133,14 @@ function BauDialog({ steuerung, zustand, platz, zu }: Props & { platz: number; z
 function nutzen(art: string, stufe: number, inhalte: Steuerung['inhalte']): string {
   const w = (name: string) => gebaeudewert(inhalte, art, stufe, name);
   const teile = [
-    w('lager_kg') > 0 && `Lager für ${zahl(w('lager_kg'))} kg`,
+    w('lager_kg') > 0 && `Lagerplatz ${zahl(w('lager_kg'))} kg`,
     w('betten') > 0 && `${w('betten')} Betten`,
     w('flaeche_m2') > 0 && `${zahl(w('flaeche_m2'))} m² Anbaufläche`,
-    w('wasser_tag') > 0 && `rund ${zahl(w('wasser_tag'))} l Schmutzwasser am Tag, filtert bis zu ${zahl(w('filter_tag'))} l`,
-    art === inhalte.regeln.bau.hauptgebaeude && `${inhalte.regeln.bau.stufen[stufe - 1]!.bauplaetze} Bauplätze, andere Gebäude bis Stufe ${stufe}`,
+    w('wasser_tag') > 0 && `${zahl(w('wasser_tag'))} l Schmutzwasser pro Tag, Filter ${zahl(w('filter_tag'))} l pro Tag`,
+    art === inhalte.regeln.bau.hauptgebaeude && `${inhalte.regeln.bau.stufen[stufe - 1]!.bauplaetze} Bauplätze, Höchststufe anderer Gebäude ${stufe}`,
   ].filter(Boolean);
   if (teile.length > 0) return `${teile.join(', ')}.`;
-  return stufe === 1 ? `${gebaeude(inhalte, art).funktion}.` : `Arbeitet ${zahl((inhalte.regeln.bau.stufen[stufe - 1]!.leistung - 1) * 100)} % schneller.`;
+  return stufe === 1 ? `${gebaeude(inhalte, art).funktion}.` : `Leistung +${zahl((inhalte.regeln.bau.stufen[stufe - 1]!.leistung - 1) * 100)} %.`;
 }
 
 export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & { platz: number; b: Bauwerk; rahmen: Rahmen }) {
@@ -162,8 +162,8 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
 
   if (abriss) {
     return (
-      <Dialog titel={`${g.name} abreißen?`} schliessen={() => setAbriss(false)} ganzZu={zu} abbrechen="Abbrechen">
-        <p>Du bekommst zurück: {zurueck || 'nichts'}.</p>
+      <Dialog titel={`Abriss: ${g.name}`} schliessen={() => setAbriss(false)} ganzZu={zu} abbrechen="Abbrechen">
+        <p>Rückgewinnung: {zurueck || 'keine'}.</p>
         <button className="haupt" onClick={() => { zu(); steuerung.befehl((z, i) => befehl.reisseAb(z, i, platz)); }}>Abreißen</button>
       </Dialog>
     );
@@ -171,14 +171,15 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
   return (
     <Dialog titel={b.stufe > 0 ? `${g.name}, Stufe ${b.stufe}` : `${g.name} (Baustelle)`} bild={<Pixel bild={taetigkeit ? taetigkeitsbild(taetigkeit.id) : 'haus'} />} farbe={farbe} {...rahmen}>
       <div className="hausbild"><Bauwerkbild art={b.art} stufe={b.stufe} imBau={b.bau !== null} wachstum={b.anbau ? b.anbau.fortschritt : null} /></div>
+      <Beschreibung inhalte={inhalte} id={b.art} />
       {b.stufe > 0 && <p>{nutzen(b.art, b.stufe, inhalte)}</p>}
       {h && <p className={istProblem(h) ? 'fehler' : 'leise'}>{hindernisText(h, inhalte)}</p>}
 
       {h?.art === 'material' && <button className="breit" onClick={() => zeige({ art: 'item', id: h.fehlt })}>{item(inhalte, h.fehlt).name} ansehen</button>}
       {b.bau && <Baustelle steuerung={steuerung} zustand={zustand} platz={platz} b={b} zu={zu} />}
       {taetigkeit && b.stufe > 0 && (
-        <Abschnitt titel="Gerade hier" bild="person" farbe={farbe}>
-          {leute.map((p) => <Personenzeile key={p.id} p={p} inhalte={inhalte} text={p.ueberstunden ? 'macht Überstunden' : schicht(inhalte, p.schicht).name} rechts={<Tempowert n={arbeitstempo(p, taetigkeit, inhalte)} />} tippe={() => zeige({ art: 'person', id: p.id })} />)}
+        <Abschnitt titel="Besetzung" bild="person" farbe={farbe}>
+          {leute.map((p) => <Personenzeile key={p.id} p={p} inhalte={inhalte} text={p.ueberstunden ? 'Überstunden' : schicht(inhalte, p.schicht).name} rechts={<Tempowert n={arbeitstempo(p, taetigkeit, inhalte)} />} tippe={() => zeige({ art: 'person', id: p.id })} />)}
           {leute.length === 0 && <p className="leise">niemand</p>}
           <button className="breit" onClick={() => zeige({ art: 'taetigkeit', id: taetigkeit.id })}><Pixel bild="uhr" /> Zum Schichtplan</button>
         </Abschnitt>
@@ -190,32 +191,32 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
       {b.anbau && b.stufe > 0 && (
         <>
           <h3>Anbau</h3>
-          <p><Balken wert={b.anbau.fortschritt} name="Wachstum" /> {zahl(b.anbau.fortschritt * 100)} % gewachsen, Ernte: {zahl(ernteMenge(b, inhalte, zustand.minute))} Rohnahrung</p>
+          <p><Balken wert={b.anbau.fortschritt} name="Wachstum" /> {zahl(b.anbau.fortschritt * 100)} % Wachstum. Ernte: {zahl(ernteMenge(b, inhalte, zustand.minute))} Rohnahrung</p>
           {inhalte.anbau.map((a) => (
             <button key={a.id} aria-pressed={a.id === b.anbau!.sorte} className={a.id === b.anbau!.sorte ? 'sorte gewaehlt' : 'sorte'} onClick={() => steuerung.befehl((z, i) => befehl.waehleSorte(z, i, platz, a.id))}>
               {a.name}<small>{tageText(a.tage)}, {zahl(a.nahrung_m2, 1)} Rohnahrung und {a.wasser_m2} l je m²</small>
             </button>
           ))}
-          <small>Beim Wechsel der Sorte geht das bisherige Wachstum verloren.</small>
+          <small>Sortenwechsel: bisheriges Wachstum verloren.</small>
         </>
       )}
 
       {gebaeudewert(inhalte, b.art, b.stufe, 'filter_tag') > 0 && (
         <>
-          <h3>Trinkwasser vorhalten</h3>
-          <Stufenregler name="Trinkwasser vorhalten" wert={s.trinkwasserZiel} schritt={25} min={0} einheit=" l" setze={(n) => steuerung.befehl((z) => befehl.setzeTrinkwasserZiel(z, n))} />
-          <small>Im Lager: {zahl(menge(s, 'wasser'))} l Trinkwasser, {zahl(menge(s, 'schmutzwasser'))} l Schmutzwasser. Trinkwasser geht vor, der Rest ist für Felder und Produktion.</small>
+          <h3>Trinkwasser: Zielmenge</h3>
+          <Stufenregler name="Zielmenge Trinkwasser" wert={s.trinkwasserZiel} schritt={25} min={0} einheit=" l" setze={(n) => steuerung.befehl((z) => befehl.setzeTrinkwasserZiel(z, n))} />
+          <small>Lager: {zahl(menge(s, 'wasser'))} l Trinkwasser, {zahl(menge(s, 'schmutzwasser'))} l Schmutzwasser. Vorrang: Trinkwasser, danach Felder und Produktion.</small>
         </>
       )}
-      {gebaeudewert(inhalte, b.art, b.stufe, 'lager_kg') > 0 && <Klappe titel="Lager ansehen" bild="kiste" farbe="braun"><Lager steuerung={steuerung} zustand={zustand} /></Klappe>}
-      {gebaeudewert(inhalte, b.art, b.stufe, 'betten') > 0 && <p>Betten in der Siedlung: {betten(s, inhalte)} für {s.personen.length} Leute.</p>}
+      {gebaeudewert(inhalte, b.art, b.stufe, 'lager_kg') > 0 && <Klappe titel="Lager" bild="kiste" farbe="braun"><Lager steuerung={steuerung} zustand={zustand} /></Klappe>}
+      {gebaeudewert(inhalte, b.art, b.stufe, 'betten') > 0 && <p>Betten gesamt: {betten(s, inhalte)}. Einwohner: {s.personen.length}.</p>}
 
       {!b.bau && ziel <= bau.maxStufe && (
         <div className="karte">
           <strong>Ausbau auf Stufe {ziel}</strong>
           <p>{nutzen(b.art, ziel, inhalte)}</p>
           <Waren mengen={befehl.baukosten(inhalte, b.art, ziel)} inhalte={inhalte} lager={s.lager} />
-          <small>{bau.stufen[ziel - 1]!.arbeitsstunden} Arbeitsstunden. Währenddessen halbe Leistung.</small>
+          <small>{bau.stufen[ziel - 1]!.arbeitsstunden} Arbeitsstunden. Leistung während des Ausbaus: {zahl(bau.tempoImAusbau * 100)} %.</small>
           {ausbau && <small className="fehler">{bauhindernisText(ausbau, inhalte)}</small>}
           <button className="haupt" disabled={ausbau !== null} onClick={() => steuerung.befehl((z, i) => befehl.baueAus(z, i, platz))}>Ausbauen</button>
         </div>
@@ -240,16 +241,16 @@ function Baustelle({ steuerung, zustand, platz, b, zu }: Props & { platz: number
   return (
     <>
       <div className="karte">
-        <strong>{b.stufe > 0 ? `Ausbau auf Stufe ${b.stufe + 1}` : 'Wird gebaut'}</strong>
+        <strong>{b.stufe > 0 ? `Ausbau auf Stufe ${b.stufe + 1}` : 'Neubau'}</strong>
         <Balken wert={b.bau!.erledigt / stunden} name="Baufortschritt" />
         <small>{zahl(b.bau!.erledigt)} von {stunden} Arbeitsstunden</small>
-        <small>{ende === null ? 'Ein Ende ist noch nicht absehbar.' : `Voraussichtlich fertig ${tage === 0 ? 'heute' : tage === 1 ? 'morgen' : `in ${tage} Tagen`} gegen ${uhrzeit(ende, inhalte)} Uhr`}</small>
+        <small>{ende === null ? 'Fertigstellung nicht absehbar.' : `Fertigstellung ${tage === 0 ? 'heute' : tage === 1 ? 'morgen' : `in ${tage} Tagen`} gegen ${uhrzeit(ende, inhalte)} Uhr`}</small>
       </div>
-      <Abschnitt titel="Wer baut?" bild="bau" farbe="gelb">
-        {!dran && <p className="leise">Wartet auf eine andere Baustelle.</p>}
-        {dran && leute.length === 0 && <p className="fehler">In den nächsten 24 Stunden baut hier niemand.</p>}
-        {leute.map((p) => <Personenzeile key={p.id} p={p} inhalte={inhalte} text={p.taetigkeit === t.id ? 'baut gerade' : stundenText(plan[p.id]!, (x) => x === t.id)} rechts={<Tempowert n={arbeitstempo(p, t, inhalte)} />} tippe={() => zeige({ art: 'person', id: p.id })} />)}
-        <button className="haupt breit" onClick={() => zeige({ art: 'taetigkeit', id: t.id })}>Zum Bauen-Menü</button>
+      <Abschnitt titel="Bautrupp" bild="bau" farbe="gelb">
+        {!dran && <p className="leise">Wartend. Andere Baustelle hat Vorrang.</p>}
+        {dran && leute.length === 0 && <p className="fehler">Nächste 24 Stunden: niemand.</p>}
+        {leute.map((p) => <Personenzeile key={p.id} p={p} inhalte={inhalte} text={p.taetigkeit === t.id ? 'im Einsatz' : stundenText(plan[p.id]!, (x) => x === t.id)} rechts={<Tempowert n={arbeitstempo(p, t, inhalte)} />} tippe={() => zeige({ art: 'person', id: p.id })} />)}
+        <button className="haupt breit" onClick={() => zeige({ art: 'taetigkeit', id: t.id })}>Schichtplan: Bauen</button>
       </Abschnitt>
       <div className="reihe">
         {!dran && <button onClick={() => steuerung.befehl((z) => befehl.baueZuerst(z, platz))}>Zuerst bauen</button>}
@@ -267,7 +268,7 @@ function Leistung({ steuerung, zustand, platz }: Props & { platz: number }) {
   return (
     <>
       <Zeitraumwahl wert={zeitraum} waehle={setZeitraum} />
-      {liste.length === 0 && <p className="leise">In dieser Zeit wurde hier nichts bewegt.</p>}
+      {liste.length === 0 && <p className="leise">Keine Daten im Zeitraum.</p>}
       <ul className="lager">
         {liste.map(([id, n]) => <li key={id}><button onClick={() => zeige({ art: 'item', id })}><span className="mitbild"><Pixel bild={warenbild(item(steuerung.inhalte, id))} /><span className="verweis">{item(steuerung.inhalte, id).name}</span></span><strong><Aenderung n={n} stellen={1} /></strong></button></li>)}
       </ul>

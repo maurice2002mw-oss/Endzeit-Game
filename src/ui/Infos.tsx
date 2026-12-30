@@ -27,6 +27,12 @@ export const InfoKontext = createContext<(t: Thema) => void>(() => {});
 /** Öffnet von überall ein Fenster, siehe Fenster.tsx. */
 export const useInfo = () => useContext(InfoKontext);
 
+/** Kurze Geschichte zu einer Ware oder einem Gebäude. Steht nur in dessen eigenem Fenster. */
+export function Beschreibung({ inhalte, id }: { inhalte: Steuerung['inhalte']; id: string }) {
+  const text = inhalte.beschreibungen.find((b) => b.id === id)?.text;
+  return text ? <p className="beschreibung">{text}</p> : null;
+}
+
 /** Kleiner Knopf „i“ neben einer Überschrift. */
 export function InfoKnopf({ id, name }: { id: string; name: string }) {
   const zeige = useInfo();
@@ -42,7 +48,7 @@ export function Waren({ mengen, inhalte, lager }: { mengen: Mengen; inhalte: Ste
         const da = lager?.[id] ?? 0;
         return (
           <button key={id} className={lager && da < n ? 'fehlt' : ''} onClick={() => zeige({ art: 'item', id })}>
-            <Pixel bild={warenbild(item(inhalte, id))} />{zahl(n, 1)} {item(inhalte, id).name}{lager && <small> (da: {vorrat(da)})</small>}
+            <Pixel bild={warenbild(item(inhalte, id))} />{zahl(n, 1)} {item(inhalte, id).name}{lager && <small> ({vorrat(da)} vorhanden)</small>}
           </button>
         );
       })}
@@ -73,13 +79,14 @@ export function RezeptInfo({ steuerung, zustand, id, ausfuehrlich = false }: Pro
   const menge24 = (z: Zeitraum) => zahl(rezeptMenge(s, inhalte, zustand.minute, id, z), 1);
   return (
     <>
+      {ausfuehrlich && r.id !== r.ergebnis && <Beschreibung inhalte={inhalte} id={r.id} />}
       <h3>Zutaten</h3>
       <Waren mengen={r.zutaten} inhalte={inhalte} lager={zustand.siedlung.lager} />
-      <h3>Ergibt</h3>
+      <h3>Ergebnis</h3>
       <Waren mengen={{ [r.ergebnis]: r.menge }} inhalte={inhalte} />
       <p>
         {gebaeude(inhalte, r.station).name}{r.groesse > 1 && ` ab Stufe ${r.groesse}`}, {zahl(r.arbeitsstunden, 2)} Arbeitsstunden{r.wasser_l > 0 && `, ${zahl(r.wasser_l, 1)} l Schmutzwasser`}.
-        {fertig > 0 && roh > 0 && ` Macht aus ${zahl(roh, 1)} Nahrungswert ${zahl(fertig, 1)}.`}
+        {fertig > 0 && roh > 0 && ` Nahrungswert ${zahl(roh, 1)} → ${zahl(fertig, 1)}.`}
       </p>
       {ausfuehrlich && (
         <>
@@ -89,8 +96,8 @@ export function RezeptInfo({ steuerung, zustand, id, ausfuehrlich = false }: Pro
             <div><small>Gestern</small><strong>{menge24('gestern')}</strong></div>
             <div><small>Ø 7 Tage</small><strong>{menge24('woche')}</strong></div>
           </div>
-          <h3>Wo?</h3>
-          {haeuser.length === 0 && <p className="leise">{gebaeude(inhalte, r.station).name} fehlt noch.</p>}
+          <h3>Standort</h3>
+          {haeuser.length === 0 && <p className="leise">{gebaeude(inhalte, r.station).name} fehlt.</p>}
           <span className="waren">{haeuser.map(({ b, i }) => <button key={i} onClick={() => zeige({ art: 'platz', platz: i })}><Pixel bild="haus" />{gebaeude(inhalte, b.art).name}, Bauplatz {i + 1}</button>)}</span>
         </>
       )}
@@ -121,12 +128,12 @@ export function ItemInfo({ steuerung, zustand, id, rahmen }: Props & { id: strin
   const bauten = regeln.bau.verfuegbar.filter((art) => id in baukosten(inhalte, art, 1));
   const quellen = [
     ...inhalte.taetigkeiten.filter((t) => id in t.ertrag_h).map((t) => t.name),
-    ...(id === 'nahrung' ? ['Ernte vom Feld'] : []),
+    ...(id === 'nahrung' ? ['Ernte'] : []),
     ...(id === 'schmutzwasser' ? ['Brunnen'] : []),
-    ...(id === 'wasser' ? regeln.bau.verfuegbar.filter((g) => gebaeudewert(inhalte, g, 1, 'filter_tag') > 0).map((g) => `Filter im Gebäude „${gebaeude(inhalte, g).name}“`) : []),
+    ...(id === 'wasser' ? regeln.bau.verfuegbar.filter((g) => gebaeudewert(inhalte, g, 1, 'filter_tag') > 0).map((g) => `Filter (${gebaeude(inhalte, g).name})`) : []),
   ];
   const wozu = [
-    ...(id === 'schmutzwasser' ? ['Felder, Küche und als Vorstufe von Trinkwasser'] : []),
+    ...(id === 'schmutzwasser' ? ['Felder, Küche, Trinkwasser'] : []),
     ...(bauten.length > 0 ? [`Bauen: ${bauten.map((b) => gebaeude(inhalte, b).name).join(', ')}`] : []),
   ];
   const rezepte = (liste: typeof machbar) => (
@@ -134,24 +141,25 @@ export function ItemInfo({ steuerung, zustand, id, rahmen }: Props & { id: strin
   );
   return (
     <Dialog titel={i.name} bild={<Pixel bild={warenbild(i)} />} farbe={i.kategorie === 'versorgung' ? 'orange' : 'braun'} {...rahmen}>
+      <Beschreibung inhalte={inhalte} id={id} />
       <div className="kennzahlen">
         <div><small>Auf Lager</small><strong>{zahl(da)}</strong></div>
         <div><small>Pro Tag</small><strong><Aenderung n={proTag(s, inhalte, zustand.minute, id)} stellen={1} /></strong></div>
         <div><small>Gewicht</small><strong>{zahl(da * i.gewicht_kg, 1)} kg</strong></div>
       </div>
-      <Klappe titel="Woher und wohin?" bild="bilanz" farbe="gruen" offen><Bilanz steuerung={steuerung} zustand={zustand} waren={{ [id]: 1 }} /></Klappe>
-      {fuellt && <p>Ein Stück füllt <strong>{fuellt}</strong>.</p>}
-      {verderb !== undefined && <p>Jeden Tag verderben {zahl(verderb * 100, 1)} %.</p>}
-      {(quellen.length > 0 || herkunft.length > 0) && <h3>So bekommst du es</h3>}
+      <Klappe titel="Zugang und Abgang" bild="bilanz" farbe="gruen" offen><Bilanz steuerung={steuerung} zustand={zustand} waren={{ [id]: 1 }} /></Klappe>
+      {fuellt && <p>Wert pro Stück: <strong>{fuellt}</strong>.</p>}
+      {verderb !== undefined && <p>Verderb: {zahl(verderb * 100, 1)} % pro Tag.</p>}
+      {(quellen.length > 0 || herkunft.length > 0) && <h3>Herkunft</h3>}
       {quellen.length > 0 && <p>{quellen.join(', ')}</p>}
       {herkunft.length > 0 && rezepte(herkunft)}
-      {(wozu.length > 0 || nutzen.length > 0) && <h3>Dafür brauchst du es</h3>}
+      {(wozu.length > 0 || nutzen.length > 0) && <h3>Verwendung</h3>}
       {wozu.map((w) => <p key={w}>{w}</p>)}
       {nutzen.length > 0 && rezepte(nutzen)}
-      {!fuellt && wozu.length === 0 && nutzen.length === 0 && <p className="leise">Hat im Moment noch keinen Nutzen. Das ändert sich in späteren Etappen.</p>}
+      {!fuellt && wozu.length === 0 && nutzen.length === 0 && <p className="leise">Derzeit keine Verwendung.</p>}
       {(da > 0 || privat > 0) && (
         <Klappe titel={`Privates Abteil (${zahl(privat)})`} bild="tresor" farbe="gelb" offen={privat > 0}>
-          <div className="titelzeile"><span>Im Lager {zahl(da)}, privat {zahl(privat)}</span><InfoKnopf id="privat" name="Privates Abteil" /></div>
+          <div className="titelzeile"><span>Lager {zahl(da)}, privat {zahl(privat)}</span><InfoKnopf id="privat" name="Privates Abteil" /></div>
           <Stufenregler name="Umlagern" wert={um} schritt={10} min={1} setze={setUm} />
           <div className="reihe">
             <button disabled={da < 1} onClick={() => lagere(Math.min(um, da))}>Ins private Abteil</button>

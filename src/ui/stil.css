@@ -460,3 +460,4 @@ dialog { border: 0; border-top: 4px solid var(--f, var(--akzent)); box-shadow: 0
 .anzahl { position: absolute; top: 0; right: 0; min-width: 16px; padding: 0 3px; background: var(--akzent); color: #14120f; font: 700 .7rem/16px system-ui, sans-serif; letter-spacing: 0; text-align: center; }
 .schichtplatz { gap: 6px; padding: 4px 5px; }
 .schichtplatz .portraet { width: 34px; height: 34px; }
+.beschreibung { padding: 6px 10px; border-left: 3px solid #a08f5d; background: rgb(160 143 93 / .1); font-style: italic; font-size: .95rem; }

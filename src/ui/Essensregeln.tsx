@@ -36,8 +36,8 @@ export function Essensregeln({ steuerung, zustand, p }: { steuerung: Steuerung; 
   if (p && !p.regel) {
     return (
       <>
-        <p>{p.name} isst nach den Regeln für alle.</p>
-        <button className="breit" onClick={() => aendere({})}>Eigene Regeln festlegen</button>
+        <p>Es gelten die Regeln für alle.</p>
+        <button className="breit" onClick={() => aendere({})}>Eigene Regeln</button>
       </>
     );
   }
@@ -49,8 +49,8 @@ export function Essensregeln({ steuerung, zustand, p }: { steuerung: Steuerung; 
       <h3>Trinken</h3>
       <Wahl name="Ration Trinken" wert={r.rationWasser} werte={rationen} waehle={(n) => aendere({ rationWasser: n })} />
       {reihenfolge('wasser')}
-      {nie && <p className="fehler">Achtung: Hier ist alles auf „nie“ gestellt. Das ist auf Dauer tödlich.</p>}
-      {p && <button className="breit" onClick={() => steuerung.befehl((z) => loescheEssensregel(z, p.id))}>Wieder wie alle anderen</button>}
+      {nie && <p className="fehler">Alles auf „nie“. Auf Dauer tödlich.</p>}
+      {p && <button className="breit" onClick={() => steuerung.befehl((z) => loescheEssensregel(z, p.id))}>Eigene Regeln löschen</button>}
     </>
   );
 }

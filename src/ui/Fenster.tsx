@@ -61,7 +61,7 @@ function Inhalt({ steuerung, zustand, thema, schliessen }: Props & { thema: Them
       return (
         <Dialog titel={info?.name ?? 'Info'} bild={<Pixel bild={infobild(thema.id)} />} {...rahmen}>
           {thema.stand && <p className="gross">{thema.stand}</p>}
-          <p>{info?.text ?? 'Dazu gibt es noch keine Erklärung.'}</p>
+          <p>{info?.text ?? 'Keine Erklärung vorhanden.'}</p>
           {thema.zeilen && <table className="tabelle"><tbody>{thema.zeilen.map(([was, n]) => <tr key={was}><td>{was}</td><td>{n}</td></tr>)}</tbody></table>}
         </Dialog>
       );
@@ -89,14 +89,14 @@ function TempoInfo({ steuerung, zustand, person, taetigkeit, rahmen }: Props & {
       <table className="tabelle">
         <tbody>
           <tr><td>Grundtempo</td><td>100 %</td></tr>
-          {teile.zuschlaege.map((x) => <tr key={x.id}><td><Pixel bild={faehigkeitsbild(x.id)} /> {faehigkeitName(x.id)}, Stufe {zahl(x.stufe, 2)}{x.id === haupt && ' (wichtigste)'}</td><td className={x.plus > 0 ? 'plus' : 'null'}>+{zahl(x.plus * 100)} %</td></tr>)}
+          {teile.zuschlaege.map((x) => <tr key={x.id}><td><Pixel bild={faehigkeitsbild(x.id)} /> {faehigkeitName(x.id)}, Stufe {zahl(x.stufe, 2)}{x.id === haupt && ' (Hauptfähigkeit)'}</td><td className={x.plus > 0 ? 'plus' : 'null'}>+{zahl(x.plus * 100)} %</td></tr>)}
           {teile.muede < 1 && <tr><td>Müde</td><td className="minus">× {zahl(teile.muede * 100)} %</td></tr>}
-          {teile.moral < 1 && <tr><td>Schlechte Moral</td><td className="minus">× {zahl(teile.moral * 100)} %</td></tr>}
-          {teile.schwung > 1 && <tr><td>Frischer Schwung</td><td className="plus">× {zahl(teile.schwung * 100)} %</td></tr>}
+          {teile.moral < 1 && <tr><td>Niedrige Moral</td><td className="minus">× {zahl(teile.moral * 100)} %</td></tr>}
+          {teile.schwung > 1 && <tr><td>Arbeitsschub</td><td className="plus">× {zahl(teile.schwung * 100)} %</td></tr>}
           {teile.schwach < 1 && <tr><td>Geschwächt</td><td className="minus">× {zahl(teile.schwach * 100)} %</td></tr>}
         </tbody>
       </table>
-      {t.draussen && <small>Nachts im Freien sind es nur {zahl(inhalte.regeln.tempoNachtsDraussen * 100)} % davon.</small>}
+      {t.draussen && <small>Nachts im Freien: × {zahl(inhalte.regeln.tempoNachtsDraussen * 100)} %.</small>}
     </Dialog>
   );
 }

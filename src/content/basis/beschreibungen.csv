@@ -1,0 +1,50 @@
+id;text
+hauptgebaeude;Früher ein Straßenbauamt. An der Wand hängt noch ein Plan für eine Umgehungsstraße, die nie gebaut wurde. Heute wird auf seiner Rückseite geplant, wie es weitergeht.
+unterkunft;Vier Wände, ein Ofenrohr und ein Dach, das meistens dicht hält. Wer hier schläft, hört die anderen atmen. Viele schlafen deshalb zum ersten Mal wieder durch.
+kueche;Der Herd stammt aus einem Schnellrestaurant, die Töpfe aus einem Dutzend Haushalte. Wenn der Schornstein raucht, kommen alle früher von der Arbeit zurück.
+feld;Unter dem Unkraut lag guter Boden, man musste nur lange genug graben. Zwischen den Reihen steckt noch das Schild einer Baufirma. Die Krähen haben sich daran gewöhnt.
+brunnen;Der Schacht ist älter als alles, was hier sonst noch steht. Das Wasser kommt braun nach oben und läuft durch Sand, Kohle und ein altes Bettlaken. Danach schmeckt es fast nach nichts.
+werkstatt;Eine Garage mit zu vielen Schubladen. In jeder liegt etwas, das irgendwann noch gebraucht wird. Meistens stimmt das sogar.
+nahrung;Rüben mit Erde daran, ein paar Eier, etwas Fleisch in Papier. Nichts davon sieht aus wie früher im Laden. Gegessen wird es trotzdem.
+verarbeitete_nahrung;Getrocknet, gesalzen oder eingekocht. Niemand freut sich darauf, aber jeder ist froh, wenn im Winter noch ein Regal davon voll ist.
+gericht;Ein voller Teller, der dampft. Für ein paar Minuten redet niemand, und das ist ein gutes Zeichen.
+futter;Schrot, Schalen und alles, was sonst keiner will. Satt macht es zur Not auch Menschen. Darüber gesprochen wird danach nicht.
+wasser;Klar, kalt und durch drei Lagen Filter gelaufen. Früher kam es einfach aus der Wand.
+softdrink;Süß, klebrig und viel zu bunt. Beim ersten Schluck erzählen alle von irgendeinem Sommer.
+schmutzwasser;Braun, mit einem Film obenauf. Den Rüben ist das egal. Wer es trotzdem trinkt, macht das nur einmal.
+holz;Vom Sturm gefällt oder aus alten Dachstühlen gezogen. Manche Balken tragen noch Nägel und die Bleistiftstriche eines Zimmermanns.
+stein;Brocken aus eingestürzten Mauern. An einigen klebt noch Tapete.
+bretter;Von Hand gesägt und selten ganz gerade. Aus ihnen wird fast alles, was hier neu ist.
+schrauben;Aus Regalen, Türen und Autositzen gedreht. Verschiedene Köpfe, verschiedene Längen, ein einziges Marmeladenglas.
+eisen;Schwer, rostig und geduldig. Es war schon Geländer, Kessel oder Zaun und wird bald wieder etwas anderes sein.
+stoff;Vorhänge, Bettbezüge und eine halbe Fahne. Gewaschen und gefaltet sieht man ihm das kaum noch an.
+verband;Ausgekochte Streifen aus sauberem Laken. Sie liegen immer griffbereit, und alle hoffen, dass sie liegen bleiben.
+messer;Eine alte Küchenklinge, so oft geschliffen, dass sie schmal geworden ist. Schneidet Brot, Seil und im Notfall Schlimmeres.
+speer;Ein Besenstiel mit einer sehr ernsten Spitze. Hält auf Abstand, was näher kommen will.
+schleuder;Eine Astgabel und ein Streifen Fahrradschlauch. Als Kind gab es dafür Ärger, heute gibt es dafür Abendessen.
+kugel_schleuder;Kugellager, Murmeln, runde Kiesel. Jemand hat sie nach Größe sortiert.
+axt;Der Stiel ist neu, der Kopf ist älter als jeder hier. Sie hat schon viele Winter warm gemacht.
+hammer;Ein Name ist in den Griff geritzt, aber keiner kennt ihn. Benutzt wird er jeden Tag.
+schrott;Ein Haufen Vergangenheit. Mit etwas Geduld steckt darin alles, was gerade fehlt, nur nie das passende Stück.
+schloss;Es klickt noch sauber. In einer Welt mit so vielen offenen Türen ist das ein beruhigendes Geräusch.
+knueppel;Ein Tischbein mit Klebeband am Griff. Mehr gibt es darüber nicht zu sagen.
+handaxt;Klein genug für den Gürtel, scharf genug für beides, Holz und Ärger.
+machete;Ursprünglich für dichtes Gestrüpp gedacht. Davon gibt es heute auch mitten in der Stadt genug.
+saege;Ihr fehlen zwei Zähne, und an der Stelle hakt sie jedes Mal. Wer oft mit ihr arbeitet, kennt den Rhythmus.
+spitzhacke;Macht aus großen Steinen kleine und aus kräftigen Leuten müde.
+schaufel;Mit ihr fängt fast alles an, was wächst oder steht. Manchmal hört auch etwas mit ihr auf.
+brechstange;Der Generalschlüssel dieser Zeit. Leise ist sie nicht.
+angel;Ein Bambusstock, eine Schnur und sehr viel Ruhe. Manche nehmen sie nur wegen der Ruhe mit.
+garn;Aufgetrennte Pullover, auf ein Stück Rohr gewickelt. Hält Hosen, Säcke und ab und zu eine Wunde zusammen.
+sense;Sie hing jahrelang als Schmuck in einem Gasthaus. Jetzt arbeitet sie wieder.
+dietrich;Zwei gebogene Drähte in einem Stück Leder. Der Vorbesitzer war vermutlich kein Schlosser.
+feldbett;Quietscht bei jeder Bewegung und ist im Rücken durchgelegen. Trotzdem besser als der Boden.
+stockbett;Aus einer Jugendherberge. Um den Platz oben wird noch immer gestritten.
+balken;Dick wie ein Oberschenkel und so gerade, wie es ohne Maschine eben geht. Er trägt, was über einem liegt, ohne zu klagen.
+holzzaun;Er hält niemanden auf, der es ernst meint. Aber er sagt deutlich, wo das Zuhause anfängt.
+ofenkartoffeln;Schwarze Schale, weißer Kern, eine Prise Salz. Verbrannte Finger gehören dazu.
+brot;Der Teig ist grob und das Mehl nie ganz rein. Der Geruch macht das alles wieder gut.
+grillfleisch;Über offener Glut gedreht, bis das Fett zischt. Danach weiß die ganze Nachbarschaft, dass es uns gut geht.
+eintopf;Jeden Tag ein anderer und doch immer derselbe. Hinein kommt, was da ist.
+auflauf;Oben knusprig, unten ein Geheimnis. Um die Ecken der Form wird gestritten.
+limonade;Obst, Wasser und ein wenig Übermut. Gekühlt wird sie im Brunnenschacht.

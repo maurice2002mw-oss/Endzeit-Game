@@ -35,7 +35,7 @@ function Automatik({ steuerung, zustand }: Props) {
   return (
     <Abschnitt titel="Automatisch verteilen" bild="regler" farbe="gruen" rechts={<InfoKnopf id="prioritaet" name="Automatische Verteilung" />}>
       <Wahl name="Automatisch verteilen" wert={automatik ? 1 : 0} werte={[[1, 'An'], [0, 'Aus']]} waehle={(n) => steuerung.befehl((z) => setzeAutomatik(z, n === 1))} />
-      <small className="block">{automatik ? 'Freie Leute füllen offene Plätze.' : 'Es arbeitet nur, wer fest eingeteilt ist.'}</small>
+      <small className="block">{automatik ? 'Freie Leute besetzen offene Plätze.' : 'Nur feste Einteilungen.'}</small>
     </Abschnitt>
   );
 }
@@ -54,7 +54,7 @@ export function Schichten({ steuerung, zustand }: Props) {
           <div className="schichtzeile" key={p.id}>
             <button className="textknopf" aria-label={`${p.name} ansehen`} onClick={() => zeige({ art: 'person', id: p.id })}><Gesicht p={p} inhalte={inhalte} /></button>
             <div>
-              <span className="zeile"><span><strong>{p.name}</strong><small className="block">{p.fest ? `fest: ${taetigkeitName(p.fest, inhalte)}` : 'entscheidet selbst'}</small></span><Schichtwahl kurz steuerung={steuerung} p={p} /></span>
+              <span className="zeile"><span><strong>{p.name}</strong><small className="block">{p.fest ? `fest: ${taetigkeitName(p.fest, inhalte)}` : 'automatisch'}</small></span><Schichtwahl kurz steuerung={steuerung} p={p} /></span>
               <Tagesband plan={plan[p.id]!} minute={zustand.minute} inhalte={inhalte} />
             </div>
           </div>
@@ -75,7 +75,7 @@ export function Ruhekachel({ steuerung, zustand, t }: Props & { t: Taetigkeit })
       <Pixel bild={taetigkeitsbild(t.id)} />
       <span>
         {t.name}<small>{lage(t, steuerung, zustand).split('. ')[0]}</small>
-        <span className="prio" role="img" aria-label={`Wichtigkeit: ${PRIORITAETEN[prio]![1]}`}>{[1, 2, 3].map((n) => <i key={n} className={n <= prio ? 'an' : ''} />)}</span>
+        <span className="prio" role="img" aria-label={`Priorität: ${PRIORITAETEN[prio]![1]}`}>{[1, 2, 3].map((n) => <i key={n} className={n <= prio ? 'an' : ''} />)}</span>
       </span>
     </button>
   );
@@ -83,13 +83,13 @@ export function Ruhekachel({ steuerung, zustand, t }: Props & { t: Taetigkeit })
 
 /** Warum hier gerade niemand arbeitet. */
 function lage(t: Taetigkeit, { inhalte }: Steuerung, z: Zustand): string {
-  if (freiePlaetze(t, z.siedlung, inhalte, z.minute) > 0) return 'Arbeit vorhanden, niemand da';
+  if (freiePlaetze(t, z.siedlung, inhalte, z.minute) > 0) return 'Unbesetzt';
   if (t.art === 'bauen') return 'Keine Baustelle';
-  if (t.art === 'feier') return z.siedlung.feier ? 'Alles ist vorbereitet' : 'Kein Fest geplant';
-  if (t.art === 'sammeln') return 'Das Lager ist zu voll zum Sammeln';
+  if (t.art === 'feier') return z.siedlung.feier ? 'Vorbereitung fertig' : 'Kein Fest geplant';
+  if (t.art === 'sammeln') return 'Lager zu voll';
   const haeuser = z.siedlung.bauplaetze.filter((b) => b?.art === t.gebaeude);
   const b = haeuser.find((x) => x!.stufe > 0);
-  if (!b) return haeuser.length > 0 ? 'Wird noch gebaut' : `${gebaeude(inhalte, t.gebaeude!).name} fehlt noch`;
+  if (!b) return haeuser.length > 0 ? 'Im Bau' : `${gebaeude(inhalte, t.gebaeude!).name} fehlt`;
   const h = gebaeudeHindernis(b, z.siedlung, inhalte, z.minute);
   return h ? hindernisText(h, inhalte) : 'Nichts zu tun';
 }
@@ -139,24 +139,24 @@ export function TaetigkeitDialog({ steuerung, zustand, t, rahmen }: Props & { t:
             </div>
           );
         })}
-        {ueberbelegt(t, zustand, steuerung, plaetze) && <small className="block fehler">Zeitweise sind mehr Leute eingeteilt, als hier Platz ist ({plaetze}). Wer übrig bleibt, hilft woanders.</small>}
+        {ueberbelegt(t, zustand, steuerung, plaetze) && <small className="block fehler">Zeitweise überbelegt. Plätze: {plaetze}. Überzählige arbeiten an anderer Stelle.</small>}
       </Abschnitt>
       <Abschnitt titel="Eingeteilt" bild="person" farbe="gelb">
-        {dabei.length === 0 && <p className="leise">In den nächsten 24 Stunden arbeitet hier niemand.</p>}
+        {dabei.length === 0 && <p className="leise">Nächste 24 Stunden: niemand.</p>}
         {dabei.map((p) => (
           <Personenzeile key={p.id} p={p} inhalte={inhalte} tippe={() => zeige({ art: 'person', id: p.id })} rechts={<Tempowert n={arbeitstempo(p, t, inhalte)} />}
-            text={p.taetigkeit === t.id ? `gerade hier${p.ueberstunden ? ', macht Überstunden' : ''}` : stundenText(plan[p.id]!, (y) => y === t.id) || 'wird gerade nicht gebraucht'} />
+            text={p.taetigkeit === t.id ? `im Einsatz${p.ueberstunden ? ', Überstunden' : ''}` : stundenText(plan[p.id]!, (y) => y === t.id) || 'kein Bedarf'} />
         ))}
       </Abschnitt>
       <div className="nuetzlich">
-        <small>Hilfreich:</small>
+        <small>Fähigkeiten:</small>
         {[haupt, ...neben].flatMap((f) => (f ? [<button key={f} className="textknopf" onClick={() => zeige({ art: 'text', id: f })}><Pixel bild={faehigkeitsbild(f)} />{faehigkeitName(f)}</button>] : []))}
       </div>
-      <button className="breit" onClick={() => setEinstellen(true)}><Pixel bild="regler" /> Einteilung einstellen</button>
-      <Klappe titel={orte.some((o) => o.leute.length > 0) ? 'Läuft gerade' : 'Läuft gerade: nichts'} bild="bilanz" farbe={farbe} offen={t.art === 'bauen'}>
+      <button className="breit" onClick={() => setEinstellen(true)}><Pixel bild="regler" /> Einstellungen</button>
+      <Klappe titel={orte.some((o) => o.leute.length > 0) ? 'Läuft gerade' : 'Läuft gerade: –'} bild="bilanz" farbe={farbe} offen={t.art === 'bauen'}>
         {orte.length === 0 && <p className="leise">{lage(t, steuerung, zustand)}</p>}
         {orte.map((o) => <Quellenkarte key={o.platz ?? t.id} steuerung={steuerung} zustand={zustand} quelle={o} />)}
-        {weitere.map(({ b, i }) => <button key={i} onClick={() => zeige({ art: 'platz', platz: i })}>Wartet: {gebaeude(inhalte, b.art).name}, Bauplatz {i + 1}</button>)}
+        {weitere.map(({ b, i }) => <button key={i} onClick={() => zeige({ art: 'platz', platz: i })}>Wartend: {gebaeude(inhalte, b.art).name}, Bauplatz {i + 1}</button>)}
         {t.art !== 'bauen' && t.art !== 'feier' && orte.length > 1 && <><h3>Insgesamt pro Tag</h3><Tagesmengen mengen={arbeitsbilanz(s, inhalte, zustand.minute, t)} inhalte={inhalte} /></>}
       </Klappe>
       {waehlt && <Einteilen steuerung={steuerung} zustand={zustand} t={t} schichtId={waehlt} zu={() => setWaehlt(null)} />}
@@ -172,18 +172,18 @@ function Einteilen({ steuerung, zustand, t, schichtId, zu }: Props & { t: Taetig
   const leute = [...zustand.siedlung.personen].sort((a, b) => arbeitstempo(b, t, inhalte) - arbeitstempo(a, t, inhalte));
   return (
     <Dialog titel={`${t.name}: ${x.name}`} bild={<Pixel bild={taetigkeitsbild(t.id)} />} farbe={taetigkeitsfarbe(t.id)} schliessen={zu}>
-      <p className="leise">Arbeit {uhrzeiten(x.arbeit)}. Die Schnellsten stehen oben.</p>
+      <p className="leise">{uhrzeiten(x.arbeit)}. Sortiert nach Tempo.</p>
       <div className="personenwahl">
         {leute.map((p) => {
           const hier = p.fest === t.id && p.schicht === schichtId;
-          const bisher = p.ausfallBis !== null ? 'fällt gerade aus' : hier ? 'fest eingeteilt, antippen zum Freistellen' : `${p.fest ? taetigkeitName(p.fest, inhalte) : 'nicht fest eingeteilt'}, ${schicht(inhalte, p.schicht).name}`;
+          const bisher = p.ausfallBis !== null ? 'Ausfall' : hier ? 'fest eingeteilt, Antippen zum Entfernen' : `${p.fest ? taetigkeitName(p.fest, inhalte) : 'ohne feste Aufgabe'}, ${schicht(inhalte, p.schicht).name}`;
           return (
             <Personenzeile key={p.id} p={p} inhalte={inhalte} text={bisher} gewaehlt={hier} rechts={<Tempowert n={arbeitstempo(p, t, inhalte)} />}
               tippe={() => { zu(); steuerung.befehl((z, i) => (hier ? weiseZu(z, i, p.id, null) : teileEin(z, i, p.id, t.id, schichtId))); }} />
           );
         })}
       </div>
-      <small>Jede Person hat eine Schicht und einen Arbeitsplatz. Wer woanders eingeteilt ist, wechselt hierher.</small>
+      <small>Pro Person eine Schicht und eine feste Aufgabe. Neue Einteilung ersetzt die alte.</small>
     </Dialog>
   );
 }
@@ -193,12 +193,12 @@ function Einstellen({ steuerung, zustand, t, zu }: Props & { t: Taetigkeit; zu: 
   const max = s.hoechstens[t.id];
   return (
     <Dialog titel={`Einteilung: ${t.name}`} bild={<Pixel bild="regler" />} farbe="gruen" schliessen={zu}>
-      <div className="titelzeile"><h3>Wie wichtig?</h3><InfoKnopf id="prioritaet" name="Automatische Verteilung" /></div>
+      <div className="titelzeile"><h3>Priorität</h3><InfoKnopf id="prioritaet" name="Automatische Verteilung" /></div>
       <Wahl name={`Priorität ${t.name}`} wert={s.prioritaeten[t.id] ?? 0} werte={PRIORITAETEN} waehle={(n) => steuerung.befehl((z, i) => setzePrioritaet(z, i, t.id, n))} />
-      <div className="titelzeile"><h3>Höchstens</h3><InfoKnopf id="hoechstens" name="Höchstzahl" /></div>
+      <div className="titelzeile"><h3>Höchstzahl</h3><InfoKnopf id="hoechstens" name="Höchstzahl" /></div>
       <Auswahl name="Höchstzahl" wert={String(max ?? '')} waehle={(w) => steuerung.befehl((z, i) => setzeHoechstens(z, i, t.id, w === '' ? null : Number(w)))}
-        werte={[['', 'So viele wie möglich'], ...[1, 2, 3, 4, 5, 6, 8, 10].map((n) => [String(n), n === 1 ? '1 Person' : `${n} Personen`] as const)]} />
-      <p className="leise">Die Arbeit ist {t.belastung === 'mittel' ? 'mittelschwer' : t.belastung}{t.draussen && ' und im Freien'}{t.wichtig && '. Dringende Aufträge ziehen hier niemanden ab'}.</p>
+        werte={[['', 'Ohne Grenze'], ...[1, 2, 3, 4, 5, 6, 8, 10].map((n) => [String(n), n === 1 ? '1 Person' : `${n} Personen`] as const)]} />
+      <p className="leise">Belastung: {t.belastung}. Ort: {t.draussen ? 'im Freien' : 'innen'}.{t.wichtig && ' Kein Abzug durch dringende Aufträge.'}</p>
       <Automatik steuerung={steuerung} zustand={zustand} />
     </Dialog>
   );

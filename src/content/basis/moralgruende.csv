@@ -4,11 +4,11 @@ eigenes_bett;Eigenes Bett;taeglich;4
 ohne_bett;Kein eigenes Bett;taeglich;-12
 hunger;Hunger oder Durst;taeglich;-25
 nachtschicht;Nachtschicht;taeglich;-8
-falsche_arbeit;Feste Aufgabe, die nicht passt;taeglich;-5
+falsche_arbeit;Unpassende feste Aufgabe;taeglich;-5
 ueberstunden;Überstunden;punkte;1
 unfall;Eigener Unfall;einmalig;-8
-tod;Jemand ist gestorben;einmalig;-15
+tod;Todesfall;einmalig;-15
 wunsch;Wunsch erfüllt;einmalig;6
-aufgabe;Aufgabe der Pinnwand geschafft;einmalig;2
+aufgabe;Aufgabe erledigt;einmalig;2
 feier;Fest;punkte;1
-aktion;Gemeinsame Zeit;punkte;1
+aktion;Gemeinsame Aktion;punkte;1

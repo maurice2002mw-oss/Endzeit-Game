@@ -17,7 +17,7 @@ import type { Steuerung } from './steuerung';
 import { hindernisText, rezeptName, vorrat, zahl } from './texte';
 
 type Props = { steuerung: Steuerung; zustand: Zustand };
-const ARTEN = [['vorrat', 'Vorrat halten'], ['menge', 'Einmal'], ['dauer', 'Dauernd']] as const;
+const ARTEN = [['vorrat', 'Vorrat halten'], ['menge', 'Einmalig'], ['dauer', 'Dauerhaft']] as const;
 
 export type Betriebsreiter = 'stationen' | 'projekte' | 'lager' | 'welt';
 
@@ -27,16 +27,16 @@ export function Betrieb({ steuerung, zustand, reiter, setReiter }: Props & { rei
   const projekte = s.bauplaetze.flatMap((b, i) => (b?.bau ? [{ b, i, nr: b.bau.nr }] : [])).sort((x, y) => x.nr - y.nr);
   return (
     <>
-      <Reiter name="Betrieb" wert={reiter} waehle={setReiter} werte={[['stationen', 'Stationen'], ['projekte', 'Projekte', projekte.length], ['lager', 'Lager'], ['welt', 'Welt']]} />
+      <Reiter name="Betrieb" wert={reiter} waehle={setReiter} werte={[['stationen', 'Arbeitsplätze'], ['projekte', 'Baustellen', projekte.length], ['lager', 'Lager'], ['welt', 'Welt']]} />
       {reiter === 'stationen' && <Stationen steuerung={steuerung} zustand={zustand} />}
       {reiter === 'lager' && <Lager steuerung={steuerung} zustand={zustand} />}
-      {reiter === 'welt' && <p className="leer">Hier siehst du später alles, was draußen läuft: Erkundungen, Durchsuchungen, Kämpfe und Transporte. Das kommt mit der Karte.</p>}
+      {reiter === 'welt' && <p className="leer">Erkundungen, Durchsuchungen, Kämpfe, Transporte. Verfügbar mit der Karte.</p>}
       {reiter === 'projekte' && <Projekte steuerung={steuerung} zustand={zustand} liste={projekte} />}
     </>
   );
 }
 
-/** Aufträge einer Station. Steht im Bereich „Betrieb“ und im Fenster des Gebäudes. */
+/** Aufträge einer Station. Steht im Bereich „Arbeit“ und im Fenster des Gebäudes. */
 export function Auftraege({ steuerung, zustand, station }: Props & { station: string }) {
   const [neu, setNeu] = useState(false);
   const { inhalte } = steuerung;
@@ -44,7 +44,7 @@ export function Auftraege({ steuerung, zustand, station }: Props & { station: st
   const auftraege = s.auftraege.filter((a) => rezept(inhalte, a.rezept).station === station);
   return (
     <>
-      {auftraege.length === 0 && s.bauplaetze.some((b) => b?.art === station && b.stufe > 0) && <p className="fehler">Kein Auftrag. Hier wird nichts hergestellt.</p>}
+      {auftraege.length === 0 && s.bauplaetze.some((b) => b?.art === station && b.stufe > 0) && <p className="fehler">Kein Auftrag. Keine Herstellung.</p>}
       {auftraege.map((a, i) => <Zeile key={a.nr} steuerung={steuerung} zustand={zustand} a={a} erster={i === 0} />)}
       <button className="breit" onClick={() => setNeu(true)}>Neuer Auftrag</button>
       {neu && <AuftragDialog steuerung={steuerung} zustand={zustand} station={station} zu={() => setNeu(false)} />}
@@ -63,20 +63,20 @@ function Stationen({ steuerung, zustand }: Props) {
   return (
     <>
       <div className="kopfkacheln">
-        <button className="kachel" onClick={() => setAuftraege(true)}><Pixel bild="zettel" /><span>Aufträge<small>{s.auftraege.length === 0 ? 'noch keine' : `${s.auftraege.length} erteilt`}</small></span></button>
+        <button className="kachel" onClick={() => setAuftraege(true)}><Pixel bild="zettel" /><span>Aufträge<small>{s.auftraege.length === 0 ? 'keine' : `${s.auftraege.length} aktiv`}</small></span></button>
         <Anfuehrerkachel steuerung={steuerung} zustand={zustand} />
       </div>
       <h3>Läuft gerade</h3>
       {laufend.length === 0 && <p className="leise">{naechste(steuerung, zustand)}</p>}
       <div className="quellen">{laufend.map((q) => <Quellenkarte key={`${q.t.id}${q.platz ?? ''}`} steuerung={steuerung} zustand={zustand} quelle={q} ziel="taetigkeit" />)}</div>
-      {ruhend.length > 0 && <div className="ruhend"><Klappe titel={`Ruht gerade (${ruhend.length})`} bild="schlaf" farbe="grau" offen={laufend.length === 0}>
+      {ruhend.length > 0 && <div className="ruhend"><Klappe titel={`Inaktiv (${ruhend.length})`} bild="schlaf" farbe="grau" offen={laufend.length === 0}>
         <div className="kacheln">{ruhend.map((t) => <Ruhekachel key={t.id} steuerung={steuerung} zustand={zustand} t={t} />)}</div>
       </Klappe></div>}
       {auftraege && (
         <Dialog titel="Aufträge" bild={<Pixel bild="zettel" />} farbe="orange" schliessen={() => setAuftraege(false)}>
           {stationen.map(({ t, station }) => (
             <Abschnitt key={station} titel={gebaeude(inhalte, station).name} bild={taetigkeitsbild(t.id)} farbe={taetigkeitsfarbe(t.id)}>
-              {!s.bauplaetze.some((b) => b?.art === station && b.stufe > 0) && <p className="leise">Steht noch nicht. Aufträge kannst du schon geben.</p>}
+              {!s.bauplaetze.some((b) => b?.art === station && b.stufe > 0) && <p className="leise">Gebäude fehlt. Aufträge bereits möglich.</p>}
               <Auftraege steuerung={steuerung} zustand={zustand} station={station} />
             </Abschnitt>
           ))}
@@ -93,9 +93,9 @@ function naechste({ inhalte }: Steuerung, z: Zustand): string {
   for (let n = 1; n <= 24; n++) {
     const h = (jetzt + n) % 24;
     const was = inhalte.taetigkeiten.filter((t) => Object.values(plan).some((p) => p[h] === t.id)).map((t) => t.name);
-    if (was.length > 0) return `Gerade läuft nichts. Um ${h} Uhr geht es weiter: ${was.join(', ')}.`;
+    if (was.length > 0) return `Keine Arbeit aktiv. Nächster Beginn ${h} Uhr: ${was.join(', ')}.`;
   }
-  return 'Gerade läuft nichts, und für heute ist nichts geplant.';
+  return 'Keine Arbeit aktiv. Heute nichts geplant.';
 }
 
 function Projekte({ steuerung, zustand, liste }: Props & { liste: { b: Bauwerk; i: number }[] }) {
@@ -104,7 +104,7 @@ function Projekte({ steuerung, zustand, liste }: Props & { liste: { b: Bauwerk; 
   const leute = zustand.siedlung.personen.filter((p) => inhalte.taetigkeiten.some((t) => t.art === 'bauen' && t.id === p.taetigkeit)).map((p) => p.name);
   return (
     <>
-      <div className="titelzeile"><span className="leise">{liste.length > 0 ? 'Von oben nach unten' : 'Gerade wird nichts gebaut oder ausgebaut.'}</span><InfoKnopf id="bauen" name="Bauen" /></div>
+      <div className="titelzeile"><span className="leise">{liste.length > 0 ? 'Reihenfolge von oben nach unten' : 'Keine Baustellen.'}</span><InfoKnopf id="bauen" name="Bauen" /></div>
       <ul className="karten">
         {liste.map(({ b, i }, n) => {
           const stunden = inhalte.regeln.bau.stufen[b.stufe]!.arbeitsstunden;
@@ -113,14 +113,14 @@ function Projekte({ steuerung, zustand, liste }: Props & { liste: { b: Bauwerk; 
               <button className="karte" onClick={() => zeige({ art: 'platz', platz: i })}>
                 <span className="zeile"><strong>{gebaeude(inhalte, b.art).name}</strong><small>{b.stufe === 0 ? 'Neubau' : `Ausbau auf Stufe ${b.stufe + 1}`}</small></span>
                 <Balken wert={b.bau!.erledigt / stunden} name="Baufortschritt" />
-                <small>Noch {zahl(Math.max(1, Math.ceil(stunden - b.bau!.erledigt)))} Arbeitsstunden. {n > 0 ? 'Wartet.' : leute.length > 0 ? `Am Bau: ${leute.join(', ')}.` : 'Gerade baut niemand.'}</small>
+                <small>Noch {zahl(Math.max(1, Math.ceil(stunden - b.bau!.erledigt)))} Arbeitsstunden. {n > 0 ? 'Wartend.' : leute.length > 0 ? `Bautrupp: ${leute.join(', ')}.` : 'Unbesetzt.'}</small>
               </button>
               {n > 0 && <button className="breit" onClick={() => steuerung.befehl((z) => baueZuerst(z, i))}>Zuerst bauen</button>}
             </li>
           );
         })}
       </ul>
-      <button className="breit" onClick={() => zeige({ art: 'taetigkeit', id: inhalte.taetigkeiten.find((t) => t.art === 'bauen')!.id })}><Pixel bild="bau" /> Zum Bauen-Menü</button>
+      <button className="breit" onClick={() => zeige({ art: 'taetigkeit', id: inhalte.taetigkeiten.find((t) => t.art === 'bauen')!.id })}><Pixel bild="bau" /> Schichtplan: Bauen</button>
     </>
   );
 }
@@ -137,7 +137,7 @@ function Zeile({ steuerung, zustand, a, erster }: Props & { a: Auftrag; erster: 
   const h = auftragHindernis(a, s, inhalte);
   const name = rezeptName(a.rezept, inhalte);
   const vorhanden = a.ablage === 'privat' ? s.privat[r.ergebnis] ?? 0 : menge(s, r.ergebnis);
-  const ziel = a.art === 'dauer' ? 'dauernd' : a.art === 'menge' ? `${a.erledigt} von ${a.menge} fertig` : `${vorrat(vorhanden)} von ${a.menge} auf Lager`;
+  const ziel = a.art === 'dauer' ? 'dauerhaft' : a.art === 'menge' ? `${a.erledigt} von ${a.menge} fertig` : `${vorrat(vorhanden)} von ${a.menge} auf Lager`;
   const rang = dringlichkeitsrang(inhalte, a.dringlichkeit);
   return (
     <>
@@ -147,7 +147,7 @@ function Zeile({ steuerung, zustand, a, erster }: Props & { a: Auftrag; erster: 
           <span className="zeile"><strong>{name}</strong><span className={`marke farbe-${RANGFARBEN[Math.min(rang, 3)]}`}>{inhalte.dringlichkeit[rang]!.name}</span></span>
           <small>{ziel}{a.ablage === 'privat' && <> · <Pixel bild="tresor" />privat</>}</small>
           {werk ? <Balken wert={1 - werk.rest / r.arbeitsstunden} name="Fortschritt" />
-            : <small className={h && h.art !== 'erfuellt' ? 'fehler' : ''}>{h ? hindernisText(h, inhalte) : 'Wartet auf eine freie Person.'}</small>}
+            : <small className={h && h.art !== 'erfuellt' ? 'fehler' : ''}>{h ? hindernisText(h, inhalte) : 'Unbesetzt.'}</small>}
         </span>
       </button>
       {offen && (
@@ -171,7 +171,7 @@ function DringlichkeitWahl({ steuerung, wert, waehle }: { steuerung: Steuerung; 
   const d = dringlichkeit[dringlichkeitsrang(steuerung.inhalte, wert)]!;
   return (
     <>
-      <div className="titelzeile"><h3>Wie dringend?</h3><InfoKnopf id="dringlichkeit" name="Dringlichkeit" /></div>
+      <div className="titelzeile"><h3>Dringlichkeit</h3><InfoKnopf id="dringlichkeit" name="Dringlichkeit" /></div>
       <div className="wahl raster" role="group" aria-label="Dringlichkeit">
         {dringlichkeit.map((x, n) => <button key={x.id} className={`farbe-${RANGFARBEN[Math.min(n, 3)]}`} aria-pressed={x.id === d.id} onClick={() => waehle(x.id)}>{x.name}</button>)}
       </div>
@@ -183,9 +183,9 @@ function DringlichkeitWahl({ steuerung, wert, waehle }: { steuerung: Steuerung; 
 function AblageWahl({ wert, waehle }: { wert: Ablage; waehle: (a: Ablage) => void }) {
   return (
     <>
-      <div className="titelzeile"><h3>Wohin damit?</h3><InfoKnopf id="privat" name="Privates Abteil" /></div>
+      <div className="titelzeile"><h3>Ablage</h3><InfoKnopf id="privat" name="Privates Abteil" /></div>
       <Wahl name="Ablage" wert={wert} werte={ABLAGEN} waehle={waehle} />
-      <small>{wert === 'privat' ? 'Nur für dich. Die Leute essen und verbrauchen davon nichts.' : 'Alle dürfen sich bedienen.'}</small>
+      <small>{wert === 'privat' ? 'Kein Zugriff für Einwohner, Bau und Herstellung.' : 'Zugriff für alle.'}</small>
     </>
   );
 }
@@ -206,7 +206,7 @@ function AuftragDialog({ steuerung, zustand, station, zu }: Props & { station: s
       <RezeptInfo steuerung={steuerung} zustand={zustand} id={r.id} />
       <Wahl name="Art des Auftrags" wert={art} werte={ARTEN} waehle={setArt} />
       {art !== 'dauer' && <Stufenregler name="Menge" wert={anzahl} schritt={Math.max(r.menge, 5)} min={r.menge} setze={setAnzahl} />}
-      <small>{art === 'vorrat' ? 'Es wird nachproduziert, sobald weniger auf Lager ist.' : art === 'menge' ? 'Danach endet der Auftrag.' : 'Läuft, solange Zutaten da sind.'}</small>
+      <small>{art === 'vorrat' ? 'Herstellung bei Bestand unter Zielmenge.' : art === 'menge' ? 'Ende nach Erreichen der Menge.' : 'Herstellung, solange Zutaten vorhanden.'}</small>
       <DringlichkeitWahl steuerung={steuerung} wert={dringlichkeit} waehle={setDringlichkeit} />
       <AblageWahl wert={ablage} waehle={setAblage} />
       <button className="haupt" onClick={() => { zu(); steuerung.befehl((z, i) => gibAuftrag(z, i, r.id, art, anzahl, dringlichkeit, ablage)); }}>Auftrag geben</button>
@@ -229,8 +229,8 @@ function Anfuehrerkachel({ steuerung, zustand }: Props) {
       </button>
       {offen && (
         <Dialog titel="Anführerplatz" bild={<Pixel bild="stern" />} farbe="gelb" schliessen={() => setOffen(false)}>
-          <p>Hier stellt der Anführer selbst etwas her. Wo soll er arbeiten?</p>
-          {moeglich.length === 0 && <p className="leise">Dafür brauchst du eine Küche oder eine Werkstatt.</p>}
+          <p>Eigene Herstellung durch den Anführer. Standort wählen.</p>
+          {moeglich.length === 0 && <p className="leise">Küche oder Werkstatt nötig.</p>}
           {moeglich.map(({ b, i }) => <button key={i} onClick={() => { setOffen(false); zeige({ art: 'platz', platz: i }); }}>{gebaeude(inhalte, b.art).name}, Bauplatz {i + 1}</button>)}
         </Dialog>
       )}

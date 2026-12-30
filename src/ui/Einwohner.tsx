@@ -18,7 +18,7 @@ import { faehigkeitName, meldungText, taetigkeitName, zahl } from './texte';
 type Props = { steuerung: Steuerung; zustand: Zustand };
 export type Bereich = Eintrag<'pinnwand'>['bereich'];
 
-/** Alles, was die Leute betrifft. Was sie herstellen und bauen, steht unter „Betrieb“. */
+/** Alles, was die Leute betrifft. Was sie herstellen und bauen, steht unter „Arbeit“. */
 export function Einwohner({ steuerung, zustand, gehe }: Props & { gehe: (b: Bereich) => void }) {
   const [reiter, setReiter] = useState<'uebersicht' | 'schichten' | 'pinnwand' | 'ereignisse'>('uebersicht');
   const [essen, setEssen] = useState(false);
@@ -33,7 +33,7 @@ export function Einwohner({ steuerung, zustand, gehe }: Props & { gehe: (b: Bere
       {reiter === 'uebersicht' && (
         <>
           <div className="kopfkacheln">
-            <span className="kachel"><Pixel bild="person" /><span>{s.personen.length} Leute<small>{betten(s, inhalte)} Betten</small></span></span>
+            <span className="kachel"><Pixel bild="person" /><span>{s.personen.length} Einwohner<small>{betten(s, inhalte)} Betten</small></span></span>
             <button className="kachel" onClick={() => setEssen(true)}><Pixel bild="gericht" /><span>Essensregeln<small>für alle</small></span></button>
           </div>
           <ul className="karten">
@@ -60,14 +60,14 @@ export function Einwohner({ steuerung, zustand, gehe }: Props & { gehe: (b: Bere
       {essen && (
         <Dialog titel="Essensregeln für alle" bild={<Pixel bild="gericht" />} farbe="orange" schliessen={() => setEssen(false)}>
           <Essensregeln steuerung={steuerung} zustand={zustand} p={null} />
-          {s.personen.some((p) => p.regel) && <small>Eigene Regeln haben: {s.personen.filter((p) => p.regel).map((p) => p.name).join(', ')}.</small>}
+          {s.personen.some((p) => p.regel) && <small>Eigene Regeln: {s.personen.filter((p) => p.regel).map((p) => p.name).join(', ')}.</small>}
         </Dialog>
       )}
     </>
   );
 }
 
-const ZIEL: Record<Bereich, string> = { basis: 'Zur Basis', einwohner: 'Zu den Schichten', stationen: 'Zu den Stationen', lager: 'Zum Lager' };
+const ZIEL: Record<Bereich, string> = { basis: 'Zur Basis', einwohner: 'Zu den Schichten', stationen: 'Zu den Arbeitsplätzen', lager: 'Zum Lager' };
 const her = (wort: 'vor' | 'seit', minuten: number) => {
   const tage = Math.floor(minuten / 1440);
   return tage < 1 ? (wort === 'seit' ? 'seit heute' : 'heute') : `${wort} ${tage} ${tage === 1 ? 'Tag' : 'Tagen'}`;
@@ -94,13 +94,13 @@ function Pinnwand({ steuerung, zustand, zettel, gehe }: Props & { zettel: Zettel
   return (
     <>
       <Abschnitt titel="Angenommen" bild="zettel" farbe="gruen" rechts={<InfoKnopf id="pinnwand" name="Pinnwand" />}>
-        {liste(zettel.filter((x) => x.angenommen), 'Du hast gerade nichts angenommen.')}
+        {liste(zettel.filter((x) => x.angenommen), 'Keine.')}
       </Abschnitt>
       <Abschnitt titel="Neue Aufgaben" bild="bau" farbe="orange">
-        {liste(zettel.filter((x) => !x.angenommen && !x.person), 'Keine neuen Aufgaben.')}
+        {liste(zettel.filter((x) => !x.angenommen && !x.person), 'Keine.')}
       </Abschnitt>
       <Abschnitt titel="Neue Wünsche" bild="umgang" farbe="blau">
-        {liste(zettel.filter((x) => !x.angenommen && x.person), 'Niemand hat gerade einen neuen Wunsch.')}
+        {liste(zettel.filter((x) => !x.angenommen && x.person), 'Keine.')}
       </Abschnitt>
       {erledigt.length > 0 && (
         <Abschnitt titel="Zuletzt erledigt" bild="gesundheit" farbe="grau">
@@ -112,11 +112,11 @@ function Pinnwand({ steuerung, zustand, zettel, gehe }: Props & { zettel: Zettel
           {offen.person && <p>„{offen.eintrag.titel}“</p>}
           <p>{offen.eintrag.text}</p>
           {offen.angenommen
-            ? <p className="plus">Angenommen. {offen.person ? `Erfüllst du den Wunsch, steigt die Moral von ${offen.person.name}.` : 'Schaffst du das, steigt die Moral von allen etwas.'} Sobald es erledigt ist, steht es unten auf der Pinnwand.</p>
+            ? <p className="plus">Angenommen. Belohnung: Moral {offen.person ? `von ${offen.person.name}` : 'aller Einwohner'}.</p>
             : <button className="haupt" onClick={() => { zu(); steuerung.befehl((z, i) => nimmAn(z, i, offen.eintrag.id, wer)); }}>Annehmen</button>}
           {offen.person && <button onClick={() => { zu(); zeige({ art: 'person', id: offen.person!.id }); }}>{offen.person.name} ansehen</button>}
           {!(offen.person && offen.eintrag.bereich === 'einwohner') && <button onClick={() => { zu(); gehe(offen.eintrag.bereich); }}>{ZIEL[offen.eintrag.bereich]}</button>}
-          {offen.angenommen && <button onClick={() => { zu(); steuerung.befehl((z) => legeAb(z, offen.eintrag.id, wer)); }}>Doch nicht annehmen</button>}
+          {offen.angenommen && <button onClick={() => { zu(); steuerung.befehl((z) => legeAb(z, offen.eintrag.id, wer)); }}>Ablehnen</button>}
         </Dialog>
       )}
     </>

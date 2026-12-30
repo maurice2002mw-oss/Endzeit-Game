@@ -20,31 +20,31 @@ export function datumText(minute: number, inhalte: Inhalte): string {
 export function meldungText(m: Meldung, inhalte: Inhalte): string {
   const e = inhalte.testereignisse.find((t) => t.id === m.id);
   switch (m.art) {
-    case 'spielstart': return 'Die Siedlung wird gegründet.';
-    case 'tageswechsel': return `Tag ${m.werte.tag} beginnt.`;
+    case 'spielstart': return 'Siedlung gegründet.';
+    case 'tageswechsel': return `Tag ${m.werte.tag}.`;
     case 'testereignis': return e?.text ?? 'Vergangenes Ereignis';
     case 'entscheidung': return `${e?.name ?? 'Entscheidung'}: ${m.werte.aktion}`;
     case 'bau_fertig': {
       const name = inhalte.gebaeude.find((g) => g.id === m.id)?.name ?? 'Gebäude';
-      return m.werte.stufe === 1 ? `Fertig gebaut: ${name}.` : `${name} ist jetzt auf Stufe ${m.werte.stufe}.`;
+      return m.werte.stufe === 1 ? `Bau fertig: ${name}.` : `Ausbau fertig: ${name}, Stufe ${m.werte.stufe}.`;
     }
-    case 'ernte': return `Geerntet: ${inhalte.anbau.find((a) => a.id === m.id)?.name ?? 'Feld'}, ${zahl(Number(m.werte.menge))} Rohnahrung.`;
+    case 'ernte': return `Ernte: ${inhalte.anbau.find((a) => a.id === m.id)?.name ?? 'Feld'}, ${zahl(Number(m.werte.menge))} Rohnahrung.`;
     case 'auftrag_fertig': return `Auftrag fertig: ${m.werte.menge} ${rezeptName(m.id, inhalte)}.`;
     case 'mangel': return m.id === 'wasser'
-      ? `Das Trinkwasser reicht nur noch für ${tageText(Number(m.werte.tage))}.`
-      : `Das Essen reicht nur noch für ${tageText(Number(m.werte.tage))}.`;
+      ? `Trinkwasser knapp. Vorrat ${tageText(Number(m.werte.tage))}.`
+      : `Nahrung knapp. Vorrat ${tageText(Number(m.werte.tage))}.`;
     case 'zettel_erledigt': {
       const titel = inhalte.pinnwand.find((x) => x.id === m.id)?.titel ?? 'Zettel';
-      return m.werte.name ? `Wunsch von ${m.werte.name} erfüllt: ${titel}` : `Aufgabe erledigt: ${titel}`;
+      return m.werte.name ? `Wunsch erfüllt, ${m.werte.name}: ${titel}` : `Aufgabe erledigt: ${titel}`;
     }
-    case 'unfall': return `Unfall bei Überstunden: ${m.werte.name} verliert ${m.werte.schaden} Gesundheit.`;
-    case 'fest': return `${inhalte.anlaesse.find((a) => a.id === m.id)?.name ?? 'Fest'}: ${m.werte.note}!${Number(m.werte.belohnung) > 0 ? ' Du darfst unter „Einwohner, Ereignisse“ eine Belohnung wählen.' : ''}`;
-    case 'wochenbericht': return `Wochenbericht: Die Moral liegt im Schnitt bei ${m.werte.schnitt}.`;
-    case 'verlaesst': return `${m.werte.name} hat die Siedlung verlassen, die Moral war zu lange am Boden.`;
-    case 'gestorben': return `${m.werte.name} ist ${m.werte.ursache === 'durst' ? 'verdurstet' : 'verhungert'}.`;
-    case 'ausfall': return `${m.werte.name} ist zusammengebrochen und fällt ${m.werte.tage} Tage aus.`;
-    case 'rueckkehr': return `${m.werte.name} ist wieder auf den Beinen.`;
-    case 'verloren': return 'Die Siedlung ist untergegangen.';
+    case 'unfall': return `Unfall bei Überstunden: ${m.werte.name}, Gesundheit −${m.werte.schaden}.`;
+    case 'fest': return `${inhalte.anlaesse.find((a) => a.id === m.id)?.name ?? 'Fest'}: Ergebnis ${m.werte.note}.${Number(m.werte.belohnung) > 0 ? ' Belohnung wählbar unter „Einwohner, Ereignisse“.' : ''}`;
+    case 'wochenbericht': return `Wochenbericht: Moral im Schnitt ${m.werte.schnitt}.`;
+    case 'verlaesst': return `${m.werte.name} hat die Siedlung verlassen. Grund: Moral zu niedrig.`;
+    case 'gestorben': return `${m.werte.name} ${m.werte.ursache === 'durst' ? 'verdurstet' : 'verhungert'}.`;
+    case 'ausfall': return `${m.werte.name} zusammengebrochen. Ausfall ${m.werte.tage} Tage.`;
+    case 'rueckkehr': return `${m.werte.name} wieder einsatzfähig.`;
+    case 'verloren': return 'Siedlung untergegangen.';
   }
 }
 
@@ -84,10 +84,10 @@ export const faehigkeitName = (id: string) => id.charAt(0).toUpperCase() + id.sl
 
 export function taetigkeitName(id: string, inhalte: Inhalte): string {
   switch (id) {
-    case 'schlaf': return 'schläft';
-    case 'frei': return 'hat frei';
+    case 'schlaf': return 'Schlaf';
+    case 'frei': return 'Freizeit';
     case 'bettlaegerig': return 'bettlägerig';
-    case 'ausgefallen': return 'fällt aus';
+    case 'ausgefallen': return 'Ausfall';
     case 'eigenarbeit': return 'Eigenarbeit';
     default: return inhalte.taetigkeiten.find((t) => t.id === id)?.name ?? id;
   }
@@ -97,24 +97,24 @@ export const besteFaehigkeiten = (p: Person, n: number) =>
 
 export function hindernisText(h: Hindernis, inhalte: Inhalte): string {
   switch (h.art) {
-    case 'station': return 'Das Gebäude fehlt noch.';
-    case 'groesse': return 'Das Gebäude ist noch zu klein.';
-    case 'forschung': return 'Dafür ist Forschung nötig.';
-    case 'lager_voll': return 'Das Lager ist voll.';
-    case 'erfuellt': return 'Genug vorhanden.';
-    case 'winter': return 'Im Winter ruhen die Felder.';
-    case 'wasser': return 'Es fehlt Schmutzwasser aus dem Brunnen.';
-    case 'kein_auftrag': return 'Kein Auftrag. Gib einen im Bereich „Betrieb“.';
-    case 'material': return `Es fehlt: ${item(inhalte, h.fehlt).name}.`;
+    case 'station': return 'Gebäude fehlt.';
+    case 'groesse': return 'Gebäudestufe zu niedrig.';
+    case 'forschung': return 'Forschung nötig.';
+    case 'lager_voll': return 'Lager voll.';
+    case 'erfuellt': return 'Zielmenge erreicht.';
+    case 'winter': return 'Winterruhe.';
+    case 'wasser': return 'Schmutzwasser fehlt.';
+    case 'kein_auftrag': return 'Kein Auftrag.';
+    case 'material': return `Material fehlt: ${item(inhalte, h.fehlt).name}.`;
   }
 }
 export function bauhindernisText(h: Bauhindernis, inhalte: Inhalte): string {
   switch (h.art) {
-    case 'maxstufe': return 'Weitere Stufen kommen später.';
-    case 'hauptgebaeude': return 'Zuerst muss das Hauptgebäude ausgebaut werden.';
-    case 'im_bau': return 'Hier wird schon gebaut.';
-    case 'forschung': return 'Dafür ist Forschung nötig.';
-    case 'einwohner': return `Dafür brauchst du ${h.noetig} Einwohner.`;
-    case 'material': return `Es fehlen: ${mengenText(h.fehlt, inhalte)}.`;
+    case 'maxstufe': return 'Höchste Stufe erreicht.';
+    case 'hauptgebaeude': return 'Hauptgebäude: höhere Stufe nötig.';
+    case 'im_bau': return 'Bau läuft bereits.';
+    case 'forschung': return 'Forschung nötig.';
+    case 'einwohner': return `${h.noetig} Einwohner nötig.`;
+    case 'material': return `Material fehlt: ${mengenText(h.fehlt, inhalte)}.`;
   }
 }

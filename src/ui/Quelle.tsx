@@ -63,7 +63,7 @@ export function Quellenkarte({ steuerung, zustand, quelle: q, ziel }: Props & { 
       const wachstum = (amTag.nahrung ?? 0) / Math.max(1, ernte);
       return (
         <>
-          <small>{sorte(inhalte, b.anbau.sorte).name}: {zahl(ernte)} Rohnahrung{wachstum > 0 && b.anbau.fortschritt < 1 && ` in etwa ${tageText((1 - b.anbau.fortschritt) / wachstum)}`}</small>
+          <small>{sorte(inhalte, b.anbau.sorte).name}: {zahl(ernte)} Rohnahrung{wachstum > 0 && b.anbau.fortschritt < 1 && ` in ${tageText((1 - b.anbau.fortschritt) / wachstum)}`}</small>
           <Balken wert={b.anbau.fortschritt} name="Wachstum" farbe="gruen" />
         </>
       );
@@ -78,8 +78,8 @@ export function Quellenkarte({ steuerung, zustand, quelle: q, ziel }: Props & { 
     <button className={q.leute.length > 0 ? `karte quelle farbe-${taetigkeitsfarbe(t.id)}` : 'karte quelle ruht'} disabled={!anklickbar} onClick={() => (ziel === 'taetigkeit' || q.platz === null ? zeige({ art: 'taetigkeit', id: t.id }) : zeige({ art: 'platz', platz: q.platz }))}>
       <Pixel bild={taetigkeitsbild(t.id)} />
       <span className="quelle-text">
-        <span className="zeile"><strong>{t.gebaeude ? gebaeude(inhalte, t.gebaeude).name : t.name}</strong><small>{b ? `Bauplatz ${q.platz! + 1}` : t.art === 'feier' ? 'auf dem Hof' : 'rund um die Basis'}</small></span>
-        <small className="leute-zeile">{q.leute.length > 0 ? <><span className="gesichter">{q.leute.map((p) => <Gesicht key={p.id} p={p} inhalte={inhalte} />)}</span>{q.leute.map((p) => p.name + (p.ueberstunden ? ' (Überstunden)' : '')).join(', ')}</> : 'gerade niemand'}</small>
+        <span className="zeile"><strong>{t.gebaeude ? gebaeude(inhalte, t.gebaeude).name : t.name}</strong><small>{b ? `Bauplatz ${q.platz! + 1}` : t.art === 'feier' ? 'Hof' : 'Umgebung der Basis'}</small></span>
+        <small className="leute-zeile">{q.leute.length > 0 ? <><span className="gesichter">{q.leute.map((p) => <Gesicht key={p.id} p={p} inhalte={inhalte} />)}</span>{q.leute.map((p) => p.name + (p.ueberstunden ? ' (Überstunden)' : '')).join(', ')}</> : 'unbesetzt'}</small>
         {laeuft}
         {h && <small className={istProblem(h) ? 'fehler' : ''}>{hindernisText(h, inhalte)}</small>}
         {Object.keys(amTag).length > 0 && <span className="amtag"><small>Pro Tag</small><Tagesmengen mengen={amTag} inhalte={inhalte} /></span>}

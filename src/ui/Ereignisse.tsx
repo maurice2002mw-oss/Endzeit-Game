@@ -20,7 +20,7 @@ const TERMINE: Record<feste.Termin['art'], { bild: Bildname; name: (w: feste.Ter
   ruhetag: { bild: 'frei', name: () => 'Ruhetag' },
   wochenbericht: { bild: 'moral', name: () => 'Wochenbericht' },
   jahreszeit: { bild: 'uhr', name: (w) => `Beginn: ${w}` },
-  ernte: { bild: 'landwirtschaft', name: (w) => `Ernte, etwa ${zahl(Number(w))} Rohnahrung` },
+  ernte: { bild: 'landwirtschaft', name: (w) => `Ernte, ca. ${zahl(Number(w))} Rohnahrung` },
 };
 const AKTIONSBILD: Record<Eintrag<'aktionen'>['art'], Bildname> = { essen: 'gericht', ruhetag: 'frei', lernen: 'buch' };
 const BELOHNUNGSBILD: Record<Eintrag<'belohnungen'>['art'], Bildname> = { faehigkeit: 'buch', schwung: 'tempo', laschen: 'lasche', waren: 'kiste' };
@@ -37,13 +37,13 @@ export function Ereignisse({ steuerung, zustand }: Props) {
   const a = inhalte.aktionen.find((x) => x.id === aktion);
   return (
     <>
-      {s.belohnung && <button className="haupt breit" onClick={() => setLohn(true)}>Belohnung vom Fest wählen</button>}
+      {s.belohnung && <button className="haupt breit" onClick={() => setLohn(true)}>Festbelohnung wählen</button>}
       <Abschnitt titel="Fest" bild="feier" farbe="orange" rechts={<InfoKnopf id="feste" name="Feste" />}>
         {s.feier ? <Geplant steuerung={steuerung} zustand={zustand} f={s.feier} /> : (
-          <><p className="leise">Gerade ist kein Fest geplant.</p><button className="haupt breit" onClick={() => setPlanen(true)}>Fest planen</button></>
+          <><p className="leise">Kein Fest geplant.</p><button className="haupt breit" onClick={() => setPlanen(true)}>Fest planen</button></>
         )}
       </Abschnitt>
-      <Abschnitt titel="Gemeinsam etwas tun" bild="umgang" farbe="blau">
+      <Abschnitt titel="Gemeinsame Aktionen" bild="umgang" farbe="blau">
         <div className="kacheln">
           {inhalte.aktionen.map((x) => {
             const h = feste.aktionshindernis(zustand, x);
@@ -80,17 +80,17 @@ function Geplant({ steuerung, zustand, f }: Props & { f: Feier }) {
       <p><strong>{TERMINE.fest.name(f.anlass, inhalte)}</strong> {inTagen(f.tag - Math.floor(zustand.minute / 1440))}, {inhalte.regeln.feier.stunde} Uhr</p>
       <div className="zeile"><span>Vorbereitung</span><small>{zahl(Math.min(f.erledigt, stunden), 1)} von {zahl(stunden, 1)} Arbeitsstunden</small></div>
       <Balken wert={arbeit} name="Vorbereitung" />
-      <h3>Essen und Getränke am Festtag</h3>
+      <h3>Speisen am Festtag</h3>
       <Waren mengen={speisen} inhalte={inhalte} lager={Object.fromEntries(Object.keys(speisen).map((id) => [id, (s.lager[id] ?? 0) + (s.privat[id] ?? 0)]))} />
-      <small>Kommt aus dem Lager, der Rest aus deinem privaten Abteil. Tipp: Lege Speisen vorher dort hinein, dann isst sie bis zum Fest niemand weg.</small>
-      <p>Stand jetzt: <strong>{jetzt.note.name}</strong>. Möglich: <strong>{best.note.name}</strong>.</p>
+      <small>Entnahme: zuerst Lager, dann privates Abteil. Vorrat im privaten Abteil bleibt bis zum Fest unberührt.</small>
+      <p>Aktuell: <strong>{jetzt.note.name}</strong>. Möglich: <strong>{best.note.name}</strong>.</p>
       <div className="reihe">
-        {vorbereitung && <button onClick={() => zeige({ art: 'taetigkeit', id: vorbereitung.id })}>Arbeit regeln</button>}
+        {vorbereitung && <button onClick={() => zeige({ art: 'taetigkeit', id: vorbereitung.id })}>Schichtplan</button>}
         <button onClick={() => setAbsage(true)}>Absagen</button>
       </div>
       {absage && (
-        <Dialog titel="Fest absagen?" bild={<Pixel bild="feier" />} farbe="orange" schliessen={() => setAbsage(false)} abbrechen="Doch feiern">
-          <p>{f.erledigt === 0 ? 'Du bekommst das Material zurück.' : 'Das Material ist schon verarbeitet und verloren.'}</p>
+        <Dialog titel="Fest absagen" bild={<Pixel bild="feier" />} farbe="orange" schliessen={() => setAbsage(false)} abbrechen="Abbrechen">
+          <p>{f.erledigt === 0 ? 'Material wird erstattet.' : 'Material bereits verarbeitet, keine Erstattung.'}</p>
           <button className="haupt" onClick={() => { setAbsage(false); steuerung.befehl((z, i) => feste.sageFestAb(z, i)); }}>Absagen</button>
         </Dialog>
       )}
@@ -112,7 +112,7 @@ function Planung({ steuerung, zustand, zu }: Props & { zu: () => void }) {
       <h3>Anlass</h3>
       {inhalte.anlaesse.map((a) => (
         <button key={a.id} className={a.id === plan.anlass ? 'sorte gewaehlt' : 'sorte'} aria-pressed={a.id === plan.anlass} onClick={() => setPlan({ ...plan, anlass: a.id })}>
-          {a.name}<small>{a.jahreszeit > 0 ? `Nur im ${inhalte.zeit.jahreszeiten[a.jahreszeit - 1]}, +${a.moral} Moral extra` : 'Immer möglich'}</small>
+          {a.name}<small>{a.jahreszeit > 0 ? `Nur im ${inhalte.zeit.jahreszeiten[a.jahreszeit - 1]}, +${a.moral} Moral` : 'Ganzjährig'}</small>
         </button>
       ))}
       <p className="leise">{anlass.text}</p>
@@ -120,17 +120,17 @@ function Planung({ steuerung, zustand, zu }: Props & { zu: () => void }) {
       <Wahl name="Aufwand" wert={plan.aufwand} werte={inhalte.aufwand.map((a) => [a.id, a.name] as const)} waehle={(w) => setPlan({ ...plan, aufwand: w })} />
       <h3>Vorbereitung</h3>
       <Wahl name="Vorbereitung" wert={plan.vorbereitung} werte={feier.vorbereitung.map((v) => [v.tage, `${v.tage} Tage`] as const)} waehle={(w) => setPlan({ ...plan, vorbereitung: w })} />
-      <Abschnitt titel="Das kostet es" bild="kiste" farbe="braun">
+      <Abschnitt titel="Kosten" bild="kiste" farbe="braun">
         <small>Sofort</small><Waren mengen={aufwand.material} inhalte={inhalte} lager={s.lager} />
         <small>Am Festtag</small><Waren mengen={feste.festessen(s, inhalte, plan)} inhalte={inhalte} lager={s.lager} />
-        <small>{zahl(feierstunden({ ...plan }, inhalte), 1)} Arbeitsstunden Vorbereitung. Am Festtag ruht die Arbeit.</small>
+        <small>{zahl(feierstunden({ ...plan }, inhalte), 1)} Arbeitsstunden Vorbereitung. Festtag arbeitsfrei.</small>
       </Abschnitt>
-      <Abschnitt titel="Das kann es werden" bild="moral" farbe="gruen">
-        <p><strong>{note.name}</strong>: <span className="plus">+{moral} Moral</span> im nächsten Wochenbericht{note.belohnung > 0 ? ` und eine Belohnung nach Wahl${note.belohnung !== 1 ? ` (× ${zahl(note.belohnung, 1)})` : ''}` : ''}.</p>
-        {note.belohnung === 0 && <small>Eine Belohnung gibt es ab „{feier.noten.find((n) => n.belohnung > 0)?.name}“. Dafür brauchst du mehr Aufwand oder Vorbereitung.</small>}
+      <Abschnitt titel="Bestes Ergebnis" bild="moral" farbe="gruen">
+        <p><strong>{note.name}</strong>: <span className="plus">+{moral} Moral</span> im nächsten Wochenbericht{note.belohnung > 0 ? `, eine Belohnung nach Wahl${note.belohnung !== 1 ? ` (× ${zahl(note.belohnung, 1)})` : ''}` : ''}.</p>
+        {note.belohnung === 0 && <small>Belohnung ab Ergebnis „{feier.noten.find((n) => n.belohnung > 0)?.name}“. Mehr Aufwand oder Vorbereitung nötig.</small>}
       </Abschnitt>
       {h && <p className="fehler">{festhindernisText(h, inhalte)}</p>}
-      <button className="haupt" disabled={h !== null} onClick={() => { zu(); steuerung.befehl((z, i) => feste.planeFest(z, i, plan)); }}>Fest ansetzen</button>
+      <button className="haupt" disabled={h !== null} onClick={() => { zu(); steuerung.befehl((z, i) => feste.planeFest(z, i, plan)); }}>Fest festlegen</button>
     </Dialog>
   );
 }
@@ -165,9 +165,9 @@ function Aktion({ steuerung, zustand, a, zu }: Props & { a: Eintrag<'aktionen'>;
         <tr><td>Wieder möglich nach</td><td>{a.abstand_tage} Tagen</td></tr>
       </tbody></table>
       {Object.keys(kosten).length > 0 && <Waren mengen={kosten} inhalte={inhalte} lager={zustand.siedlung.lager} />}
-      {a.art === 'lernen' && <><h3>Was soll geübt werden?</h3><small>Unterrichtet, wer es am besten kann. Die anderen lernen bis eine Stufe darunter.</small><Lernwahl zustand={zustand} wert={f} waehle={setF} nurMitLehrer /></>}
+      {a.art === 'lernen' && <><h3>Fähigkeit wählen</h3><small>Unterricht durch die Person mit dem höchsten Wert. Grenze für andere: eine Stufe darunter.</small><Lernwahl zustand={zustand} wert={f} waehle={setF} nurMitLehrer /></>}
       {h && <p className="fehler">{aktionshindernisText(h, inhalte)}</p>}
-      <button className="haupt" disabled={h !== null || (a.art === 'lernen' && !f)} onClick={() => { zu(); steuerung.befehl((z, i) => feste.fuehreAktionAus(z, i, a.id, f)); }}>{a.art === 'ruhetag' ? 'Morgen freigeben' : 'Los geht’s'}</button>
+      <button className="haupt" disabled={h !== null || (a.art === 'lernen' && !f)} onClick={() => { zu(); steuerung.befehl((z, i) => feste.fuehreAktionAus(z, i, a.id, f)); }}>{a.art === 'ruhetag' ? 'Ruhetag festlegen' : 'Starten'}</button>
     </Dialog>
   );
 }
@@ -181,13 +181,13 @@ function Belohnung({ steuerung, zustand, faktor, zu }: Props & { faktor: number;
     const n = x.wert * faktor;
     switch (x.art) {
       case 'faehigkeit': return `+${zahl(n, 1)} für alle`;
-      case 'schwung': return `${Math.round(n)} Tage lang ${zahl((inhalte.regeln.moral.schwungTempo - 1) * 100)} % schneller`;
+      case 'schwung': return `${Math.round(n)} Tage Arbeitstempo +${zahl((inhalte.regeln.moral.schwungTempo - 1) * 100)} %`;
       case 'laschen': return `${Math.round(n)} Laschen`;
       case 'waren': return mengenText(Object.fromEntries(Object.entries(x.waren).map(([w, m]) => [w, Math.round(m * n)])), inhalte);
     }
   };
   return (
-    <Dialog titel="Was bleibt vom Fest?" bild={<Pixel bild="feier" />} farbe="orange" schliessen={zu}>
+    <Dialog titel="Festbelohnung" bild={<Pixel bild="feier" />} farbe="orange" schliessen={zu}>
       {inhalte.belohnungen.map((x) => (
         <button key={x.id} className={x.id === id ? 'sorte rezept gewaehlt' : 'sorte rezept'} aria-pressed={x.id === id} onClick={() => setId(x.id)}>
           <Pixel bild={BELOHNUNGSBILD[x.art]} /><span>{x.name}: {wert(x)}<small>{x.text}</small></span>
@@ -201,18 +201,18 @@ function Belohnung({ steuerung, zustand, faktor, zu }: Props & { faktor: number;
 
 function festhindernisText(h: feste.Festhindernis, inhalte: Inhalte): string {
   switch (h.art) {
-    case 'geplant': return 'Es ist schon ein Fest geplant.';
-    case 'belohnung': return 'Wähle zuerst die Belohnung vom letzten Fest.';
-    case 'jahreszeit': return 'Der Festtag läge nicht in der passenden Jahreszeit.';
-    case 'abstand': return `Zu kurz nach dem letzten Fest. Noch ${h.tage} ${h.tage === 1 ? 'Tag' : 'Tage'} warten oder länger vorbereiten.`;
-    case 'gebaeude': return `Dafür brauchst du: ${inhalte.gebaeude.find((g) => g.id === h.fehlt)?.name}. Das kommt in einer späteren Etappe.`;
+    case 'geplant': return 'Fest bereits geplant.';
+    case 'belohnung': return 'Belohnung vom letzten Fest noch offen.';
+    case 'jahreszeit': return 'Festtag außerhalb der Jahreszeit.';
+    case 'abstand': return `Abstand zum letzten Fest zu kurz. Es fehlen ${h.tage} ${h.tage === 1 ? 'Tag' : 'Tage'}.`;
+    case 'gebaeude': return `Gebäude nötig: ${inhalte.gebaeude.find((g) => g.id === h.fehlt)?.name}. Noch nicht verfügbar.`;
     case 'material': return `Es fehlen: ${mengenText(h.fehlt, inhalte)}.`;
   }
 }
 function aktionshindernisText(h: feste.Aktionshindernis, inhalte: Inhalte): string {
   switch (h.art) {
     case 'abstand': return `wieder ${inTagen(h.tage)}`;
-    case 'festtag': return 'Morgen ist schon Festtag';
-    case 'material': return `Es fehlen: ${mengenText(h.fehlt, inhalte)}`;
+    case 'festtag': return 'Morgen Festtag';
+    case 'material': return `Material fehlt: ${mengenText(h.fehlt, inhalte)}`;
   }
 }

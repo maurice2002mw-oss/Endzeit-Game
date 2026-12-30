@@ -1,17 +1,17 @@
 id;art;bedingung;titel;text;bereich
-kueche_fehlt;aufgabe;gebaeude_fehlt:kueche;Eine Küche bauen;Gekocht macht dieselbe Menge Rohnahrung etwa doppelt so viele Leute satt.;basis
-feld_fehlt;aufgabe;gebaeude_fehlt:feld;Ein Feld anlegen;Ohne Feld geht das Essen in wenigen Tagen aus.;basis
-werkstatt_fehlt;aufgabe;gebaeude_fehlt:werkstatt;Eine Werkstatt bauen;Dort entstehen Bretter, Werkzeug und Teile.;basis
-kueche_auftrag;aufgabe;ohne_auftrag:kueche;Der Küche einen Auftrag geben;Ohne Auftrag wird nicht gekocht. Brot und Eintopf sind ein guter Anfang.;stationen
-essen_knapp;aufgabe;vorrat_unter:nahrung;Mehr Essen beschaffen;Der Vorrat wird knapp. Feldarbeit und Kochen helfen.;stationen
-wasser_knapp;aufgabe;vorrat_unter:wasser;Mehr Trinkwasser beschaffen;Der Vorrat wird knapp. Lass mehr Wasser fördern.;stationen
-lager_voll;aufgabe;lager_voll;Platz im Lager schaffen;Das Lager ist fast voll. Verbrauche oder wirf weg, was du nicht brauchst.;lager
-winter;aufgabe;ruhezeit_naht;Für den Winter vorsorgen;Bald ruhen die Felder. Bis dahin sollte genug Essen im Lager liegen.;stationen
-durst;wunsch;wert_unter:wasser:40;Ich habe Durst.;Trinkwasser fehlt oder ist zu knapp eingeteilt.;einwohner
-hunger;wunsch;wert_unter:nahrung:40;Ich habe Hunger.;Essen fehlt oder ist zu knapp eingeteilt.;einwohner
-krank;wunsch;wert_unter:gesundheit:50;Mir geht es nicht gut.;Mit genug Essen und Wasser erholt sich die Gesundheit jeden Tag ein Stück.;einwohner
-muede;wunsch;wert_unter:energie:25;Ich brauche dringend Schlaf.;Weniger schwere Arbeit oder ein eigenes Bett helfen.;einwohner
-bett;wunsch;ohne_bett;Ich hätte gern ein eigenes Bett.;Baue eine weitere Unterkunft oder baue sie aus.;basis
-warm;wunsch;ohne_gericht;Ich möchte mal wieder etwas Warmes essen.;Gerichte entstehen in der Küche, zum Beispiel Eintopf.;stationen
-nacht;wunsch;nachtschicht;Ich würde lieber wieder tagsüber arbeiten.;Ändere die Schicht dieser Person im Schichtplan.;einwohner
-arbeit;wunsch;falsche_arbeit;Ich könnte woanders mehr helfen.;Diese Person ist fest für etwas eingeteilt, das ihr nicht liegt.;einwohner
+kueche_fehlt;aufgabe;gebaeude_fehlt:kueche;Küche bauen;Kochen verdoppelt etwa den Nahrungswert von Rohnahrung.;basis
+feld_fehlt;aufgabe;gebaeude_fehlt:feld;Feld anlegen;Ohne Feld kein Nachschub an Nahrung.;basis
+werkstatt_fehlt;aufgabe;gebaeude_fehlt:werkstatt;Werkstatt bauen;Herstellung von Brettern, Werkzeug und Teilen.;basis
+kueche_auftrag;aufgabe;ohne_auftrag:kueche;Küche: Auftrag fehlt;Ohne Auftrag keine Herstellung. Geeignet: Brot, Eintopf.;stationen
+essen_knapp;aufgabe;vorrat_unter:nahrung;Nahrung knapp;Mehr Zugang durch Feldarbeit und Kochen.;stationen
+wasser_knapp;aufgabe;vorrat_unter:wasser;Trinkwasser knapp;Mehr Zugang durch Wasserförderung.;stationen
+lager_voll;aufgabe;lager_voll;Lager fast voll;Platz durch Verbrauch oder Wegwerfen.;lager
+winter;aufgabe;ruhezeit_naht;Wintervorrat anlegen;Winterruhe der Felder steht bevor. Kein Nachschub bis Frühling.;stationen
+durst;wunsch;wert_unter:wasser:40;Ich habe Durst.;Trinkwasser fehlt oder Ration zu klein.;einwohner
+hunger;wunsch;wert_unter:nahrung:40;Ich habe Hunger.;Nahrung fehlt oder Ration zu klein.;einwohner
+krank;wunsch;wert_unter:gesundheit:50;Mir geht es nicht gut.;Erholung täglich bei ausreichend Nahrung und Wasser.;einwohner
+muede;wunsch;wert_unter:energie:25;Ich brauche dringend Schlaf.;Abhilfe: leichtere Arbeit, eigenes Bett.;einwohner
+bett;wunsch;ohne_bett;Ich hätte gern ein eigenes Bett.;Abhilfe: Unterkunft bauen oder ausbauen.;basis
+warm;wunsch;ohne_gericht;Ich möchte mal wieder etwas Warmes essen.;Abhilfe: Gerichte aus der Küche, z. B. Eintopf.;stationen
+nacht;wunsch;nachtschicht;Ich würde lieber wieder tagsüber arbeiten.;Abhilfe: andere Schicht.;einwohner
+arbeit;wunsch;falsche_arbeit;Ich könnte woanders mehr helfen.;Feste Aufgabe passt nicht zu den Fähigkeiten.;einwohner

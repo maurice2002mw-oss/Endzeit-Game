@@ -1,11 +1,17 @@
 # Stand
 
+## Schreibstil – umgesetzt, Rückmeldung offen
+- Alle Infotexte, Namen und Meldungen sachlich im Telegrammstil, keine Fragen als Überschrift, Regel in `docs/12`, 12.6
+- Neue Liste `beschreibungen.csv`: erzählende Texte für alle derzeit verfügbaren Gebäude, Items und Gerichte, nur im Fenster des Objekts. Ein Test meldet fehlende.
+- Selbst entschieden: „Welt“, „Privates Abteil“ und „Anführerplatz“ bleiben, „Verarbeitete Nahrung“ heißt „Haltbares“. Pinnwand-Wünsche bleiben wörtliche Rede.
+- Offen: Name des Spiels
+
 ## Menüs neu geordnet – gebaut, Handytest offen
 - Bereiche „Einwohner“ und „Betrieb“ mit neuen Reitern (`docs/12`, 12.6), Lager von „Mehr“ nach „Betrieb“, weiter auch im Hauptgebäude
 - Stationsfenster mit Schichtplan im Mittelpunkt: Person je Schicht fest einteilen (`teileEin`), Einstellungen hinter einem Knopf
 - Baustelle zeigt, wer baut und das voraussichtliche Ende (`fertigUm`), verbunden mit dem Bauen-Fenster
 - Keine neuen Spielregeln, Spielstand-Version bleibt 5
-- **Offen mit dem Auftraggeber:** Benennungen und Schreibstil im ganzen Spiel. Vorschlag: vor Etappe 3 besprechen, weil dort viele neue Texte entstehen.
+- Danach umbenannt: „Betrieb“ heißt „Arbeit“, „Stationen“ „Arbeitsplätze“, „Projekte“ „Baustellen“ (Kennungen im Code unverändert)
 
 ## Etappe 2: Basis und Versorgung – gebaut, Handytest durch den Auftraggeber offen
 

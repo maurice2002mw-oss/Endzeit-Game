@@ -1,7 +1,7 @@
 id;name;gruppe;kosten_stufe1;kw;arbeitsplaetze;haupt;neben;funktion;forschung;werte
 hauptgebaeude;Hauptgebäude;leben;holz=30|bretter=40;0.5;0;;;Bauplätze und Stufen freischalten;;lager_kg=2000
 unterkunft;Unterkunft;leben;holz=20|bretter=30;0.5;0;;;Betten 6/9/12/16/20;;betten=6/9/12/16/20
-kueche;Küche;leben;holz=10|bretter=20|stein=10;1;1;kochen;landwirtschaft|geschick;Verarbeitete Nahrung, Gerichte, Futter, Softdrinks;;anfuehrerplatz=1
+kueche;Küche;leben;holz=10|bretter=20|stein=10;1;1;kochen;landwirtschaft|geschick;Haltbares, Gerichte, Futter, Softdrinks;;anfuehrerplatz=1
 krankenstation;Krankenstation;leben;bretter=30|stoff=6;1;1;medizin;geschick|forschung;Plätze 2/3/5/7/10, Medizin herstellen;;anfuehrerplatz=1
 gemeinschaftshaus;Gemeinschaftshaus;leben;holz=20|bretter=30;0.5;0;umgang;kochen;Moral, Beziehungen, Feste;;
 schule;Schule;leben;holz=20|bretter=40;0.5;1;umgang;forschung;8 Lernstationen, Kinder;;

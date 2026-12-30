@@ -1,4 +1,4 @@
 id;name;text;abstand_min_h;abstand_max_h;unterbricht;aktionen
 test_wind;Wind dreht;Der Wind dreht und treibt Staub über die Felder.;5;20;nein;
 test_voegel;Vogelschwarm;Ein Schwarm Krähen zieht über die Siedlung.;12;48;nein;
-test_rauch;Rauch am Horizont;In der Ferne steigt Rauch auf. Was tun?;96;216;ja;Beobachten|Ignorieren
+test_rauch;Rauch am Horizont;In der Ferne steigt Rauch auf.;96;216;ja;Beobachten|Ignorieren

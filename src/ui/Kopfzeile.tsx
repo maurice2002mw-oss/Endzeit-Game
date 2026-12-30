@@ -37,9 +37,9 @@ export function Kopfzeile({ steuerung, ansicht, zustand }: { steuerung: Steuerun
       <Versorgungsleiste steuerung={steuerung} zustand={zustand} />
       {offen === 'vorspulen' && (
         <Dialog titel="Vorspulen" schliessen={zu}>
-          <p>Bei Gefahr und wichtigen Ereignissen hält die Zeit immer an.</p>
+          <p>Automatischer Halt bei Gefahr und wichtigen Ereignissen.</p>
           <button className="haupt" onClick={() => spule('ereignis')}>Bis zum nächsten Ereignis</button>
-          <button className="haupt" onClick={() => spule('aufgabe')}>Bis etwas fertig ist</button>
+          <button className="haupt" onClick={() => spule('aufgabe')}>Bis zur nächsten Fertigstellung</button>
           {zeit.vorspulTage.map((t) => (
             <button key={t} onClick={() => spule({ tage: t })}>{t} {t === 1 ? 'Tag' : 'Tage'}</button>
           ))}
@@ -47,12 +47,12 @@ export function Kopfzeile({ steuerung, ansicht, zustand }: { steuerung: Steuerun
       )}
       {offen === 'kalender' && (
         <Dialog titel="Kalender" schliessen={zu}>
-          <p>Heute ist Tag {d.tagGesamt} seit der Gründung.</p>
+          <p>Tag {d.tagGesamt} seit der Gründung.</p>
           <p>
             Eine Jahreszeit dauert {zeit.tageProJahreszeit} Tage, ein Jahr {zeit.tageProJahreszeit * zeit.jahreszeiten.length}.
             Tag ist von {zeit.tagAbStunde} bis {zeit.nachtAbStunde} Uhr.
           </p>
-          <p>Bei x1 vergeht in einer Sekunde {zeit.minutenProSekunde} Spielminute.</p>
+          <p>x1: {zeit.minutenProSekunde} Spielminute pro Sekunde.</p>
         </Dialog>
       )}
     </header>
