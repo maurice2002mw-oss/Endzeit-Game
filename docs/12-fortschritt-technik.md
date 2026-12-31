@@ -69,7 +69,7 @@ Unter 30 kosten Waren dort 20 % mehr, 30 bis 49 normal, 50 bis 69 20 % weniger, 
 - Warnungen führen direkt zur Ursache
 - **Schreibstil (Vorgabe des Auftraggebers):**
   - *Namen und Infotexte* (Items, Reiter, Knöpfe, Meldungen, Erklärungen): rein sachlich und informativ, Telegrammstil, unvollständige Sätze erwünscht. Beispiel: „Trinkwasser knapp. Vorrat 2 Tage.“ Keine Anrede, keine stimmungsvollen Namen, keine Fragen als Überschrift („Bautrupp“ statt „Wer baut?“).
-  - *Story-Texte* (Hintergründe der Leute, Beschreibungen von Items und Gebäuden, Ereignisse, Gesprochenes): erzählend, mit Atmosphäre. Beschreibungen stehen in `beschreibungen.csv` und erscheinen nur im Fenster des jeweiligen Objekts. Jede Etappe schreibt sie für ihre neuen Items und Gebäude mit.
+  - *Story-Texte* (Hintergründe der Leute, Beschreibungen von Items und Gebäuden, Ereignisse, Gesprochenes): erzählend, mit Atmosphäre. Beschreibungen mit leichtem, trockenem Humor. Beschreibungen stehen in `beschreibungen.csv` und erscheinen nur im Fenster des jeweiligen Objekts. Jede Etappe schreibt sie für ihre neuen Items und Gebäude mit.
 - **Stil:** schlichte 2D-Ansicht von oben, gedeckte Farben, zuerst einfache Formen als Platzhalter. Grafiken über Kennungen austauschbar.
 
 ## 12.7 Technik

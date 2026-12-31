@@ -1,6 +1,6 @@
 # Stand
 
-## Schreibstil – umgesetzt, Rückmeldung offen
+## Schreibstil – umgesetzt, Ton der Beschreibungen bestätigt: leicht humorvoll
 - Alle Infotexte, Namen und Meldungen sachlich im Telegrammstil, keine Fragen als Überschrift, Regel in `docs/12`, 12.6
 - Neue Liste `beschreibungen.csv`: erzählende Texte für alle derzeit verfügbaren Gebäude, Items und Gerichte, nur im Fenster des Objekts. Ein Test meldet fehlende.
 - Selbst entschieden: „Welt“, „Privates Abteil“ und „Anführerplatz“ bleiben, „Verarbeitete Nahrung“ heißt „Haltbares“. Pinnwand-Wünsche bleiben wörtliche Rede.
