@@ -9,6 +9,7 @@ const FARBEN: Record<string, string> = {
 
 // Jede Zeile ist eine Pixelreihe, `/` trennt die Reihen.
 const BILDER = {
+  pinsel: '.......rr./......rrrr/.....grrr./....gggr../...tgg..../..tbt...../.tbt....../tbt......./bt........',
   // Werte
   gesundheit: '.rr...rr./rrrr.rrrr/rwrrrrrrr/rwrrrrrrr/rrrrrrrrr/.rrrrrrr./..rrrrr../...rrr.../....r....',
   nahrung: '.....n.../....nn.../.rrrbrrr./rrrrrrrrr/rwrrrrrrr/rwrrrrrrr/rrrrrrrrr/.rrrrrrr./..rr.rr..',

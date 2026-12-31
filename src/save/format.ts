@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MELDUNGSARTEN, type GeladenerZustand } from '../engine/spiel';
 
-export const VERSION = 5;
+export const VERSION = 6;
 const KENNUNG = 'endzeit-spielstand';
 
 const ganz = z.number().int().nonnegative();
@@ -37,6 +37,9 @@ const siedlungSchema = z.object({
     anbau: z.object({ sorte: z.string(), fortschritt: zahl }).nullable(),
     werk: z.object({ rezept: z.string(), auftrag: ganz, rest: zahl }).nullable(),
   }).nullable()),
+  zier: z.record(z.string(), z.object({
+    art: z.string(), fertig: z.array(z.string()), bau: z.object({ nr: ganz, erledigt: zahl, material: mengen, ziel: z.string() }).nullable(),
+  })),
   prioritaeten: mengen,
   auftraege: z.array(z.object({
     nr: ganz, rezept: z.string(), art: z.enum(['menge', 'vorrat', 'dauer']), menge: zahl, erledigt: zahl, dringlichkeit: z.string(), ablage,
@@ -107,6 +110,10 @@ const umwandlungen: Record<number, (alt: Roh) => Roh> = {
     const personen = (s.personen as Roh[]).map((p) => ({ ...p, moral: 60, woche: {}, tief: 0, schwung: 0, ueberstunden: null }));
     const auftraege = (s.auftraege as Roh[]).map((a) => ({ ...a, dringlichkeit: 'normal', ablage: 'lager' }));
     return { ...alt, zustand: { ...zustand, siedlung: { ...s, personen, auftraege, privat: {}, eigenarbeit: null, feier: null, belohnung: null, ruhetag: null, zuletzt: {}, wochen: [] } } };
+  },
+  5: (alt) => {
+    const zustand = alt.zustand as Roh;
+    return zustand.siedlung ? { ...alt, zustand: { ...zustand, siedlung: { ...(zustand.siedlung as Roh), zier: {} } } } : alt;
   },
 };
 

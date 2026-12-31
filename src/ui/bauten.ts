@@ -9,7 +9,7 @@ export type Bau = { art: string; stufe: number; imBau: boolean; wachstum: number
 type Haus = { x: number; y: number; b: number; dach: number; wand: number; dachfarbe: string; wandfarbe: string; blech?: boolean };
 
 /** Haus schräg von oben: Dachfläche, Traufe, Vorderwand und Schatten nach rechts. y ist die Oberkante des Dachs. */
-function haus(c: Stift, h: Haus, schnee: number) {
+export function haus(c: Stift, h: Haus, schnee: number) {
   const { x, y, b, dach, wand, dachfarbe: d, wandfarbe: w } = h;
   const unten = y + dach + wand;
   for (let i = 0; i < 5; i++) r(c, 'rgba(0,0,0,.26)', x + b, y + dach + i, 5 - Math.floor(i / 2), wand - i + 1);
@@ -40,7 +40,7 @@ function haus(c: Stift, h: Haus, schnee: number) {
     if (streu(Math.floor(i / 2), dach, 64) < 0.8 * schnee) r(c, '#e3ecf1', x + i, y + dach - 1, 1, 1 + Math.round(streu(i, dach, 65)));
   }
 }
-function tuer(c: Stift, x: number, y: number, b: number, h: number, farbe = '#5a3a24') {
+export function tuer(c: Stift, x: number, y: number, b: number, h: number, farbe = '#5a3a24') {
   r(c, '#2a1f17', x - 1, y - 1, b + 2, h + 1); r(c, farbe, x, y, b, h); r(c, heller(farbe, 0.2), x, y, 1, h); r(c, dunkler(farbe, 0.3), x + Math.floor(b / 2), y, 1, h); r(c, '#dcbc4c', x + b - 2, y + Math.floor(h / 2)); r(c, '#a39a86', x - 1, y + h, b + 2, 1);
 }
 function kamin(c: Stift, x: number, y: number, h: number) {
@@ -48,10 +48,10 @@ function kamin(c: Stift, x: number, y: number, h: number) {
   for (let j = 2; j < h; j += 3) r(c, '#5a4033', x, y + j, 5, 1);
   r(c, '#a5866f', x - 1, y - 1, 7, 2); r(c, '#1f1a17', x + 1, y - 1, 3, 1);
 }
-function kiste(c: Stift, x: number, y: number, g = 5) {
+export function kiste(c: Stift, x: number, y: number, g = 5) {
   r(c, 'rgba(0,0,0,.3)', x + 1, y + 2, g + 1, g); r(c, '#5a3c22', x, y - 2, g, g + 2); r(c, '#c29560', x, y - 2, g, 2); r(c, '#946a3c', x + 1, y + 1, g - 2, g - 2); r(c, '#6d4a2a', x + 1, y + 1 + Math.floor((g - 2) / 2), g - 2, 1);
 }
-function fass(c: Stift, x: number, y: number, farbe = '#5b6f78') {
+export function fass(c: Stift, x: number, y: number, farbe = '#5b6f78') {
   r(c, 'rgba(0,0,0,.3)', x + 1, y + 4, 6, 3); r(c, dunkler(farbe, 0.45), x, y - 1, 5, 7); r(c, farbe, x + 1, y, 3, 6); r(c, heller(farbe, 0.3), x + 1, y, 1, 6); r(c, heller(farbe, 0.45), x + 1, y - 2, 3, 1); r(c, heller(farbe, 0.2), x, y - 1, 5, 1); r(c, dunkler(farbe, 0.4), x, y + 2, 5, 1);
 }
 /** Holzstapel mit sichtbaren Stirnseiten */
@@ -146,7 +146,7 @@ function feld(c: Stift, x: number, y: number, wachstum: number) {
   for (const [px, py] of [[0, 0], [43, 0], [0, 34], [43, 34], [21, 0], [0, 17], [43, 17]] as const) { r(c, '#8a6238', x + px, y + py, 1, 2); }
 }
 
-function baustelle(c: Stift, x: number, y: number, neu: boolean) {
+export function baustelle(c: Stift, x: number, y: number, neu: boolean) {
   if (neu) {
     r(c, '#5a4630', x + 3, y + 3, 38, 30); r(c, '#7d6242', x + 4, y + 4, 36, 28);
     for (let k = 0; k < 26; k++) r(c, k % 2 ? '#8f7350' : '#69502f', x + 4 + streu(k, x, 51) * 34, y + 4 + streu(k, y, 52) * 26, 2, 1);

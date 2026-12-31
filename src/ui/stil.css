@@ -461,3 +461,13 @@ dialog { border: 0; border-top: 4px solid var(--f, var(--akzent)); box-shadow: 0
 .schichtplatz { gap: 6px; padding: 4px 5px; }
 .schichtplatz .portraet { width: 34px; height: 34px; }
 .beschreibung { padding: 6px 10px; border-left: 3px solid #a08f5d; background: rgb(160 143 93 / .1); font-style: italic; font-size: .95rem; }
+.leerer-platz { gap: 2px; padding-bottom: 14px; justify-content: flex-end; }
+.leerer-platz > span { line-height: .8; }
+.bereich { padding: 1px 5px 2px; background: rgb(20 22 19 / .84); border-bottom: 2px solid var(--f, var(--akzent)); color: var(--text); font: 600 .85rem/1.1 var(--schrift); text-shadow: none; letter-spacing: 0; }
+.ziermarke { position: absolute; display: grid; place-items: center; width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; background: none; transform: translate(-50%, -50%); }
+.ziermarke, .ziermarke:active { box-shadow: none; }
+.ziermarke .pixel { width: 24px; height: 24px; padding: 3px; background: rgb(20 22 19 / .72); outline: 2px solid rgb(20 22 19 / .72); }
+.ziermarke .balken { position: absolute; bottom: 2px; width: 40px; height: 5px; background: #14120f; }
+.zierkacheln { margin-top: 10px; }
+.zierkacheln .bauwerk { flex: none; width: 48px; height: 50px; }
+.ertrag { grid-column: 1 / -1; }

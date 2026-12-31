@@ -5,9 +5,12 @@ export const BEDINGUNGEN = [
 ] as const;
 export type Bedingung = (typeof BEDINGUNGEN)[number];
 
+/** Bereiche der Basis. `frei` gibt es nur bei Bauplätzen, dort passt alles. */
+export const BEREICHE = ['wohnen', 'versorgung', 'handwerk', 'tor'] as const;
+
 /** Gründe, die die Spiellogik selbst meldet. Sie müssen in moralgruende.csv stehen. */
 export const MORALGRUENDE = [
   'warmes_essen', 'eigenes_bett', 'ohne_bett', 'hunger', 'nachtschicht', 'falsche_arbeit',
-  'ueberstunden', 'unfall', 'tod', 'wunsch', 'aufgabe', 'feier', 'aktion',
+  'ueberstunden', 'unfall', 'tod', 'wunsch', 'aufgabe', 'feier', 'aktion', 'schoene_basis',
 ] as const;
 export type Moralgrund = (typeof MORALGRUENDE)[number];

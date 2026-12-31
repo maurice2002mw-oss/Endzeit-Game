@@ -60,6 +60,7 @@
       { "ab": 4.5, "name": "Unvergesslich", "moral": 22, "belohnung": 2 }
     ]
   },
+  "verschoenerung": { "moralJePunkt": 0.25, "moralMax": 10, "festJePunkt": 0.0125, "festMax": 0.5 },
   "hoechsteFaehigkeit": 20,
   "lagerFreiBeimSammeln": 0.25,
   "warnungTage": { "nahrung": 2, "wasser": 1 },

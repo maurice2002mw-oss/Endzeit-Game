@@ -1,4 +1,4 @@
-import { BEDINGUNGEN, MORALGRUENDE } from './bausteine';
+import { BEDINGUNGEN, BEREICHE, MORALGRUENDE } from './bausteine';
 import type { Inhalte } from './schema';
 import type { Pruefbericht } from './laden';
 
@@ -8,7 +8,7 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
   const hinweise: string[] = [];
 
   // Doppelte Kennungen
-  for (const name of ['items', 'rezepte', 'anbau', 'taetigkeiten', 'startleute', 'schichten', 'pinnwand', 'infos', 'beschreibungen', 'dringlichkeit', 'moralgruende', 'anlaesse', 'aufwand', 'belohnungen', 'aktionen', 'gebaeude', 'forschung', 'gegner', 'orte', 'ereignisse', 'testereignisse'] as const) {
+  for (const name of ['items', 'rezepte', 'anbau', 'taetigkeiten', 'startleute', 'schichten', 'pinnwand', 'infos', 'beschreibungen', 'dringlichkeit', 'moralgruende', 'anlaesse', 'aufwand', 'belohnungen', 'aktionen', 'zier', 'zierstufen', 'gebaeude', 'forschung', 'gegner', 'orte', 'ereignisse', 'testereignisse'] as const) {
     const gesehen = new Set<string>();
     for (const { id, herkunft } of inhalte[name]) {
       if (gesehen.has(id)) fehler.push(`${herkunft}/${name}: Kennung „${id}“ ist doppelt`);
@@ -42,7 +42,8 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
   const verweis = (bestand: { has(id: string): boolean }, id: string | null, wo: string, art: string) => {
     if (id !== null && !bestand.has(id)) fehler.push(`${wo}: ${art} „${id}“ gibt es nicht`);
   };
-  for (const b of inhalte.beschreibungen) if (!items.has(b.id) && !inhalte.gebaeude.some((g) => g.id === b.id) && !inhalte.rezepte.some((r) => r.id === b.id)) fehler.push(`Beschreibung „${b.id}“: weder Ware noch Gebäude noch Rezept`);
+  const zierarten = new Set(inhalte.zier.map((x) => x.id));
+  for (const b of inhalte.beschreibungen) if (!items.has(b.id) && !inhalte.gebaeude.some((g) => g.id === b.id) && !inhalte.rezepte.some((r) => r.id === b.id) && !zierarten.has(b.id) && !inhalte.zierstufen.some((x) => x.id === b.id)) fehler.push(`Beschreibung „${b.id}“: Kennung gehört zu nichts`);
   for (const i of inhalte.items) {
     if (typeof i.werte.munition === 'string') verweis(items, i.werte.munition, `Item ${i.id}`, 'Munition');
   }
@@ -77,6 +78,37 @@ export function pruefeInhalte(inhalte: Inhalte): Pruefbericht {
   if (start.gebaeude.length > bau.stufen[0]!.bauplaetze) fehler.push('start.json: mehr Gebäude als Bauplätze');
   for (const p of inhalte.startleute) for (const f of Object.keys(p.faehigkeiten)) verweis(faehigkeiten, f, `Startleute ${p.id}`, 'Fähigkeit');
   if (inhalte.startleute.filter((p) => p.anfuehrer).length !== 1) fehler.push('startleute: Es braucht genau einen Anführer');
+  // Bereiche und Verschönern
+  const zierorte = new Set<string>();
+  for (const { ordner, gelaende: g } of inhalte.gebiete) {
+    if (!g) continue;
+    if (g.bereiche.length !== g.plaetze.length) fehler.push(`${ordner}: ${g.plaetze.length} Bauplätze, aber ${g.bereiche.length} Bereiche`);
+    for (const b of g.bereiche) if (b !== 'frei' && !(BEREICHE as readonly string[]).includes(b)) verweis(gebaeude, b, `${ordner}: Bereich`, 'Gebäude');
+    start.gebaeude.forEach((art, i) => {
+      const b = g.bereiche[i];
+      if (b !== 'frei' && b !== art && b !== inhalte.gebaeude.find((x) => x.id === art)?.bereich) fehler.push(`${ordner}: Startgebäude „${art}“ passt nicht auf Bauplatz ${i + 1}`);
+    });
+    for (const x of g.zier) {
+      verweis(zierarten, x.art, `${ordner}: ${x.id}`, 'Zier');
+      if (zierorte.has(x.id)) fehler.push(`${ordner}: Zier „${x.id}“ ist doppelt`);
+      zierorte.add(x.id);
+    }
+  }
+  for (const x of inhalte.zierstufen) {
+    verweis(zierarten, x.zier, `Zierstufe ${x.id}`, 'Zier');
+    for (const id of [...Object.keys(x.material), ...Object.keys(x.ertrag)]) verweis(items, id, `Zierstufe ${x.id}`, 'Item');
+    if (x.stunden <= 0) fehler.push(`Zierstufe ${x.id}: Stunden müssen größer als 0 sein`);
+  }
+  for (const art of zierarten) {
+    const stufen = inhalte.zierstufen.filter((x) => x.zier === art);
+    const hoechste = Math.max(0, ...stufen.map((x) => x.stufe));
+    if (hoechste === 0) fehler.push(`Zier ${art}: keine Stufen`);
+    for (let n = 1; n <= hoechste; n++) {
+      const anzahl = stufen.filter((x) => x.stufe === n).length;
+      if (anzahl === 0) fehler.push(`Zier ${art}: Stufe ${n} fehlt`);
+      if (anzahl > 1 && n < hoechste) fehler.push(`Zier ${art}: Auswahl nur auf der letzten Stufe`);
+    }
+  }
   for (const t of inhalte.taetigkeiten) {
     const wo = `Tätigkeit ${t.id}`;
     if (t.art === 'station' && t.gebaeude === null) fehler.push(`${wo}: Gebäude fehlt`);

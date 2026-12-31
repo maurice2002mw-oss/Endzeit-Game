@@ -2,7 +2,7 @@ import type { Eintrag, Inhalte } from '../content/schema';
 import { ernteMenge, siedlungsschritt, tagesabschluss } from './arbeit';
 import { bewegungen, buche, buchKopie, liesQuelle, quelle } from './buch';
 import { MINUTEN_PRO_STUNDE, MINUTEN_PRO_TAG } from './kalender';
-import { fuellwert, LEERER_TAG, type Buch, type Mengen, type Siedlung } from './siedlung';
+import { fuellwert, LEERER_TAG, type Bauort, type Buch, type Mengen, type Siedlung } from './siedlung';
 
 /** `plan`: was jede Person zu jeder vollen Stunde des Tages tut (Uhrzeit 0 bis 23). */
 export type Prognose = { buch: Buch; plan: Record<string, string[]> };
@@ -57,12 +57,12 @@ function rechne(start: Siedlung, inhalte: Inhalte, minute: number): Prognose {
 }
 
 const BAUVORSCHAU_TAGE = 10;
-const bauende = new WeakMap<Siedlung, Map<number, number | null>>();
-/** Wann die Baustelle auf diesem Platz fertig wird, wenn der Spieler nichts ändert. `null`: nicht in absehbarer Zeit. */
-export function fertigUm(start: Siedlung, inhalte: Inhalte, minute: number, platz: number): number | null {
+const bauende = new WeakMap<Siedlung, Map<Bauort, number | null>>();
+/** Wann die Baustelle an diesem Ort fertig wird, wenn der Spieler nichts ändert. `null`: nicht in absehbarer Zeit. */
+export function fertigUm(start: Siedlung, inhalte: Inhalte, minute: number, ort: Bauort): number | null {
   let merker = bauende.get(start);
   if (!merker) bauende.set(start, (merker = new Map()));
-  if (merker.has(platz)) return merker.get(platz)!;
+  if (merker.has(ort)) return merker.get(ort)!;
   const { schrittMinuten } = inhalte.regeln;
   let s: Siedlung = { ...start, heute: LEERER_TAG, berichte: [] };
   let ende: number | null = null;
@@ -70,9 +70,9 @@ export function fertigUm(start: Siedlung, inhalte: Inhalte, minute: number, plat
   for (let m = erster; m < erster + BAUVORSCHAU_TAGE * MINUTEN_PRO_TAG && ende === null; m += schrittMinuten) {
     if (m % MINUTEN_PRO_TAG === 0) s = tagesabschluss(s, inhalte, m);
     s = siedlungsschritt(s, inhalte, m, () => {});
-    if (!s.bauplaetze[platz]?.bau) ende = m;
+    if (!(typeof ort === 'number' ? s.bauplaetze[ort] : s.zier[ort])?.bau) ende = m;
   }
-  merker.set(platz, ende);
+  merker.set(ort, ende);
   return ende;
 }
 

@@ -14,18 +14,18 @@ type Lauf = { x: number; y: number; ort: number; weg: Punkt[]; pause: number; sc
 export class Spaziergang {
   private laeufe = new Map<string, Lauf>();
 
-  /** `orte`: Bauplatz, an dem jemand sichtbar im Freien arbeitet */
-  figuren(s: Siedlung, inhalte: Inhalte, g: Gelaende, netz: Wegenetz, orte: Map<string, number>, zeit: number, vergangen: number): Figur[] {
+  /** `orte`: Stelle, an der jemand sichtbar im Freien arbeitet */
+  figuren(s: Siedlung, inhalte: Inhalte, g: Gelaende, netz: Wegenetz, orte: Map<string, Punkt>, zeit: number, vergangen: number): Figur[] {
     const drinnen = new Set(['schlaf', 'bettlaegerig', 'ausgefallen']);
     const bild: Figur[] = [];
     s.personen.forEach((p, nr) => {
-      const platz = orte.get(p.id);
+      const stelle = orte.get(p.id);
       const sammelt = inhalte.taetigkeiten.some((t) => t.id === p.taetigkeit && t.art === 'sammeln');
       if (p.taetigkeit === 'frei') {
         const lauf = this.laufe(p, nr, netz, vergangen);
         bild.push({ ...aussehen(p, inhalte), x: lauf.x, y: lauf.y, schritt: lauf.pause > 0 ? 0 : lauf.schritt, arbeitet: false, weg: lauf.pause <= 0 && lauf.weg.length > 0 && lauf.weg[0]!.y < lauf.y - 0.5 });
-      } else if (platz !== undefined && !drinnen.has(p.taetigkeit)) {
-        const [x, y] = g.plaetze[platz]!;
+      } else if (stelle && !drinnen.has(p.taetigkeit)) {
+        const { x, y } = stelle;
         const hin = Math.sin(zeit * 0.25 + nr * 2);
         bild.push({ ...aussehen(p, inhalte), x: x + hin * 15, y: y - 10 + (nr % 5) * 5, schritt: 0, arbeitet: true, weg: false });
       } else if (sammelt) {

@@ -64,11 +64,18 @@ describe('Spielstand', () => {
     expect(neu.siedlung!.angenommen).toEqual([]);
     expect(neu.siedlung!.lager).toEqual(s.lager);
   });
+  it('lädt einen Stand aus Version 5, Gebäude bleiben auch im falschen Bereich stehen', () => {
+    const { zier: _, ...s } = zustand.siedlung;
+    const bauplaetze = s.bauplaetze.map((b, i) => (i === 3 ? { art: 'werkstatt', stufe: 1, bau: null, anbau: null, werk: null } : b));
+    const neu = gleicheAb(entpacke({ ...stand, version: 5, zustand: { ...zustand, siedlung: { ...s, bauplaetze } } }).zustand, inhalte);
+    expect(neu.siedlung.zier).toEqual({});
+    expect(neu.siedlung.bauplaetze).toEqual(bauplaetze);
+  });
   it('wandelt alte Versionen schrittweise um', () => {
     const { zustand: z, ...rest } = stand;
     const alt = { ...rest, version: 0, alterName: z };
     expect(() => entpacke(alt)).toThrow('zu alt');
-    const schritte = { 0: ({ alterName, ...r }: Record<string, unknown>) => ({ ...r, zustand: alterName }), 1: (r: Record<string, unknown>) => r, 2: (r: Record<string, unknown>) => r, 3: (r: Record<string, unknown>) => r, 4: (r: Record<string, unknown>) => r };
+    const schritte = { 0: ({ alterName, ...r }: Record<string, unknown>) => ({ ...r, zustand: alterName }), 1: (r: Record<string, unknown>) => r, 2: (r: Record<string, unknown>) => r, 3: (r: Record<string, unknown>) => r, 4: (r: Record<string, unknown>) => r, 5: (r: Record<string, unknown>) => r };
     expect(entpacke(alt, schritte)).toEqual(stand);
   });
 });

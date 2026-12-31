@@ -59,6 +59,7 @@ function gruppenbild(g: Gruppe): Bildname {
     case 'verdorben': return 'uhr';
     case 'weggeworfen': return 'kiste';
     case 'bau': case 'abriss': return 'bau';
+    case 'zier': return 'pinsel';
     case 'privat': return 'tresor';
     case 'feier': case 'belohnung': return 'feier';
   }
@@ -77,6 +78,7 @@ function gruppenname(g: Gruppe, inhalte: Steuerung['inhalte']): string {
     case 'weggeworfen': return 'Weggeworfen';
     case 'bau': return 'Bau und Ausbau';
     case 'abriss': return 'Abriss und Bauabbruch';
+    case 'zier': return 'Verschönern';
     case 'privat': return 'Privates Abteil';
     case 'feier': return 'Feste und Aktionen';
     case 'belohnung': return 'Festbelohnung';
@@ -111,6 +113,7 @@ function Zeile({ steuerung, zustand, t, einheit }: Props & { t: Bewegung; einhei
       case 'weggeworfen': return ['Aussortiert', null];
       case 'bau': return [`${haus}, ${ort}`, amPlatz(id)];
       case 'abriss': return [haus, null];
+      case 'zier': return [inhalte.zier.find((x) => x.id === id)?.name ?? 'Verschönerung', { art: 'text', id: 'verschoenern' }];
       case 'privat': return ['Umgelagert', { art: 'text', id: 'privat' }];
       case 'feier': return ['Material, Essen und Getränke', { art: 'text', id: 'feste' }];
       case 'belohnung': return ['Festbelohnung', { art: 'text', id: 'feste' }];

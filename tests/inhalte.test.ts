@@ -67,7 +67,9 @@ describe('Texte', () => {
     const { bau } = inhalte!.regeln;
     const rezepte = inhalte!.rezepte.filter((r) => !r.forschung && r.groesse <= bau.maxStufe && bau.verfuegbar.includes(r.station));
     const da = [bau.hauptgebaeude, ...bau.verfuegbar, 'schmutzwasser', ...Object.keys(inhalte!.start.vorrat), ...rezepte.flatMap((r) => [r.ergebnis, ...Object.keys(r.zutaten)])];
-    expect(da.filter((id) => !texte.has(id))).toEqual([]);
+    const zier = inhalte!.zier.map((x) => x.id);
+    const ergebnisse = inhalte!.zierstufen.filter((x) => x.stufe === Math.max(...inhalte!.zierstufen.filter((y) => y.zier === x.zier).map((y) => y.stufe)) && /ruine|flaeche/.test(x.zier)).map((x) => x.id);
+    expect([...da, ...zier, ...ergebnisse].filter((id) => !texte.has(id))).toEqual([]);
   });
   it('sachliche Texte sprechen niemanden an und stellen keine Fragen', () => {
     const sachlich = [...inhalte!.infos, ...inhalte!.dringlichkeit, ...inhalte!.belohnungen, ...inhalte!.aktionen, ...inhalte!.pinnwand].map((x) => x.text);

@@ -1,5 +1,13 @@
 # Stand
 
+## Bereiche und Verschönern – umgesetzt, Rückmeldung offen
+- Jeder Bauplatz gehört zu einem Bereich, Hauptgebäude und erster Brunnen haben einen festen Platz. Gebäude in alten Ständen bleiben stehen.
+- Neun Orte zum Verschönern: Ruine, verschütteter Keller, Straße, Wege, Feuerstelle, Zaun, drei Grünflächen. Antippen auf dem Gelände oder „Arbeit, Baustellen“.
+- Spielstand-Version 6 (`zier`), ältere Stände werden umgewandelt.
+- Selbst entschieden: Schönheit mit Obergrenze für Moral (10) und Feste (0,5 Punkte), Ertrag beim Aufräumen, Umgestalten ersetzt die letzte Auswahl, abgebrochene Arbeiten geben nur unberührtes Material zurück. Die zwei Zierruinen unter der Straße sind entfallen, sie waren auf Handys kaum zu sehen.
+- Vorgriff auf „Ruinen mit Bestimmung“: der Gewölbekeller. Stationen aus Ruinen folgen mit den eingenommenen Basen.
+- Als Nächstes: Plan für Etappe 3 (Karte) zur Freigabe zeigen.
+
 ## Schreibstil – umgesetzt, Ton der Beschreibungen bestätigt: leicht humorvoll
 - Alle Infotexte, Namen und Meldungen sachlich im Telegrammstil, keine Fragen als Überschrift, Regel in `docs/12`, 12.6
 - Neue Liste `beschreibungen.csv`: erzählende Texte für alle derzeit verfügbaren Gebäude, Items und Gerichte, nur im Fenster des Objekts. Ein Test meldet fehlende.
@@ -59,7 +67,6 @@
 - Selbst entschieden: vier Schichten zu je 8 Stunden, nachts im Freien 70 % Tempo, Rationen 100/75/50 %. Zettel der Pinnwand entstehen aus der Lage und werden nicht gespeichert.
 - Kassenbuch (`engine/buch.ts`): Jede Zu- und Abnahme im Lager trägt ihre Herkunft. Sichtbar je Ware nach Station, Rezept, Bauplatz und Person, für 24 Stunden, gestern oder im Schnitt von 7 Tagen. Ältere Spielstände schreiben ab dem Laden mit.
 - Alle Fenster (Ware, Rezept, Person, Aufgabe, Gebäude, Tempo) sind miteinander verbunden, siehe `ui/Fenster.tsx`
-- Als Nächstes: Bereiche und Verschönern, danach Etappe 3
 
 **Offen**
 - Fehlende Vorprodukte automatisch mitbestellen: Etappe 8
@@ -73,7 +80,7 @@
 - Neue Abhängigkeit `@fontsource/jersey-10`: freie Pixelschrift für Überschriften, Knöpfe und große Zahlen, offline dabei. Kleine Texte bleiben zur Lesbarkeit in normaler Schrift.
 - Neue Abhängigkeit `@fontsource/vt323` (freie Lizenz): nur für die Ziffern, weil 2 und 5 in Jersey 10 kaum zu unterscheiden sind.
 - Bewegungen sind reine Zierde und stehen mit der Uhr. Gezeichnet wird etwa 12-mal je Sekunde, das spart Akku.
-- Offen: Bereiche und Verschönern (nach Paket B, bestätigt, `docs/03` 3.1), eigene Bilder für spätere Gebäude (bis dahin allgemeines Haus)
+- Offen: eigene Bilder für spätere Gebäude (bis dahin allgemeines Haus)
 
 ## Überarbeitung der Menüs (nach Paket A) – fertig und online
 - Fensterkopf mit Pfeil (zurück) und X (alles schließen)

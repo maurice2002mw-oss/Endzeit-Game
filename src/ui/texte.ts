@@ -37,6 +37,7 @@ export function meldungText(m: Meldung, inhalte: Inhalte): string {
       const titel = inhalte.pinnwand.find((x) => x.id === m.id)?.titel ?? 'Zettel';
       return m.werte.name ? `Wunsch erfüllt, ${m.werte.name}: ${titel}` : `Aufgabe erledigt: ${titel}`;
     }
+    case 'zier_fertig': return `Fertig: ${inhalte.zierstufen.find((x) => x.id === m.id)?.name ?? 'Verschönerung'} (${zierName(String(m.werte.ort), inhalte)}).`;
     case 'unfall': return `Unfall bei Überstunden: ${m.werte.name}, Gesundheit −${m.werte.schaden}.`;
     case 'fest': return `${inhalte.anlaesse.find((a) => a.id === m.id)?.name ?? 'Fest'}: Ergebnis ${m.werte.note}.${Number(m.werte.belohnung) > 0 ? ' Belohnung wählbar unter „Einwohner, Ereignisse“.' : ''}`;
     case 'wochenbericht': return `Wochenbericht: Moral im Schnitt ${m.werte.schnitt}.`;
@@ -81,6 +82,12 @@ export function rezeptName(id: string, inhalte: Inhalte): string {
   return r ? r.name ?? item(inhalte, r.ergebnis).name : 'Ware';
 }
 export const faehigkeitName = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
+
+/** Name eines Orts zum Verschönern, nach seiner Kennung im Lageplan */
+export function zierName(id: string, inhalte: Inhalte): string {
+  const o = inhalte.gebiete.flatMap((g) => g.gelaende?.zier ?? []).find((x) => x.id === id);
+  return o?.name ?? inhalte.zier.find((x) => x.id === o?.art)?.name ?? 'Verschönerung';
+}
 
 export function taetigkeitName(id: string, inhalte: Inhalte): string {
   switch (id) {

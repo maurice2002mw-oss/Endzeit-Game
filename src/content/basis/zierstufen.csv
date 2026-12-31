@@ -1,0 +1,24 @@
+id;zier;stufe;name;material;ertrag;stunden;schoenheit;werte
+strasse_frei;strasse;1;Wrack wegräumen;;eisen=6|schrauben=40;14;2;
+strasse_geflickt;strasse;2;Risse flicken;stein=20;;18;2;
+strasse_pflaster;strasse;3;Pflastern;stein=60;;45;4;
+strasse_laternen;strasse;4;Laternen aufstellen;eisen=8|bretter=10;;20;3;
+wege_kies;wege;1;Kieswege;stein=30;;20;3;
+wege_pflaster;wege;2;Gepflasterte Wege;stein=80;;50;4;
+feuer_baenke;feuerstelle;1;Sitzbänke;bretter=12;;10;2;
+feuer_dach;feuerstelle;2;Überdachung;holz=20|bretter=20;;28;3;
+feuer_lichter;feuerstelle;3;Lichterkette;stoff=2|schrauben=20;;8;2;
+zaun_fest;zaun;1;Ausbessern;holz=15;;12;1;
+zaun_weiss;zaun;2;Kalkanstrich;stein=10;;14;2;
+zaun_blumen;zaun;3;Blumenkästen;bretter=12;;10;2;
+ruine_frei;zierruine;1;Aufräumen;;stein=20|holz=10;18;2;
+ruine_fest;zierruine;2;Sichern;holz=20|stein=10;;26;2;
+kapelle;zierruine;3;Kapelle;stein=50|bretter=30;;65;6;
+museum;zierruine;3;Museum;stein=30|bretter=45;;65;6;
+blumenhaus;zierruine;3;Blumenhaus;holz=35|bretter=35;;65;6;
+keller_frei;kellerruine;1;Aufräumen;;stein=25;22;1;
+keller_fest;kellerruine;2;Gewölbe sichern;holz=25|stein=15;;30;1;
+gewoelbekeller;kellerruine;3;Gewölbekeller;stein=40|bretter=30;;60;3;lager_kg=500
+blumenbeet;gruenflaeche;1;Blumenbeet;holz=6;;8;2;
+obstbaum;gruenflaeche;1;Obstbaum;holz=4;;8;2;
+statue;gruenflaeche;1;Statue;stein=35;;30;3;

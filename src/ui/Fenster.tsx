@@ -4,6 +4,8 @@ import { item, rezept } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { BauwerkDialog } from './Basis';
 import { Dialog, type Rahmen } from './Dialog';
+import { gelaende } from '../engine/zier';
+import { ZierDialog } from './Zier';
 import { InfoKontext, ItemInfo, RezeptInfo, type Thema } from './Infos';
 import { TaetigkeitDialog } from './Arbeit';
 import { MoralDialog } from './Moral';
@@ -36,6 +38,7 @@ function gibtEs(t: Thema, { inhalte }: Steuerung, z: Zustand): boolean {
   switch (t.art) {
     case 'person': case 'moral': case 'tempo': return z.siedlung.personen.some((p) => p.id === t.id);
     case 'platz': return z.siedlung.bauplaetze[t.platz] != null;
+    case 'zier': return gelaende(inhalte, z.gebiet).zier.some((o) => o.id === t.id);
     case 'item': return inhalte.items.some((i) => i.id === t.id);
     case 'rezept': return inhalte.rezepte.some((r) => r.id === t.id);
     case 'taetigkeit': return inhalte.taetigkeiten.some((x) => x.id === t.id);
@@ -54,6 +57,7 @@ function Inhalt({ steuerung, zustand, thema, schliessen }: Props & { thema: Them
     case 'moral': return <MoralDialog {...welt} p={s.personen.find((p) => p.id === thema.id)!} rahmen={rahmen} />;
     case 'taetigkeit': return <TaetigkeitDialog {...welt} t={inhalte.taetigkeiten.find((t) => t.id === thema.id)!} rahmen={rahmen} />;
     case 'platz': return <BauwerkDialog {...welt} platz={thema.platz} b={s.bauplaetze[thema.platz]!} rahmen={rahmen} />;
+    case 'zier': return <ZierDialog {...welt} id={thema.id} rahmen={rahmen} />;
     case 'rezept': return <Dialog titel={rezeptName(thema.id, inhalte)} bild={<Pixel bild={warenbild(item(inhalte, rezept(inhalte, thema.id).ergebnis))} />} farbe="orange" {...rahmen}><RezeptInfo {...welt} id={thema.id} ausfuehrlich /></Dialog>;
     case 'tempo': return <TempoInfo {...welt} person={thema.id} taetigkeit={thema.taetigkeit} rahmen={rahmen} />;
     case 'text': {
@@ -71,7 +75,7 @@ function Inhalt({ steuerung, zustand, thema, schliessen }: Props & { thema: Them
 
 const INFOBILDER: Record<string, Bildname> = {
   nahrung_wert: 'nahrung', wasser_wert: 'wasser', prioritaet: 'regler', hoechstens: 'person', schicht: 'uhr', feste_aufgabe: 'person', essensregeln: 'gericht',
-  pinnwand: 'zettel', lager: 'kiste', laschen: 'lasche', bauen: 'bau', verderb: 'uhr',
+  pinnwand: 'zettel', lager: 'kiste', laschen: 'lasche', bauen: 'bau', bereiche: 'haus', verschoenern: 'pinsel', verderb: 'uhr',
   moral: 'moral', dringlichkeit: 'uhr', privat: 'tresor', anfuehrerplatz: 'stern', feste: 'feier',
 };
 const infobild = (id: string) => INFOBILDER[id] ?? faehigkeitsbild(id);

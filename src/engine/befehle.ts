@@ -1,9 +1,11 @@
 import type { Inhalte } from '../content/schema';
+import { baustellen } from './arbeit';
 import { buche, buchKopie, quelle } from './buch';
 import { pinnwand } from './pinnwand';
 import type { Zustand } from './spiel';
+import { gelaende } from './zier';
 import {
-  gebaeude, hatAnfuehrerplatz, hauptstufe, item, menge, neuesBauwerk, platzFrei, rezept, sorte, type Ablage, type Auftrag, type Bauwerk, type Essensregel, type Mengen, type Person, type Siedlung,
+  gebaeude, hatAnfuehrerplatz, hauptstufe, item, menge, neuesBauwerk, platzFrei, rezept, sorte, type Ablage, type Auftrag, type Bauort, type Bauwerk, type Essensregel, type Mengen, type Person, type Siedlung,
 } from './siedlung';
 
 // Alles, was der Spieler anordnen kann. Jeder Befehl liefert einen neuen Zustand oder wirft einen Fehler.
@@ -36,6 +38,9 @@ export function bauhindernis(s: Siedlung, inhalte: Inhalte, art: string, b: Bauw
   return Object.keys(fehlt).length > 0 ? { art: 'material', fehlt } : null;
 }
 
+/** Passt ein Gebäude auf einen Bauplatz? `bereich` ist ein Bereich, `frei` oder ein bestimmtes Gebäude. */
+export const passtIn = (inhalte: Inhalte, bereich: string, art: string) => bereich === 'frei' || bereich === art || bereich === gebaeude(inhalte, art).bereich;
+
 const ersetze = (s: Siedlung, platz: number, b: Bauwerk | null) => s.bauplaetze.map((alt, i) => (i === platz ? b : alt));
 /** Ändert das Lager und schreibt die Änderung mit Herkunft in das Buch des Tages. */
 export function verbuche(s: Siedlung, aenderung: Mengen, woher: string): Pick<Siedlung, 'lager' | 'heute'> {
@@ -64,6 +69,7 @@ export function baue(z: Zustand, inhalte: Inhalte, platz: number, art: string): 
   const s = z.siedlung;
   if (s.bauplaetze[platz] !== null) throw new Error('Bauplatz belegt.');
   if (!inhalte.regeln.bau.verfuegbar.includes(art)) throw new Error('Gebäude noch nicht verfügbar.');
+  if (!passtIn(inhalte, gelaende(inhalte, z.gebiet).bereiche[platz]!, art)) throw new Error('Gebäude passt nicht in diesen Bereich.');
   if (bauhindernis(s, inhalte, art)) throw new Error('Bau derzeit nicht möglich.');
   return beginne(z, inhalte, platz, neuesBauwerk(inhalte, art, 0));
 }
@@ -93,7 +99,7 @@ export function abrissErtrag(s: Siedlung, inhalte: Inhalte, b: Bauwerk): Mengen 
   return Object.fromEntries(Object.entries(summe).map(([id, n]) => [id, Math.floor(n)]).filter(([, n]) => (n as number) > 0));
 }
 
-function gibZurueck(s: Siedlung, inhalte: Inhalte, m: Mengen, art: string): Pick<Siedlung, 'lager' | 'heute'> {
+export function gibZurueck(s: Siedlung, inhalte: Inhalte, m: Mengen, woher: string): Pick<Siedlung, 'lager' | 'heute'> {
   const zurueck: Mengen = {};
   let platz = Math.max(0, platzFrei(s, inhalte));
   for (const [id, n] of Object.entries(m)) {
@@ -102,7 +108,7 @@ function gibZurueck(s: Siedlung, inhalte: Inhalte, m: Mengen, art: string): Pick
     if (passt > 0) zurueck[id] = passt;
     platz -= passt * kg;
   }
-  return verbuche(s, zurueck, quelle('abriss', art));
+  return verbuche(s, zurueck, woher);
 }
 
 export function reisseAb(z: Zustand, inhalte: Inhalte, platz: number): Zustand {
@@ -111,7 +117,7 @@ export function reisseAb(z: Zustand, inhalte: Inhalte, platz: number): Zustand {
   if (b.art === inhalte.regeln.bau.hauptgebaeude) throw new Error('Das Hauptgebäude lässt sich nicht abreißen.');
   const danach = { ...s, bauplaetze: ersetze(s, platz, null) };
   if (s.eigenarbeit?.platz === platz) return reisseAb(beendeEigenarbeit(z, inhalte), inhalte, platz);
-  return mit(z, { bauplaetze: danach.bauplaetze, ...gibZurueck(danach, inhalte, abrissErtrag(s, inhalte, b), b.art) });
+  return mit(z, { bauplaetze: danach.bauplaetze, ...gibZurueck(danach, inhalte, abrissErtrag(s, inhalte, b), quelle('abriss', b.art)) });
 }
 
 /** Bricht einen Ausbau ab. Bei einem Neubau verschwindet die Baustelle. */
@@ -121,7 +127,7 @@ export function brichBauAb(z: Zustand, inhalte: Inhalte, platz: number): Zustand
   if (b.stufe === 0) return reisseAb(z, inhalte, platz);
   const s = z.siedlung;
   return mit(z, {
-    ...gibZurueck(s, inhalte, abrissErtrag(s, inhalte, { ...b, stufe: 0 }), b.art),
+    ...gibZurueck(s, inhalte, abrissErtrag(s, inhalte, { ...b, stufe: 0 }), quelle('abriss', b.art)),
     bauplaetze: ersetze(s, platz, { ...b, bau: null }),
   });
 }
@@ -225,16 +231,17 @@ export const legeAb = (z: Zustand, zettel: string, wer: string | null): Zustand 
   mit(z, { angenommen: z.siedlung.angenommen.filter((a) => a.zettel !== zettel || a.person !== wer) });
 
 /** Diese Baustelle kommt als nächste dran. */
-export function baueZuerst(z: Zustand, platz: number): Zustand {
-  const b = bauwerk(z, platz);
-  if (!b.bau) throw new Error('Keine Baustelle.');
-  const erste = Math.min(...z.siedlung.bauplaetze.map((x) => x?.bau?.nr ?? Infinity));
-  if (b.bau.nr === erste) return z;
+export function baueZuerst(z: Zustand, ort: Bauort): Zustand {
+  const s = z.siedlung;
+  const reihe = baustellen(s);
+  if (!reihe.some((x) => x.ort === ort)) throw new Error('Keine Baustelle.');
   // Alle anderen rücken eine Stelle nach hinten.
-  const reihe = z.siedlung.bauplaetze.flatMap((x, i) => (x?.bau && i !== platz ? [{ i, nr: x.bau.nr }] : [])).sort((x, y) => x.nr - y.nr);
-  const nummern = [b.bau.nr, ...reihe.map((r) => r.nr)].sort((x, y) => x - y);
-  const neu = new Map([platz, ...reihe.map((r) => r.i)].map((i, n) => [i, nummern[n]!]));
-  return mit(z, { bauplaetze: z.siedlung.bauplaetze.map((x, i) => (x?.bau && neu.has(i) ? { ...x, bau: { ...x.bau, nr: neu.get(i)! } } : x)) });
+  const neu = new Map([ort, ...reihe.map((x) => x.ort).filter((x) => x !== ort)].map((x, n) => [x, reihe[n]!.nr]));
+  const mitNr = <T extends { nr: number }>(x: Bauort, bau: T | null) => bau && { ...bau, nr: neu.get(x)! };
+  return mit(z, {
+    bauplaetze: s.bauplaetze.map((b, i) => b && { ...b, bau: mitNr(i, b.bau) }),
+    zier: Object.fromEntries(Object.entries(s.zier).map(([id, x]) => [id, { ...x, bau: mitNr(id, x.bau) }])),
+  });
 }
 
 export function setzeTrinkwasserZiel(z: Zustand, liter: number): Zustand {

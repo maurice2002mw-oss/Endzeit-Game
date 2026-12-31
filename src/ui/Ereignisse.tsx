@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Eintrag, Inhalte } from '../content/schema';
 import { feierstunden } from '../engine/arbeit';
 import * as feste from '../engine/feste';
-import type { Feier } from '../engine/siedlung';
+import { schoenheitsbonus, type Feier } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { Abschnitt, Balken, Wahl } from './Bausteine';
 import { Dialog } from './Dialog';
@@ -71,9 +71,10 @@ function Geplant({ steuerung, zustand, f }: Props & { f: Feier }) {
   const s = zustand.siedlung;
   const stunden = feierstunden(f, inhalte);
   const speisen = feste.festessen(s, inhalte, f);
+  const schoen = schoenheitsbonus(s, inhalte).fest;
   const arbeit = Math.min(1, f.erledigt / stunden);
-  const jetzt = feste.festnote(inhalte, f, arbeit, feste.gedeckt(s, speisen));
-  const best = feste.festnote(inhalte, f);
+  const jetzt = feste.festnote(inhalte, f, schoen, arbeit, feste.gedeckt(s, speisen));
+  const best = feste.festnote(inhalte, f, schoen);
   const vorbereitung = inhalte.taetigkeiten.find((t) => t.art === 'feier');
   return (
     <>
@@ -105,7 +106,7 @@ function Planung({ steuerung, zustand, zu }: Props & { zu: () => void }) {
   const anlass = inhalte.anlaesse.find((a) => a.id === plan.anlass)!;
   const aufwand = inhalte.aufwand.find((a) => a.id === plan.aufwand)!;
   const h = feste.festhindernis(zustand, inhalte, plan);
-  const { note, moral } = feste.festnote(inhalte, plan);
+  const { note, moral } = feste.festnote(inhalte, plan, schoenheitsbonus(zustand.siedlung, inhalte).fest);
   const s = zustand.siedlung;
   return (
     <Dialog titel="Fest planen" bild={<Pixel bild="feier" />} farbe="orange" schliessen={zu}>

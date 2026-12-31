@@ -11,9 +11,9 @@ import { ganzzahl, naechsterZufall } from './zufall';
 export const MELDUNGSARTEN = [
   'spielstart', 'tageswechsel', 'testereignis', 'entscheidung',
   'bau_fertig', 'ernte', 'auftrag_fertig', 'mangel', 'gestorben', 'ausfall', 'rueckkehr', 'verloren', 'zettel_erledigt',
-  'unfall', 'fest', 'wochenbericht', 'verlaesst',
+  'unfall', 'fest', 'wochenbericht', 'verlaesst', 'zier_fertig',
 ] as const;
-const AUFGABE_FERTIG = new Set<string>(['bau_fertig', 'ernte', 'auftrag_fertig', 'zettel_erledigt', 'fest']);
+const AUFGABE_FERTIG = new Set<string>(['bau_fertig', 'ernte', 'auftrag_fertig', 'zettel_erledigt', 'fest', 'zier_fertig']);
 /** Hält die Zeit an, sobald jemand zusieht oder vorspult. */
 const WARNUNG = new Set<string>(['mangel', 'gestorben', 'ausfall', 'unfall', 'verlaesst']);
 
@@ -131,6 +131,13 @@ function gleicheSiedlungAb(s: Siedlung, inhalte: Inhalte): Siedlung {
           anbau: b.anbau && !kennt(inhalte.anbau, b.anbau.sorte) ? { sorte: inhalte.anbau[0]!.id, fortschritt: 0 } : b.anbau,
         }
       : null)),
+    zier: Object.fromEntries(Object.entries(s.zier).filter(([, x]) => kennt(inhalte.zier, x.art)).map(([id, x]) => {
+      const passt = (e: string, stufe: number) => inhalte.zierstufen.some((y) => y.id === e && y.zier === x.art && y.stufe === stufe);
+      const bis = x.fertig.findIndex((e, i) => !passt(e, i + 1));
+      const fertig = bis < 0 ? x.fertig : x.fertig.slice(0, bis);
+      const { bau } = x;
+      return [id, { ...x, fertig, bau: bau && (passt(bau.ziel, fertig.length + 1) || passt(bau.ziel, fertig.length)) ? bau : null }];
+    })),
     prioritaeten: Object.fromEntries(taetigkeiten.map((t) => [t.id, s.prioritaeten[t.id] ?? t.prioritaet])),
     privat: Object.fromEntries(Object.entries(s.privat).filter(([id]) => kennt(inhalte.items, id))),
     eigenarbeit: s.eigenarbeit && kennt(rezepte, s.eigenarbeit.rezept) ? s.eigenarbeit : null,

@@ -63,6 +63,12 @@ export type Bauwerk = {
   werk: { rezept: string; auftrag: number; rest: number } | null;
 };
 
+/** Etwas zum Verschönern. `fertig` nennt je erreichter Stufe die Kennung aus zierstufen.csv. */
+export type Zier = { art: string; fertig: string[]; bau: { nr: number; erledigt: number; material: Mengen; ziel: string } | null };
+export const neueZier = (art: string): Zier => ({ art, fertig: [], bau: null });
+/** Baustelle: Nummer des Bauplatzes oder Kennung im Lageplan */
+export type Bauort = number | string;
+
 export type Auftrag = {
   nr: number;
   rezept: string;
@@ -109,6 +115,8 @@ export type Siedlung = {
   laschen: number;
   personen: Person[];
   bauplaetze: (Bauwerk | null)[];
+  /** Kennung im Lageplan → Zustand. Unberührtes fehlt. */
+  zier: Record<string, Zier>;
   /** 0 = aus, 3 = hoch */
   prioritaeten: Mengen;
   auftraege: Auftrag[];
@@ -143,6 +151,7 @@ export function neueSiedlung(inhalte: Inhalte): Siedlung {
       moral: regeln.moral.start, woche: {}, tief: 0, schwung: 0, ueberstunden: null,
     })),
     bauplaetze,
+    zier: {},
     prioritaeten: Object.fromEntries(inhalte.taetigkeiten.map((t) => [t.id, t.prioritaet])),
     auftraege: [],
     angenommen: [],
@@ -175,6 +184,8 @@ export const rezept = (i: Inhalte, id: string): Eintrag<'rezepte'> => finde(i.re
 export const item = (i: Inhalte, id: string): Eintrag<'items'> => finde(i.items, (e) => e.id === id, `Item „${id}“`);
 export const sorte = (i: Inhalte, id: string): Eintrag<'anbau'> => finde(i.anbau, (e) => e.id === id, `Sorte „${id}“`);
 
+export const zierstufe = (i: Inhalte, id: string): Eintrag<'zierstufen'> => finde(i.zierstufen, (e) => e.id === id, `Zierstufe „${id}“`);
+
 const zahl = (w: number | string | undefined) => (typeof w === 'number' ? w : 0);
 
 /** Wert eines Gebäudes auf einer Stufe. Listen wie `6/9/12` nennen jede Stufe, Zahlen wachsen mit der Leistung. */
@@ -186,7 +197,17 @@ export function gebaeudewert(inhalte: Inhalte, art: string, stufe: number, name:
 }
 
 const summeWert = (s: Siedlung, inhalte: Inhalte, name: string) =>
-  s.bauplaetze.reduce((n, b) => n + (b ? gebaeudewert(inhalte, b.art, b.stufe, name) : 0), 0);
+  s.bauplaetze.reduce((n, b) => n + (b ? gebaeudewert(inhalte, b.art, b.stufe, name) : 0), 0)
+  + zierstufen(s, inhalte).reduce((n, e) => n + zahl(e.werte[name]), 0);
+/** Alle fertigen Stufen auf dem ganzen Gelände */
+const zierstufen = (s: Siedlung, inhalte: Inhalte) => Object.values(s.zier).flatMap((x) => x.fertig.map((id) => zierstufe(inhalte, id)));
+export const schoenheit = (s: Siedlung, inhalte: Inhalte) => zierstufen(s, inhalte).reduce((n, e) => n + e.schoenheit, 0);
+/** Was die Schönheit bringt: Punkte auf den Zielwert der Moral und auf jedes Fest */
+export function schoenheitsbonus(s: Siedlung, inhalte: Inhalte): { moral: number; fest: number } {
+  const { moralJePunkt, moralMax, festJePunkt, festMax } = inhalte.regeln.verschoenerung;
+  const n = schoenheit(s, inhalte);
+  return { moral: Math.min(moralMax, n * moralJePunkt), fest: Math.min(festMax, n * festJePunkt) };
+}
 
 export const betten = (s: Siedlung, inhalte: Inhalte) => summeWert(s, inhalte, 'betten');
 export const kapazitaet = (s: Siedlung, inhalte: Inhalte) => summeWert(s, inhalte, 'lager_kg');

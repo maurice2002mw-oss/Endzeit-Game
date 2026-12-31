@@ -161,9 +161,9 @@ describe('Feste und Aktionen', () => {
     expect(feste.festhindernis(klug, inhalte, { ...plan, vorbereitung: 3 })).toMatchObject({ art: 'abstand' });
   });
   it('ohne Essen und Arbeit wird es ein bescheidenes Fest', () => {
-    expect(feste.festnote(inhalte, plan, 1, 1).note.name).toBe('Gut');
-    expect(feste.festnote(inhalte, plan, 1, 0).note.name).toBe('Bescheiden');
-    expect(feste.festnote(inhalte, plan, 0, 1).note.name).toBe('Bescheiden');
+    expect(feste.festnote(inhalte, plan, 0, 1, 1).note.name).toBe('Gut');
+    expect(feste.festnote(inhalte, plan, 0, 1, 0).note.name).toBe('Bescheiden');
+    expect(feste.festnote(inhalte, plan, 0, 0, 1).note.name).toBe('Bescheiden');
   });
   it('große Feste brauchen ein Gemeinschaftshaus, Jahresfeste ihre Jahreszeit', () => {
     expect(feste.festhindernis(reich(), inhalte, { ...plan, aufwand: 'gross' })).toMatchObject({ art: 'gebaeude' });

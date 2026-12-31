@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BEREICHE } from './bausteine';
 
 // Bausteine für Zellen
 const text = z.string().min(1);
@@ -70,7 +71,7 @@ export const tabellen = {
     id: text, name: optional,
   }),
   gebaeude: z.strictObject({
-    id: text, name: text, gruppe: text, kosten_stufe1: mengen, kw: nichtNegativ, arbeitsplaetze: ganz,
+    id: text, name: text, gruppe: text, bereich: z.enum(BEREICHE), kosten_stufe1: mengen, kw: nichtNegativ, arbeitsplaetze: ganz,
     haupt: optional, neben: liste, funktion: text, forschung: optional,
     /** Ausgewertete Leistung: `name=100` gilt je Stufe mal Leistung, `name=6/9/12/16/20` nennt jede Stufe einzeln. */
     werte,
@@ -114,6 +115,15 @@ export const tabellen = {
     verbrauch: nichtNegativ, faehigkeiten: mengen,
     /** Steckbrief, `aussehen` siehe ui/Pixel.tsx */
     frueher: text, geschichte: text, aussehen: mengen,
+  }),
+  /** Was sich verschönern lässt. Wo es liegt, steht im Lageplan des Gebiets. */
+  zier: z.strictObject({ id: text, name: text, text }),
+  /**
+   * Ausbaustufen dazu. Mehrere Zeilen mit derselben Stufe sind eine Auswahl, erlaubt nur ganz am Ende.
+   * `ertrag` fällt beim Aufräumen an. `werte` wirken wie bei Gebäuden, z. B. `lager_kg` oder `betten`.
+   */
+  zierstufen: z.strictObject({
+    id: text, zier: text, stufe: ganz, name: text, material: mengen, ertrag: mengen, stunden: nichtNegativ, schoenheit: nichtNegativ, werte,
   }),
   forschung: z.strictObject({
     id: text, name: text, zweig: text, gebiet: ganz, punkte: ganz, voraussetzungen: liste, wirkung: text,
@@ -216,6 +226,8 @@ export const regelnSchema = z.strictObject({
     /** Aufsteigend nach `ab`. `belohnung` 0 = keine, sonst Faktor auf den Wert der Belohnung. */
     noten: z.array(z.strictObject({ ab: z.number().min(0), name: z.string(), moral: z.number(), belohnung: z.number().min(0) })).min(1),
   }),
+  /** Schönheit hebt Moral und Festpunkte, jeweils bis zur Obergrenze. */
+  verschoenerung: z.strictObject({ moralJePunkt: positiv, moralMax: positiv, festJePunkt: positiv, festMax: positiv }),
   hoechsteFaehigkeit: positiv.int(),
   lagerFreiBeimSammeln: anteil,
   warnungTage: jeVorrat,
@@ -230,8 +242,18 @@ export type Startzustand = z.output<typeof startSchema>;
 
 const mass = z.number().int().nonnegative();
 const punkt = z.tuple([mass, mass]);
-/** Lageplan der Basis in Bildpunkten, 160 breit. `plaetze` sind die Mitten der Bauplätze, `hauptwege` senkrechte Wege. */
-export const gelaendeSchema = z.strictObject({ hauptwege: z.array(mass).min(1), feuerstelle: punkt, plaetze: z.array(punkt).min(1) });
+/** `lage`: oben = Streifen nördlich des Zauns, hof = im Zaun, unten = ab dem unteren Zaun. `ort`: links, oben, Breite, Höhe. */
+const zierort = z.strictObject({
+  id: text, art: text, name: text.optional(), lage: z.enum(['oben', 'hof', 'unten']), ort: z.tuple([z.number().int(), z.number().int(), mass, mass]),
+});
+export type Zierort = z.output<typeof zierort>;
+/**
+ * Lageplan der Basis in Bildpunkten, 160 breit. `plaetze` sind die Mitten der Bauplätze, `hauptwege` senkrechte Wege.
+ * `bereiche` nennt je Bauplatz einen Bereich, `frei` oder ein bestimmtes Gebäude.
+ */
+export const gelaendeSchema = z.strictObject({
+  hauptwege: z.array(mass).min(1), feuerstelle: punkt, plaetze: z.array(punkt).min(1), bereiche: z.array(text), zier: z.array(zierort),
+});
 export type Gelaende = z.output<typeof gelaendeSchema>;
 /** Ohne eigenes `gelaende` gilt der Lageplan des ersten Gebiets. */
 export const gebietSchema = z.strictObject({ nr: z.number().int().positive(), name: z.string().min(1), gelaende: gelaendeSchema.optional() });

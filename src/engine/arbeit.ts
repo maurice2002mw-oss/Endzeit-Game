@@ -4,7 +4,7 @@ import { datum, MINUTEN_PRO_STUNDE, MINUTEN_PRO_TAG } from './kalender';
 import type { Meldung } from './spiel';
 import {
   betten, dringlichkeitsrang, fuellwert, istFreierTag, lagergewicht, inSpanne, schicht, gebaeude, gebaeudewert, gewicht, jahreszeitregeln, kapazitaet, LEERER_TAG, menge, platzFrei, rezept, sorte,
-  tank, versorgung, zusatzEnergie, type Ablage, type Auftrag, type Bauwerk, type Eigenarbeit, type Feier, type Mengen, type Person, type Siedlung, type Tageswerte,
+  tank, versorgung, zierstufe, zusatzEnergie, type Ablage, type Auftrag, type Bauort, type Bauwerk, type Eigenarbeit, type Feier, type Mengen, type Person, type Siedlung, type Tageswerte,
 } from './siedlung';
 
 type Taetigkeit = Eintrag<'taetigkeiten'>;
@@ -97,8 +97,13 @@ export function dringend(t: Taetigkeit, s: Siedlung, inhalte: Inhalte): Eintrag<
 const plaetzeJeHaus = (t: Taetigkeit, s: Siedlung, inhalte: Inhalte) => gebaeude(inhalte, t.gebaeude!).arbeitsplaetze + dringend(t, s, inhalte).helfer;
 
 const istFertig = (b: Bauwerk) => b.stufe > 0;
-export const baustelle = (s: Siedlung): Bauwerk | null =>
-  s.bauplaetze.reduce<Bauwerk | null>((a, b) => (b?.bau && (!a?.bau || b.bau.nr < a.bau.nr) ? b : a), null);
+/** Alles, was gerade gebaut oder verschönert wird, in der Reihenfolge der Arbeit. */
+export const baustellen = (s: Siedlung): { ort: Bauort; nr: number }[] => [
+  ...s.bauplaetze.flatMap((b, ort) => (b?.bau ? [{ ort, nr: b.bau.nr }] : [])),
+  ...Object.entries(s.zier).flatMap(([ort, x]) => (x.bau ? [{ ort, nr: x.bau.nr }] : [])),
+].sort((a, b) => a.nr - b.nr);
+/** Hier wird gerade gearbeitet. */
+export const baustelle = (s: Siedlung): Bauort | null => baustellen(s)[0]?.ort ?? null;
 
 /** Nahrung, die ein Feld bei der Ernte bringt. */
 export const ernteMenge = (b: Bauwerk, inhalte: Inhalte, minute: number) => b.anbau === null ? 0 : Math.round(
@@ -148,7 +153,7 @@ export const ausgeuebt = (p: Person, s: Siedlung, inhalte: Inhalte): Taetigkeit 
 
 /** Wie viele Leute eine Tätigkeit gerade brauchen kann. */
 export function freiePlaetze(t: Taetigkeit, s: Siedlung, inhalte: Inhalte, minute: number): number {
-  if (t.art === 'bauen') return baustelle(s) ? inhalte.regeln.bau.maxLeute : 0;
+  if (t.art === 'bauen') return baustelle(s) !== null ? inhalte.regeln.bau.maxLeute : 0;
   if (t.art === 'feier') return s.feier && s.feier.erledigt < feierstunden(s.feier, inhalte) && minute < s.feier.tag * MINUTEN_PRO_TAG ? inhalte.regeln.feier.maxHelfer : 0;
   if (t.art === 'sammeln') return sammelplatz(s, inhalte) > WINZIG ? s.personen.length : 0;
   const plaetze = plaetzeJeHaus(t, s, inhalte);
@@ -183,6 +188,7 @@ const kopie = (s: Siedlung): Siedlung => ({
   bauplaetze: s.bauplaetze.map((b) => b && {
     ...b, bau: b.bau && { ...b.bau }, anbau: b.anbau && { ...b.anbau }, werk: b.werk && { ...b.werk },
   }),
+  zier: Object.fromEntries(Object.entries(s.zier).map(([id, x]) => [id, { ...x, bau: x.bau && { ...x.bau } }])),
   auftraege: s.auftraege.map((a) => ({ ...a })),
   heute: tagKopie(s.heute),
   gewarnt: { ...s.gewarnt },
@@ -343,10 +349,14 @@ function lagereSoWeitPlatz(s: Siedlung, inhalte: Inhalte, id: string, n: number,
 }
 
 function bauen(s: Siedlung, inhalte: Inhalte, tempo: number[], stunden: number, melde: Melde): void {
-  const b = baustelle(s);
-  if (!b?.bau) return;
+  const ort = baustelle(s);
+  if (ort === null) return;
   const { bau } = inhalte.regeln;
-  b.bau.erledigt += tempo.reduce((n, t) => n + t, 0) * tempo.length ** (bau.teamExponent - 1) * stunden;
+  const getan = tempo.reduce((n, t) => n + t, 0) * tempo.length ** (bau.teamExponent - 1) * stunden;
+  if (typeof ort === 'string') return verschoenern(s, inhalte, ort, getan, melde);
+  const b = s.bauplaetze[ort]!;
+  if (!b.bau) return;
+  b.bau.erledigt += getan;
   if (b.bau.erledigt < bau.stufen[b.stufe]!.arbeitsstunden) return;
   b.stufe++;
   b.bau = null;
@@ -354,6 +364,18 @@ function bauen(s: Siedlung, inhalte: Inhalte, tempo: number[], stunden: number, 
     while (s.bauplaetze.length < bau.stufen[b.stufe - 1]!.bauplaetze) s.bauplaetze.push(null);
   }
   melde('bau_fertig', b.art, { stufe: b.stufe });
+}
+
+function verschoenern(s: Siedlung, inhalte: Inhalte, ort: string, getan: number, melde: Melde): void {
+  const x = s.zier[ort]!;
+  x.bau!.erledigt += getan;
+  const ziel = zierstufe(inhalte, x.bau!.ziel);
+  if (x.bau!.erledigt < ziel.stunden) return;
+  // Beim Umgestalten ersetzt das Neue die bisherige Wahl.
+  x.fertig = [...x.fertig.slice(0, ziel.stufe - 1), ziel.id];
+  x.bau = null;
+  for (const [id, n] of Object.entries(ziel.ertrag)) lagereSoWeitPlatz(s, inhalte, id, n, quelle('zier', x.art));
+  melde('zier_fertig', ziel.id, { ort });
 }
 
 /** Verdient ein ganzer Arbeitstag an allen Plätzen eines Gebäudes. */

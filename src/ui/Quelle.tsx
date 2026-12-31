@@ -5,6 +5,7 @@ import { arbeitsbilanz } from '../engine/prognose';
 import { gebaeude, item, menge, rezept, sorte, tank, type Person } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { Balken } from './Bausteine';
+import { bauvorhaben } from './Baustelle';
 import { istProblem } from './Basis';
 import { Tagesmengen, useInfo } from './Infos';
 import { Gesicht } from './Personenzeile';
@@ -13,15 +14,18 @@ import type { Steuerung } from './steuerung';
 import { hindernisText, rezeptName, tageText, zahl } from './texte';
 
 type Props = { steuerung: Steuerung; zustand: Zustand };
-export type Quelle = { t: Eintrag<'taetigkeiten'>; platz: number | null; leute: Person[] };
+export type Quelle = { t: Eintrag<'taetigkeiten'>; platz: number | null; /** Ort, der gerade verschönert wird */ zier: string | null; leute: Person[] };
 
 /** Alle Orte, an denen eine Tätigkeit etwas liefert, mit den Leuten, die gerade dort sind. */
 export function quellen(t: Eintrag<'taetigkeiten'>, { inhalte }: Steuerung, z: Zustand): Quelle[] {
   const s = z.siedlung;
   const leute = s.personen.filter((p) => p.taetigkeit === t.id);
-  if (!t.gebaeude) return [{ t, platz: t.art === 'bauen' ? s.bauplaetze.indexOf(baustelle(s)) : null, leute }];
+  if (!t.gebaeude) {
+    const ort = t.art === 'bauen' ? baustelle(s) : null;
+    return [{ t, platz: typeof ort === 'number' ? ort : null, zier: typeof ort === 'string' ? ort : null, leute }];
+  }
   const orte = belegung(t, s, inhalte, z.minute);
-  return s.bauplaetze.flatMap((b, platz) => (b && b.art === t.gebaeude && b.stufe > 0 ? [{ t, platz, leute: orte.get(platz) ?? [] }] : []));
+  return s.bauplaetze.flatMap((b, platz) => (b && b.art === t.gebaeude && b.stufe > 0 ? [{ t, platz, zier: null, leute: orte.get(platz) ?? [] }] : []));
 }
 
 /** Eine Produktionsstelle auf einen Blick: wer, woran, wie weit und was es am Tag bringt. */
@@ -33,7 +37,9 @@ export function Quellenkarte({ steuerung, zustand, quelle: q, ziel }: Props & { 
   const b = q.platz !== null ? s.bauplaetze[q.platz] ?? null : null;
   const amTag = t.gebaeude && q.platz !== null ? platzbilanz(s, inhalte, zustand.minute, q.platz, 'jetzt') : t.art === 'sammeln' ? arbeitsbilanz(s, inhalte, zustand.minute, t) : {};
   const h = b && t.gebaeude ? gebaeudeHindernis(b, s, inhalte, zustand.minute) : null;
-  const anklickbar = ziel === 'taetigkeit' || b !== null;
+  const ort = q.zier ?? q.platz;
+  const vorhaben = t.art === 'bauen' && ort !== null ? bauvorhaben(s, inhalte, ort) : null;
+  const anklickbar = ziel === 'taetigkeit' || ort !== null;
 
   const laeuft = (() => {
     if (t.art === 'feier') {
@@ -42,9 +48,8 @@ export function Quellenkarte({ steuerung, zustand, quelle: q, ziel }: Props & { 
       return <><small>{zahl(Math.min(stunden, s.feier.erledigt), 1)} von {zahl(stunden, 1)} Arbeitsstunden</small><Balken wert={s.feier.erledigt / stunden} name="Vorbereitung" /></>;
     }
     if (t.art === 'bauen') {
-      if (!b?.bau) return <small>Keine Baustelle.</small>;
-      const stunden = inhalte.regeln.bau.stufen[b.stufe]!.arbeitsstunden;
-      return <><small>{gebaeude(inhalte, b.art).name}, noch {zahl(Math.max(1, Math.ceil(stunden - b.bau.erledigt)))} Arbeitsstunden</small><Balken wert={b.bau.erledigt / stunden} name="Baufortschritt" /></>;
+      if (!vorhaben) return <small>Keine Baustelle.</small>;
+      return <><small>{vorhaben.name}: {vorhaben.was}, noch {zahl(Math.max(1, Math.ceil(vorhaben.stunden - vorhaben.erledigt)))} Arbeitsstunden</small><Balken wert={vorhaben.erledigt / vorhaben.stunden} name="Baufortschritt" /></>;
     }
     if (b?.werk) {
       const r = rezept(inhalte, b.werk.rezept);
@@ -75,10 +80,10 @@ export function Quellenkarte({ steuerung, zustand, quelle: q, ziel }: Props & { 
   })();
 
   return (
-    <button className={q.leute.length > 0 ? `karte quelle farbe-${taetigkeitsfarbe(t.id)}` : 'karte quelle ruht'} disabled={!anklickbar} onClick={() => (ziel === 'taetigkeit' || q.platz === null ? zeige({ art: 'taetigkeit', id: t.id }) : zeige({ art: 'platz', platz: q.platz }))}>
+    <button className={q.leute.length > 0 ? `karte quelle farbe-${taetigkeitsfarbe(t.id)}` : 'karte quelle ruht'} disabled={!anklickbar} onClick={() => (ziel !== 'taetigkeit' && q.zier !== null ? zeige({ art: 'zier', id: q.zier }) : ziel === 'taetigkeit' || q.platz === null ? zeige({ art: 'taetigkeit', id: t.id }) : zeige({ art: 'platz', platz: q.platz }))}>
       <Pixel bild={taetigkeitsbild(t.id)} />
       <span className="quelle-text">
-        <span className="zeile"><strong>{t.gebaeude ? gebaeude(inhalte, t.gebaeude).name : t.name}</strong><small>{b ? `Bauplatz ${q.platz! + 1}` : t.art === 'feier' ? 'Hof' : 'Umgebung der Basis'}</small></span>
+        <span className="zeile"><strong>{t.gebaeude ? gebaeude(inhalte, t.gebaeude).name : t.name}</strong><small>{vorhaben ? vorhaben.ort : b ? `Bauplatz ${q.platz! + 1}` : t.art === 'feier' ? 'Hof' : 'Umgebung der Basis'}</small></span>
         <small className="leute-zeile">{q.leute.length > 0 ? <><span className="gesichter">{q.leute.map((p) => <Gesicht key={p.id} p={p} inhalte={inhalte} />)}</span>{q.leute.map((p) => p.name + (p.ueberstunden ? ' (Überstunden)' : '')).join(', ')}</> : 'unbesetzt'}</small>
         {laeuft}
         {h && <small className={istProblem(h) ? 'fehler' : ''}>{hindernisText(h, inhalte)}</small>}

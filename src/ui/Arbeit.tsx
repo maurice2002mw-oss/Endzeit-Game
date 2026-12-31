@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Eintrag } from '../content/schema';
-import { anforderung, arbeitsplaetze, arbeitstempo, freiePlaetze, gebaeudeHindernis } from '../engine/arbeit';
+import { anforderung, arbeitsplaetze, arbeitstempo, baustellen, freiePlaetze, gebaeudeHindernis } from '../engine/arbeit';
+import { bauvorhaben } from './Baustelle';
 import { setzeAutomatik, setzeHoechstens, setzePrioritaet, setzeSchicht, teileEin, weiseZu } from '../engine/befehle';
 import { arbeitsbilanz, prognose } from '../engine/prognose';
 import { gebaeude, inSpanne, schicht, type Person } from '../engine/siedlung';
@@ -114,7 +115,7 @@ export function TaetigkeitDialog({ steuerung, zustand, t, rahmen }: Props & { t:
   const plaetze = arbeitsplaetze(t, s, inhalte);
   const stunde = (zustand.minute % 1440) / 60;
   const dabei = s.personen.filter((p) => p.fest === t.id || p.taetigkeit === t.id || plan[p.id]!.includes(t.id));
-  const weitere = t.art === 'bauen' ? s.bauplaetze.flatMap((b, i) => (b?.bau && !orte.some((o) => o.platz === i) ? [{ b, i }] : [])) : [];
+  const weitere = t.art === 'bauen' ? baustellen(s).slice(1).map((x) => bauvorhaben(s, inhalte, x.ort)!) : [];
   const stehtStill = !orte.some((o) => o.leute.length > 0) && freiePlaetze(t, s, inhalte, zustand.minute) === 0;
   return (
     <Dialog titel={t.name} bild={<Pixel bild={taetigkeitsbild(t.id)} />} farbe={farbe} {...rahmen}>
@@ -156,7 +157,7 @@ export function TaetigkeitDialog({ steuerung, zustand, t, rahmen }: Props & { t:
       <Klappe titel={orte.some((o) => o.leute.length > 0) ? 'Läuft gerade' : 'Läuft gerade: –'} bild="bilanz" farbe={farbe} offen={t.art === 'bauen'}>
         {orte.length === 0 && <p className="leise">{lage(t, steuerung, zustand)}</p>}
         {orte.map((o) => <Quellenkarte key={o.platz ?? t.id} steuerung={steuerung} zustand={zustand} quelle={o} />)}
-        {weitere.map(({ b, i }) => <button key={i} onClick={() => zeige({ art: 'platz', platz: i })}>Wartend: {gebaeude(inhalte, b.art).name}, Bauplatz {i + 1}</button>)}
+        {weitere.map((v, i) => <button key={i} onClick={() => zeige(v.thema)}>Wartend: {v.name}, {v.ort}</button>)}
         {t.art !== 'bauen' && t.art !== 'feier' && orte.length > 1 && <><h3>Insgesamt pro Tag</h3><Tagesmengen mengen={arbeitsbilanz(s, inhalte, zustand.minute, t)} inhalte={inhalte} /></>}
       </Klappe>
       {waehlt && <Einteilen steuerung={steuerung} zustand={zustand} t={t} schichtId={waehlt} zu={() => setWaehlt(null)} />}

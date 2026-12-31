@@ -9,6 +9,23 @@
       [79, 142], [133, 141], [28, 200], [79, 196], [133, 199], [28, 254],
       [79, 253], [133, 256], [28, 308], [79, 310], [133, 311], [28, 365],
       [79, 368], [133, 366], [28, 420], [79, 423], [133, 421], [28, 478]
+    ],
+    "bereiche": [
+      "hauptgebaeude", "wohnen", "brunnen", "wohnen", "versorgung", "handwerk",
+      "frei", "versorgung", "handwerk", "wohnen", "versorgung", "frei",
+      "frei", "handwerk", "tor", "versorgung", "tor", "wohnen",
+      "handwerk", "versorgung", "tor", "wohnen", "tor", "frei"
+    ],
+    "zier": [
+      { "id": "ruine_nordwest", "art": "zierruine", "lage": "oben", "ort": [6, 4, 44, 44] },
+      { "id": "keller_nordost", "art": "kellerruine", "lage": "oben", "ort": [110, 4, 44, 44] },
+      { "id": "gruen_nord", "art": "gruenflaeche", "name": "Grünfläche Nord", "lage": "oben", "ort": [62, 16, 36, 30] },
+      { "id": "feuerstelle", "art": "feuerstelle", "lage": "hof", "ort": [58, 70, 44, 34] },
+      { "id": "zaun", "art": "zaun", "lage": "unten", "ort": [66, -9, 28, 14] },
+      { "id": "gruen_west", "art": "gruenflaeche", "name": "Grünfläche West", "lage": "unten", "ort": [8, 4, 36, 30] },
+      { "id": "wege", "art": "wege", "lage": "unten", "ort": [64, 8, 32, 24] },
+      { "id": "gruen_ost", "art": "gruenflaeche", "name": "Grünfläche Ost", "lage": "unten", "ort": [118, 4, 36, 30] },
+      { "id": "strasse", "art": "strasse", "lage": "unten", "ort": [0, 36, 160, 24] }
     ]
   }
 }

@@ -33,3 +33,5 @@ dringlichkeit;Dringlichkeit;Bestimmt Reihenfolge, Besetzung und Überstunden ein
 privat;Privates Abteil;Kein Zugriff für Einwohner, Bau und Herstellung. Umlagern jederzeit möglich. Gewicht zählt zum Lager. Verderb wie im Lager.
 anfuehrerplatz;Anführerplatz;Herstellung durch den Anführer, zusätzlich zur normalen Besetzung. Arbeit ohne Schicht bis Energie 0, danach Schlaf, dann Fortsetzung.
 feste;Feste;Ergebnis abhängig von Aufwand, Vorbereitungsdauer, geleisteten Arbeitsstunden und Speisen am Festtag. Fehlende Speisen oder Arbeitsstunden senken das Ergebnis. Festtag arbeitsfrei.
+verschoenern;Verschönern;Jede Stufe bringt Schönheit. Schönheit hebt die Moral aller bis zu einer Obergrenze und verbessert Feste. Zum Überleben nicht nötig. Arbeiten zählen als Baustelle, Reihenfolge änderbar.
+bereiche;Bereiche;Jeder Bauplatz gehört zu einem Bereich. Wohnen, Versorgung, Handwerk oder Tor: nur passende Gebäude. Freier Platz: alle Gebäude. Bereits gebaute Gebäude bleiben stehen.

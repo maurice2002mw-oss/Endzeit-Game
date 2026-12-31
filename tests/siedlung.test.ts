@@ -98,7 +98,7 @@ describe('Bauen', () => {
   });
   it('mehr Leute bauen schneller, aber nicht im gleichen Maß', () => {
     const dauer = (leute: number) => {
-      let z = nur(befehl.baue(neu(), inhalte, 3, 'feld'), ['bauen']);
+      let z = nur(befehl.baue(neu(), inhalte, 4, 'feld'), ['bauen']);
       z = mit(z, { personen: z.siedlung.personen.map((p, i) => ({ ...p, faehigkeiten: {}, gesundheit: i < leute ? 100 : 20 })), });
       z = mit(z, { personen: z.siedlung.personen.filter((_, i) => i < leute) });
       return rueckeVor(z, inhalte, 12 * MINUTEN_PRO_TAG, { haltBeiAufgabe: true }).zustand.minute;
@@ -137,7 +137,7 @@ describe('Arbeit', () => {
 });
 
 describe('Aufträge und Felder', () => {
-  const mitWerkstatt = () => tage(nur(befehl.baue(neu(), inhalte, 3, 'werkstatt'), ['bauen', 'brunnen']), 3);
+  const mitWerkstatt = () => tage(nur(befehl.baue(neu(), inhalte, 5, 'werkstatt'), ['bauen', 'brunnen']), 3);
   it('eine feste Menge endet, ein Vorrat bleibt bestehen', () => {
     let z = nur(mitWerkstatt(), ['werkstatt', 'brunnen']);
     z = befehl.gibAuftrag(z, inhalte, 'bretter_hand', 'menge', 8);
@@ -154,7 +154,7 @@ describe('Aufträge und Felder', () => {
     expect(grund(befehl.gibAuftrag(mit(mitWerkstatt(), { lager: {} }), inhalte, 'bretter_hand', 'dauer', 0))).toEqual({ art: 'material', fehlt: 'holz' });
   });
   it('meldet am Gebäude nur echte Probleme', () => {
-    const grund = (z: Zustand) => gebaeudeHindernis(z.siedlung.bauplaetze[3]!, z.siedlung, inhalte, z.minute);
+    const grund = (z: Zustand) => gebaeudeHindernis(z.siedlung.bauplaetze[5]!, z.siedlung, inhalte, z.minute);
     const z = mitWerkstatt();
     expect(grund(z)).toEqual({ art: 'kein_auftrag' });
     expect(grund(befehl.gibAuftrag(z, inhalte, 'schrauben', 'vorrat', 50))).toEqual({ art: 'erfuellt' });

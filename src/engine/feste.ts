@@ -5,7 +5,7 @@ import { buche, buchKopie, quelle } from './buch';
 import { MINUTEN_PRO_STUNDE, MINUTEN_PRO_TAG } from './kalender';
 import { merke } from './moral';
 import { naechsteErnte } from './prognose';
-import { gebaeude, jahreszeitNr, menge, type Feier, type Mengen, type Person, type Siedlung } from './siedlung';
+import { gebaeude, jahreszeitNr, menge, schoenheitsbonus, type Feier, type Mengen, type Person, type Siedlung } from './siedlung';
 import type { Zustand } from './spiel';
 
 export type Plan = Pick<Feier, 'anlass' | 'aufwand' | 'vorbereitung'>;
@@ -37,11 +37,11 @@ export function festessen(s: Siedlung, inhalte: Inhalte, plan: Plan): Mengen {
   return Object.fromEntries(Object.entries(finde(inhalte.anlaesse, plan.anlass).speisen).map(([id, n]) => [id, Math.ceil(n * jePerson * gaeste)]));
 }
 
-/** Güte eines Fests. `arbeit` und `essen` sind Anteile von 0 bis 1. */
-export function festnote(inhalte: Inhalte, plan: Plan, arbeit = 1, essen = 1) {
+/** Güte eines Fests. `arbeit` und `essen` sind Anteile von 0 bis 1, `schoen` der Festbonus der Basis. */
+export function festnote(inhalte: Inhalte, plan: Plan, schoen: number, arbeit = 1, essen = 1) {
   const { feier } = inhalte.regeln;
   const vorbereitung = feier.vorbereitung.find((v) => v.tage === plan.vorbereitung)?.punkte ?? 0;
-  const punkte = (finde(inhalte.aufwand, plan.aufwand).punkte + vorbereitung) * Math.min(1, arbeit) * Math.min(1, essen);
+  const punkte = (finde(inhalte.aufwand, plan.aufwand).punkte + vorbereitung + schoen) * Math.min(1, arbeit) * Math.min(1, essen);
   const note = feier.noten.findLast((n) => punkte >= n.ab - 1e-9)!;
   return { punkte, note, moral: note.moral + finde(inhalte.anlaesse, plan.anlass).moral };
 }
@@ -103,7 +103,7 @@ export function feiere(alt: Siedlung, inhalte: Inhalte, minute: number): { siedl
   const f = alt.feier!;
   const speisen = festessen(alt, inhalte, f);
   const essen = gedeckt(alt, speisen);
-  const { note, moral } = festnote(inhalte, f, f.erledigt / Math.max(1e-9, feierstunden(f, inhalte)), essen);
+  const { note, moral } = festnote(inhalte, f, schoenheitsbonus(alt, inhalte).fest, f.erledigt / Math.max(1e-9, feierstunden(f, inhalte)), essen);
   const s = tischeAuf(alt, speisen, 1);
   return {
     siedlung: {

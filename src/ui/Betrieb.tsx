@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import type { Eintrag } from '../content/schema';
-import { auftragHindernis } from '../engine/arbeit';
+import { auftragHindernis, baustellen } from '../engine/arbeit';
 import { aendereAuftrag, baueZuerst, gibAuftrag, loescheAuftrag, ziehAuftragVor } from '../engine/befehle';
 import { prognose } from '../engine/prognose';
-import { dringlichkeitsrang, gebaeude, hatAnfuehrerplatz, item, menge, rezept, type Ablage, type Auftrag, type Bauwerk } from '../engine/siedlung';
+import { dringlichkeitsrang, gebaeude, hatAnfuehrerplatz, item, menge, rezept, type Ablage, type Auftrag, type Bauort } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
 import { Abschnitt, Balken, Klappe, Reiter, Stufenregler, Wahl, type Farbe } from './Bausteine';
+import { bauvorhaben } from './Baustelle';
+import { Zieruebersicht } from './Zier';
 import { Dialog } from './Dialog';
 import { ABLAGEN, eigenarbeitText, Rezeptwahl } from './Eigenarbeit';
 import { InfoKnopf, RezeptInfo, useInfo } from './Infos';
@@ -24,7 +26,7 @@ export type Betriebsreiter = 'stationen' | 'projekte' | 'lager' | 'welt';
 /** Alles, was gemacht wird: Arbeit, Aufträge, Bauen, Lager und später die Welt draußen */
 export function Betrieb({ steuerung, zustand, reiter, setReiter }: Props & { reiter: Betriebsreiter; setReiter: (r: Betriebsreiter) => void }) {
   const s = zustand.siedlung;
-  const projekte = s.bauplaetze.flatMap((b, i) => (b?.bau ? [{ b, i, nr: b.bau.nr }] : [])).sort((x, y) => x.nr - y.nr);
+  const projekte = baustellen(s).map((x) => x.ort);
   return (
     <>
       <Reiter name="Betrieb" wert={reiter} waehle={setReiter} werte={[['stationen', 'Arbeitsplätze'], ['projekte', 'Baustellen', projekte.length], ['lager', 'Lager'], ['welt', 'Welt']]} />
@@ -98,7 +100,7 @@ function naechste({ inhalte }: Steuerung, z: Zustand): string {
   return 'Keine Arbeit aktiv. Heute nichts geplant.';
 }
 
-function Projekte({ steuerung, zustand, liste }: Props & { liste: { b: Bauwerk; i: number }[] }) {
+function Projekte({ steuerung, zustand, liste }: Props & { liste: Bauort[] }) {
   const zeige = useInfo();
   const { inhalte } = steuerung;
   const leute = zustand.siedlung.personen.filter((p) => inhalte.taetigkeiten.some((t) => t.art === 'bauen' && t.id === p.taetigkeit)).map((p) => p.name);
@@ -106,21 +108,22 @@ function Projekte({ steuerung, zustand, liste }: Props & { liste: { b: Bauwerk; 
     <>
       <div className="titelzeile"><span className="leise">{liste.length > 0 ? 'Reihenfolge von oben nach unten' : 'Keine Baustellen.'}</span><InfoKnopf id="bauen" name="Bauen" /></div>
       <ul className="karten">
-        {liste.map(({ b, i }, n) => {
-          const stunden = inhalte.regeln.bau.stufen[b.stufe]!.arbeitsstunden;
+        {liste.map((ort, n) => {
+          const v = bauvorhaben(zustand.siedlung, inhalte, ort)!;
           return (
-            <li key={i}>
-              <button className="karte" onClick={() => zeige({ art: 'platz', platz: i })}>
-                <span className="zeile"><strong>{gebaeude(inhalte, b.art).name}</strong><small>{b.stufe === 0 ? 'Neubau' : `Ausbau auf Stufe ${b.stufe + 1}`}</small></span>
-                <Balken wert={b.bau!.erledigt / stunden} name="Baufortschritt" />
-                <small>Noch {zahl(Math.max(1, Math.ceil(stunden - b.bau!.erledigt)))} Arbeitsstunden. {n > 0 ? 'Wartend.' : leute.length > 0 ? `Bautrupp: ${leute.join(', ')}.` : 'Unbesetzt.'}</small>
+            <li key={ort}>
+              <button className="karte" onClick={() => zeige(v.thema)}>
+                <span className="zeile"><strong>{v.name}</strong><small>{v.was}</small></span>
+                <Balken wert={v.erledigt / v.stunden} name="Baufortschritt" />
+                <small>Noch {zahl(Math.max(1, Math.ceil(v.stunden - v.erledigt)))} Arbeitsstunden. {n > 0 ? 'Wartend.' : leute.length > 0 ? `Bautrupp: ${leute.join(', ')}.` : 'Unbesetzt.'}</small>
               </button>
-              {n > 0 && <button className="breit" onClick={() => steuerung.befehl((z) => baueZuerst(z, i))}>Zuerst bauen</button>}
+              {n > 0 && <button className="breit" onClick={() => steuerung.befehl((z) => baueZuerst(z, ort))}>Zuerst bauen</button>}
             </li>
           );
         })}
       </ul>
       <button className="breit" onClick={() => zeige({ art: 'taetigkeit', id: inhalte.taetigkeiten.find((t) => t.art === 'bauen')!.id })}><Pixel bild="bau" /> Schichtplan: Bauen</button>
+      <Zieruebersicht steuerung={steuerung} zustand={zustand} />
     </>
   );
 }

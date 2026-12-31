@@ -2,7 +2,7 @@ import type { Moralgrund } from '../content/bausteine';
 import type { Eintrag, Inhalte } from '../content/schema';
 import { MINUTEN_PRO_TAG } from './kalender';
 import { wuenscht } from './pinnwand';
-import { betten, type Person, type Siedlung, type Wochenbericht } from './siedlung';
+import { betten, schoenheitsbonus, type Person, type Siedlung, type Wochenbericht } from './siedlung';
 
 const begrenze = (n: number) => Math.min(100, Math.max(0, n));
 
@@ -13,6 +13,7 @@ export const merke = (p: Person, grund: Moralgrund, n = 1): Person => ({ ...p, w
 export function tagesmoral(s: Siedlung, inhalte: Inhalte, minute: number): Siedlung {
   const { hungerUnter } = inhalte.regeln.moral;
   const plaetze = betten(s, inhalte);
+  const schoen = schoenheitsbonus(s, inhalte).moral;
   const lage = { siedlung: s, minute };
   return {
     ...s,
@@ -28,6 +29,7 @@ export function tagesmoral(s: Siedlung, inhalte: Inhalte, minute: number): Siedl
         ['falsche_arbeit', wuenscht('falsche_arbeit', [], p, lage, inhalte)],
       ];
       for (const [grund, gilt] of gruende) if (gilt) p = merke(p, grund);
+      if (schoen > 0) p = merke(p, 'schoene_basis', schoen);
       return { ...p, woche: { ...p.woche, tage: (p.woche.tage ?? 0) + 1 } };
     }),
   };

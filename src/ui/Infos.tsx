@@ -20,6 +20,8 @@ export type Thema =
   | { art: 'moral'; id: string }
   | { art: 'taetigkeit'; id: string }
   | { art: 'platz'; platz: number }
+  /** Ort im Lageplan zum Verschönern */
+  | { art: 'zier'; id: string }
   /** `id` ist die Person */
   | { art: 'tempo'; id: string; taetigkeit: string };
 
@@ -94,7 +96,7 @@ export function RezeptInfo({ steuerung, zustand, id, ausfuehrlich = false }: Pro
           <div className="kennzahlen">
             <div><small>Pro Tag</small><strong>{menge24('jetzt')}</strong></div>
             <div><small>Gestern</small><strong>{menge24('gestern')}</strong></div>
-            <div><small>Ø 7 Tage</small><strong>{menge24('woche')}</strong></div>
+            <div><small>7 Tage</small><strong>{menge24('woche')}</strong></div>
           </div>
           <h3>Standort</h3>
           {haeuser.length === 0 && <p className="leise">{gebaeude(inhalte, r.station).name} fehlt.</p>}
@@ -134,6 +136,7 @@ export function ItemInfo({ steuerung, zustand, id, rahmen }: Props & { id: strin
   ];
   const wozu = [
     ...(id === 'schmutzwasser' ? ['Felder, Küche, Trinkwasser'] : []),
+    ...(inhalte.zierstufen.some((x) => id in x.material) ? ['Verschönern'] : []),
     ...(bauten.length > 0 ? [`Bauen: ${bauten.map((b) => gebaeude(inhalte, b).name).join(', ')}`] : []),
   ];
   const rezepte = (liste: typeof machbar) => (

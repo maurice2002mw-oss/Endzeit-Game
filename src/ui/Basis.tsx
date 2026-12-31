@@ -2,9 +2,10 @@ import { useMemo, useRef, useState } from 'react';
 import { arbeitstempo, baustelle, ernteMenge, gebaeudeHindernis, type Hindernis } from '../engine/arbeit';
 import * as befehl from '../engine/befehle';
 import { platzbilanz, type Zeitraum } from '../engine/buch';
-import { betten, gebaeude, gebaeudewert, hatAnfuehrerplatz, item, menge, schicht, type Bauwerk } from '../engine/siedlung';
-import { fertigUm, prognose } from '../engine/prognose';
+import { betten, gebaeude, gebaeudewert, hatAnfuehrerplatz, item, menge, schicht, zierstufe, type Bauwerk } from '../engine/siedlung';
 import type { Zustand } from '../engine/spiel';
+import { ausbaufaehig, gelaende, zierVon } from '../engine/zier';
+import { Baustelle } from './Baustelle';
 import { Abschnitt, Aenderung, Balken, Klappe, Stufenregler } from './Bausteine';
 import { PLATZ } from './bauten';
 import { Bauwerkbild } from './Bauwerkbild';
@@ -12,19 +13,18 @@ import { Zeitraumwahl } from './Bilanz';
 import { Dialog, type Rahmen } from './Dialog';
 import { Spaziergang } from './figuren';
 import { Anfuehrerplatz } from './Eigenarbeit';
-import { Beschreibung, useInfo, Waren } from './Infos';
-import { GELAENDE_BREITE, gelaendeHoehe, maleGelaende, maleLeben, type Figur, type Lage, type Platzbild } from './karte';
+import { Beschreibung, InfoKnopf, useInfo, Waren } from './Infos';
+import { gelaendeHoehe, gesamthoehe, lageplan, maleGelaende, maleLeben, zierecke, type Figur, type Platzbild, type Zierstelle } from './karte';
 import { Lager } from './Lager';
 import { KORN, Leinwand } from './Leinwand';
 import { Auftraege } from './Betrieb';
 import { Personenzeile, Tempowert } from './Personenzeile';
 import { Pixel, taetigkeitsbild, taetigkeitsfarbe, warenbild } from './Pixel';
 import { quellen } from './Quelle';
-import { stundenText } from './Tagesband';
 import type { Steuerung } from './steuerung';
 import type { Stimmung } from './stimmung';
-import { bauhindernisText, hindernisText, mengenText, tageText, uhrzeit, zahl } from './texte';
-import { wegenetz } from './wege';
+import { bauhindernisText, hindernisText, mengenText, tageText, zahl, zierName } from './texte';
+import { wegenetz, type Punkt } from './wege';
 import type { Stift } from './zeichnen';
 
 type Props = { steuerung: Steuerung; zustand: Zustand };
@@ -42,48 +42,71 @@ export function Basis({ steuerung, zustand, stimmung, bewegt }: Props & { stimmu
   const figuren = useRef<Figur[]>([]);
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
-  const g = (inhalte.gebiete.find((x) => x.nr === zustand.gebiet)?.gelaende ?? inhalte.gebiete[0]!.gelaende)!;
+  const g = gelaende(inhalte, zustand.gebiet);
   const anzahl = s.bauplaetze.length;
   const netz = useMemo(() => wegenetz(g, anzahl), [g, anzahl]);
   const hoehe = gelaendeHoehe(g, anzahl);
 
-  const lage = (b: number, h: number): Lage => ({ b, h, hoehe, ox: Math.floor((b - GELAENDE_BREITE) / 2), oy: Math.max(6, Math.floor((h - hoehe) / 2)) });
+  const lage = (b: number, h: number) => lageplan(b, h, hoehe);
   const stellen = inhalte.taetigkeiten.filter((t) => t.gebaeude || t.art === 'bauen').flatMap((t) => quellen(t, steuerung, zustand));
   const plaetze = s.bauplaetze.map((b, i): Platzbild | null => b && {
     art: b.art, stufe: b.stufe, imBau: b.bau !== null, wachstum: b.anbau ? Math.round(b.anbau.fortschritt * 12) / 12 : null,
     laeuft: stellen.some((q) => q.platz === i && q.leute.length > 0) || (s.eigenarbeit?.platz === i && s.personen.some((p) => p.taetigkeit === 'eigenarbeit')),
   });
+  const bautOrt = baustelle(s);
+  const zier = g.zier.map((ort): Zierstelle & { laeuft: boolean } => {
+    const x = zierVon(s, ort.id, ort.art);
+    return { id: ort.id, art: ort.art, ort, fertig: x.fertig, imBau: x.bau !== null, laeuft: bautOrt === ort.id && stellen.some((q) => q.t.art === 'bauen' && q.leute.length > 0) };
+  });
+  /** Wo jemand steht, der im Freien arbeitet, gemessen im Hof */
+  const punkt = (q: (typeof stellen)[number]): Punkt | null => {
+    if (q.platz !== null) return { x: g.plaetze[q.platz]![0], y: g.plaetze[q.platz]![1] };
+    const o = g.zier.find((x) => x.id === q.zier);
+    if (!o) return null;
+    const e = zierecke(o, hoehe);
+    return { x: e.x + o.ort[2] / 2, y: e.y + o.ort[3] / 2 + 8 };
+  };
   // Bauen, Feldarbeit und Wasser holen geschehen draußen und sind deshalb zu sehen.
-  const orte = new Map(stellen.flatMap((q) => (q.platz !== null && (q.t.art === 'bauen' || q.t.draussen || s.bauplaetze[q.platz]?.art === 'brunnen') ? q.leute.map((p) => [p.id, q.platz!] as const) : [])));
+  const orte = new Map(stellen.flatMap((q) => {
+    const wo = q.t.art === 'bauen' || q.t.draussen || (q.platz !== null && s.bauplaetze[q.platz]?.art === 'brunnen') ? punkt(q) : null;
+    return wo ? q.leute.map((p) => [p.id, wo] as const) : [];
+  }));
 
   const zeichne = (c: Stift, b: number, h: number, zeit: number, vergangen: number) => {
     const l = lage(b, h);
-    const schluessel = JSON.stringify([b, h, stimmung.tag, stimmung.schnee.toFixed(1), stimmung.belaubt.toFixed(1), plaetze.map((p) => p && [p.art, p.stufe, p.imBau, p.wachstum])]);
+    const schluessel = JSON.stringify([b, h, stimmung.tag, stimmung.schnee.toFixed(1), stimmung.belaubt.toFixed(1), plaetze.map((p) => p && [p.art, p.stufe, p.imBau, p.wachstum]), zier.map((x) => [x.fertig, x.imBau])]);
     if (grund.current?.schluessel !== schluessel) {
       const blatt = document.createElement('canvas');
       blatt.width = b;
       blatt.height = h;
-      maleGelaende(blatt.getContext('2d')!, g, netz, plaetze, stimmung, l);
+      maleGelaende(blatt.getContext('2d')!, g, netz, plaetze, zier, stimmung, l);
       grund.current = { schluessel, blatt };
       if (mass.b !== b || mass.h !== h) setMass({ b, h });
     }
     figuren.current = spaziergang.current!.figuren(s, inhalte, g, netz, orte, zeit, vergangen);
     c.drawImage(grund.current.blatt, 0, 0);
-    maleLeben(c, g, plaetze, figuren.current, stimmung, l, zeit);
+    maleLeben(c, g, plaetze, zier, figuren.current, stimmung, l, zeit);
   };
   const { ox, oy } = lage(mass.b, mass.h);
+  const aufWeg = (x: number, y: number) => netz.nachbarn.some((liste, a) => liste.some((n) => {
+    const [p, q] = [netz.punkte[a]!, netz.punkte[n]!];
+    return x > Math.min(p.x, q.x) - 6 && x < Math.max(p.x, q.x) + 6 && y > Math.min(p.y, q.y) - 6 && y < Math.max(p.y, q.y) + 6;
+  }));
   const tippe = (x: number, y: number) => {
     const nah = figuren.current.map((f) => ({ id: f.id, weit: Math.hypot(f.x + ox - x, f.y + oy - 3 - y) })).sort((a, b) => a.weit - b.weit)[0];
-    if (nah && nah.weit < 12) zeige({ art: 'person', id: nah.id });
+    if (nah && nah.weit < 12) return zeige({ art: 'person', id: nah.id });
+    const ziel = g.zier.find((o) => { const e = zierecke(o, hoehe); return x >= ox + e.x && x < ox + e.x + o.ort[2] && y >= oy + e.y && y < oy + e.y + o.ort[3]; })
+      ?? (aufWeg(x - ox, y - oy) ? g.zier.find((o) => o.art === 'wege') : undefined);
+    if (ziel) zeige({ art: 'zier', id: ziel.id });
   };
   return (
     <>
-      <div className="gelaende" style={{ minHeight: (hoehe + 12) * KORN }}>
+      <div className="gelaende" style={{ minHeight: gesamthoehe(hoehe) * KORN }}>
         <Leinwand klasse="gelaendebild" male={zeichne} bewegt={bewegt} tippe={tippe} />
         {mass.b > 0 && s.bauplaetze.map((b, i) => {
           const [px, py] = g.plaetze[i]!;
           const ort = { left: (ox + px - PLATZ / 2) * KORN, top: (oy + py - PLATZ / 2) * KORN, width: PLATZ * KORN };
-          if (!b) return <button key={i} style={ort} className="bauplatz leerer-platz" aria-label={`Freier Bauplatz ${i + 1}`} onClick={() => setOffen(i)}><span>+</span></button>;
+          if (!b) return <button key={i} style={ort} className="bauplatz leerer-platz" aria-label={`Freier Bauplatz ${i + 1}, ${bereichName(g.bereiche[i]!, inhalte)}`} onClick={() => setOffen(i)}><span>+</span><small className={`bereich farbe-${BEREICHSFARBEN[g.bereiche[i]!] ?? 'grau'}`}>{bereichName(g.bereiche[i]!, inhalte)}</small></button>;
           const name = gebaeude(inhalte, b.art).name.split(' und ')[0]!;
           const h = b.stufe > 0 && arbeitet(b, inhalte) ? gebaeudeHindernis(b, s, inhalte, zustand.minute) : null;
           const anteil = b.bau ? b.bau.erledigt / inhalte.regeln.bau.stufen[b.stufe]!.arbeitsstunden : b.anbau?.fortschritt;
@@ -94,21 +117,43 @@ export function Basis({ steuerung, zustand, stimmung, bewegt }: Props & { stimmu
             </button>
           );
         })}
+        {mass.b > 0 && zier.map((x) => {
+          const e = zierecke(x.ort, hoehe);
+          const bau = s.zier[x.id]?.bau;
+          if (!bau && !ausbaufaehig(zierVon(s, x.id, x.art), inhalte)) return null;
+          const [, , b, h] = x.ort.ort;
+          // Neben dem Bild, damit es sichtbar bleibt. Leere Flächen und lange Streifen tragen das Zeichen in der Mitte.
+          const rand = x.ort.lage === 'hof' || x.ort.art.endsWith('ruine') ? { left: (ox + e.x + b - 5) * KORN, top: (oy + e.y + h - 6) * KORN } : { left: (ox + e.x + b / 2) * KORN, top: (oy + e.y + Math.min(h / 2, 10)) * KORN };
+          return (
+            <button key={x.id} className={bau ? 'ziermarke im-bau' : 'ziermarke'} style={rand} aria-label={`${zierName(x.id, inhalte)} verschönern`} onClick={() => zeige({ art: 'zier', id: x.id })}>
+              <Pixel bild={bau ? 'bau' : 'pinsel'} />{bau && <Balken wert={bau.erledigt / zierstufe(inhalte, bau.ziel).stunden} name="Fortschritt" />}
+            </button>
+          );
+        })}
       </div>
       {offen !== null && !s.bauplaetze[offen] && <BauDialog steuerung={steuerung} zustand={zustand} platz={offen} zu={() => setOffen(null)} />}
     </>
   );
 }
 
+const BEREICHE: Record<string, string> = { wohnen: 'Wohnen', versorgung: 'Versorgung', handwerk: 'Handwerk', tor: 'Tor', frei: 'Frei' };
+const BEREICHSFARBEN: Record<string, string> = { wohnen: 'orange', versorgung: 'gruen', handwerk: 'lila', tor: 'blau' };
+/** Name eines Bereichs, bei fest vergebenen Plätzen der Name des Gebäudes */
+const bereichName = (id: string, inhalte: Steuerung['inhalte']) => BEREICHE[id] ?? gebaeude(inhalte, id).name;
+
 const arbeitet = (b: Bauwerk, inhalte: Steuerung['inhalte']) => gebaeude(inhalte, b.art).arbeitsplaetze > 0;
 
 function BauDialog({ steuerung, zustand, platz, zu }: Props & { platz: number; zu: () => void }) {
   const { inhalte } = steuerung;
   const s = zustand.siedlung;
+  const bereich = gelaende(inhalte, zustand.gebiet).bereiche[platz]!;
+  const passend = inhalte.regeln.bau.verfuegbar.filter((art) => befehl.passtIn(inhalte, bereich, art));
   return (
     <Dialog titel="Gebäude wählen" schliessen={zu}>
+      <div className="titelzeile"><span>Bauplatz {platz + 1}, Bereich: <strong>{bereichName(bereich, inhalte)}</strong></span><InfoKnopf id="bereiche" name="Bereiche" /></div>
+      {passend.length === 0 && <p className="leise">Derzeit kein passendes Gebäude verfügbar.</p>}
       <ul className="karten">
-        {inhalte.regeln.bau.verfuegbar.map((art) => {
+        {passend.map((art) => {
           const h = befehl.bauhindernis(s, inhalte, art);
           const vorhanden = s.bauplaetze.filter((b) => b?.art === art).length;
           return (
@@ -176,7 +221,7 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
       {h && <p className={istProblem(h) ? 'fehler' : 'leise'}>{hindernisText(h, inhalte)}</p>}
 
       {h?.art === 'material' && <button className="breit" onClick={() => zeige({ art: 'item', id: h.fehlt })}>{item(inhalte, h.fehlt).name} ansehen</button>}
-      {b.bau && <Baustelle steuerung={steuerung} zustand={zustand} platz={platz} b={b} zu={zu} />}
+      {b.bau && <Baustelle steuerung={steuerung} zustand={zustand} ort={platz} zu={zu} />}
       {taetigkeit && b.stufe > 0 && (
         <Abschnitt titel="Besetzung" bild="person" farbe={farbe}>
           {leute.map((p) => <Personenzeile key={p.id} p={p} inhalte={inhalte} text={p.ueberstunden ? 'Überstunden' : schicht(inhalte, p.schicht).name} rechts={<Tempowert n={arbeitstempo(p, taetigkeit, inhalte)} />} tippe={() => zeige({ art: 'person', id: p.id })} />)}
@@ -223,40 +268,6 @@ export function BauwerkDialog({ steuerung, zustand, platz, b, rahmen }: Props & 
       )}
       {b.art !== bau.hauptgebaeude && b.stufe > 0 && <button onClick={() => setAbriss(true)}>Abreißen</button>}
     </Dialog>
-  );
-}
-
-/** Eine Baustelle: wie weit, bis wann und wer hier baut. */
-function Baustelle({ steuerung, zustand, platz, b, zu }: Props & { platz: number; b: Bauwerk; zu: () => void }) {
-  const zeige = useInfo();
-  const { inhalte } = steuerung;
-  const s = zustand.siedlung;
-  const t = inhalte.taetigkeiten.find((x) => x.art === 'bauen')!;
-  const stunden = inhalte.regeln.bau.stufen[b.stufe]!.arbeitsstunden;
-  const dran = baustelle(s) === b;
-  const ende = fertigUm(s, inhalte, zustand.minute, platz);
-  const tage = ende === null ? 0 : Math.floor(ende / 1440) - Math.floor(zustand.minute / 1440);
-  const { plan } = prognose(s, inhalte, zustand.minute);
-  const leute = dran ? s.personen.filter((p) => p.taetigkeit === t.id || plan[p.id]!.includes(t.id)) : [];
-  return (
-    <>
-      <div className="karte">
-        <strong>{b.stufe > 0 ? `Ausbau auf Stufe ${b.stufe + 1}` : 'Neubau'}</strong>
-        <Balken wert={b.bau!.erledigt / stunden} name="Baufortschritt" />
-        <small>{zahl(b.bau!.erledigt)} von {stunden} Arbeitsstunden</small>
-        <small>{ende === null ? 'Fertigstellung nicht absehbar.' : `Fertigstellung ${tage === 0 ? 'heute' : tage === 1 ? 'morgen' : `in ${tage} Tagen`} gegen ${uhrzeit(ende, inhalte)} Uhr`}</small>
-      </div>
-      <Abschnitt titel="Bautrupp" bild="bau" farbe="gelb">
-        {!dran && <p className="leise">Wartend. Andere Baustelle hat Vorrang.</p>}
-        {dran && leute.length === 0 && <p className="fehler">Nächste 24 Stunden: niemand.</p>}
-        {leute.map((p) => <Personenzeile key={p.id} p={p} inhalte={inhalte} text={p.taetigkeit === t.id ? 'im Einsatz' : stundenText(plan[p.id]!, (x) => x === t.id)} rechts={<Tempowert n={arbeitstempo(p, t, inhalte)} />} tippe={() => zeige({ art: 'person', id: p.id })} />)}
-        <button className="haupt breit" onClick={() => zeige({ art: 'taetigkeit', id: t.id })}>Schichtplan: Bauen</button>
-      </Abschnitt>
-      <div className="reihe">
-        {!dran && <button onClick={() => steuerung.befehl((z) => befehl.baueZuerst(z, platz))}>Zuerst bauen</button>}
-        <button onClick={() => { if (b.stufe === 0) zu(); steuerung.befehl((z, i) => befehl.brichBauAb(z, i, platz)); }}>Bau abbrechen</button>
-      </div>
-    </>
   );
 }
 

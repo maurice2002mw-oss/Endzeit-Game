@@ -17,7 +17,7 @@ Ansicht von oben auf alle Gebäude, **feste Bauplätze**, kein Inneres. Beim Bet
 - Feste Bauplätze, verteilt über das **ganze Gelände**, dazwischen Wege, Deko und andere „unproduktive“ Bauten. Diese lassen sich kaufen und verbessern.
 - Man sieht einer Station an, ob sie in Betrieb ist, z. B. an Rauch oder Licht. Sichtbare Arbeiter sind dafür nicht nötig.
 - Freie Einwohner laufen einfach herum. Transporte und Erkundungen sind später auf der Karte zu sehen.
-- Umgesetzt bis auf Bereiche und Verschönern (nach Paket B). Der Lageplan steht je Gebiet in `gebiet.json` unter `gelaende`.
+- Umgesetzt. Der Lageplan steht je Gebiet in `gebiet.json` unter `gelaende`.
 
 ### Bereiche (bestätigt, Zuordnung [V])
 Nicht jedes Gebäude darf auf jeden Bauplatz. Jeder Platz gehört zu einem Bereich, beim Antippen erscheint nur, was dort passt.
@@ -31,6 +31,7 @@ Nicht jedes Gebäude darf auf jeden Bauplatz. Jeder Platz gehört zu einem Berei
 | Freie Plätze | alles |
 
 - Hauptgebäude und Brunnen haben einen festen Platz.
+- Umgesetzt. Chemielabor, Waffenschmiede, Recyclinghof und Forschungslabor zählen zum Handwerk, die Funkstation zu Tor und Straße.
 - Die Bereiche stehen je Gebiet im Lageplan. In alten Spielständen bleibt alles stehen, wo es ist.
 
 ### Verschönern (bestätigt, Zahlen [V])
@@ -43,6 +44,10 @@ Die Basis lässt sich Stück für Stück auf Vordermann bringen. Man tippt an, w
 - **Wege:** Trampelpfad, Kies, Pflaster
 - **Feuerstelle, Zaun, kleine Deko:** Bänke, Überdachung, Beete, Bäume, Lichterketten, Statue
 - **Nutzen:** etwas Moral mit Obergrenze, Feste werden etwas besser. Zum Überleben ist nichts davon nötig.
+
+Umgesetzt: Jede Stufe bringt Schönheit. 1 Schönheit = 0,25 Moral, höchstens 10, und 0,0125 Festpunkte, höchstens 0,5. Stufen, Kosten und Auswahl stehen in `zier.csv` und `zierstufen.csv`, die Orte je Gebiet im Lageplan. Beim Aufräumen fällt Material an. Gearbeitet wird wie auf jeder Baustelle, mit gemeinsamer Reihenfolge. Die letzte Auswahl lässt sich später umgestalten.
+
+In Gebiet 1 gibt es eine Zierruine und einen verschütteten Keller mit Bestimmung. Er wird zum einzigartigen **Gewölbekeller** (500 kg Lagerplatz). Ruinen, die eine Station mit Arbeitsplätzen ergeben, kommen mit den eingenommenen Basen.
 
 ## 3.2 Gebäude
 26 Gebäude mit Bauplatz, siehe `gebaeude.csv` (in `src/content/`). Mit den Speziallagern (3.3) werden es in Etappe 8 insgesamt 29. Von Unterkünften und Feldern braucht man mehrere. Nicht alles passt in die Basis, der Rest gehört in eingenommene Orte. Das ist Absicht.
